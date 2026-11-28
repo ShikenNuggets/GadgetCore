@@ -21,7 +21,7 @@ namespace Gadget
 		inline constexpr void operator-=(const TEuler& v) noexcept{ *this = *this - v; }
 		inline constexpr void operator*=(T value) noexcept{ *this = *this * value; }
 
-		[[nodiscard]] inline friend constexpr TEuler operator*(float value, const TEuler& e) noexcept{ return e * value; }
+		[[nodiscard]] inline friend constexpr TEuler operator*(T value, const TEuler& e) noexcept{ return e * value; }
 
 		[[nodiscard]] static inline constexpr TEuler Lerp(const TEuler& a, const TEuler& b, T t){ return a + t * (b - a); }
 
