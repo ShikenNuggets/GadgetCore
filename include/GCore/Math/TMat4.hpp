@@ -86,9 +86,9 @@ namespace Gadget
 		[[nodiscard]] inline constexpr TVec3<T> operator*(const TVec3<T>& v) const
 		{
 			return TVec3<T>(
-				Math::Dot4D(/*A*/ m[0], m[4], m[8], m[12], /*B*/ v.x, v.y, v.z, 1.0),
-				Math::Dot4D(/*A*/ m[1], m[5], m[9], m[13], /*B*/ v.x, v.y, v.z, 1.0),
-				Math::Dot4D(/*A*/ m[2], m[6], m[10], m[14], /*B*/ v.x, v.y, v.z, 1.0)
+				Math::Dot4D(/*A*/ m[0], m[4], m[8], m[12], /*B*/ v.x, v.y, v.z, static_cast<T>(1.0)),
+				Math::Dot4D(/*A*/ m[1], m[5], m[9], m[13], /*B*/ v.x, v.y, v.z, static_cast<T>(1.0)),
+				Math::Dot4D(/*A*/ m[2], m[6], m[10], m[14], /*B*/ v.x, v.y, v.z, static_cast<T>(1.0))
 			);
 		}
 

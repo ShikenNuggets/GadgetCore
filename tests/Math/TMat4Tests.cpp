@@ -117,6 +117,13 @@ TEST_CASE("TMat4::operator*(TVec3)", "[tmat4_operator_*_tvec3]")
 	REQUIRE(resultB.x == Approx(11.0));
 	REQUIRE(resultB.y == Approx(22.0));
 	REQUIRE(resultB.z == Approx(33.0));
+
+	const auto floatIdentity = TMat4<float>::Identity();
+	const auto floatVec = TVec3<float>(1.0, 2.0, 3.0);
+	const auto floatResult = floatIdentity * floatVec;
+	REQUIRE(resultA.x == Approx(testVec.x));
+	REQUIRE(resultA.y == Approx(testVec.y));
+	REQUIRE(resultA.z == Approx(testVec.z));
 }
 
 TEST_CASE("TMat4::operator*(TVec4)", "[tmat4_operator_*_tvec4]")
