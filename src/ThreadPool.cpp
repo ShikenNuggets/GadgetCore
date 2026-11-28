@@ -26,6 +26,12 @@ void ThreadPool::Start()
 
 void ThreadPool::Start(size_t numThreads)
 {
+	GADGET_ASSERT(threads.empty(), "ThreadPool::Start called while threads are still active. You must call Stop before restarting");
+	if (!threads.empty())
+	{
+		return;
+	}
+
 	shouldTerminate = false;
 	
 	GADGET_BASIC_ASSERT(numThreads > 0);
