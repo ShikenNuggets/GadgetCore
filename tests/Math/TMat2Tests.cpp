@@ -178,6 +178,12 @@ TEST_CASE("TMat2::Inverse", "[tmat2_inverse]")
 	REQUIRE(m[1] == 0.0);
 	REQUIRE(m[2] == 0.0);
 	REQUIRE(m[3] == 0.0);
+
+	const auto floatTest = TMat2<float>(4.0f, 7.0f, 2.0f, 6.0f).Inverse();
+	REQUIRE(floatTest[0] == Approx(0.6f));
+	REQUIRE(floatTest[1] == Approx(-0.7f));
+	REQUIRE(floatTest[2] == Approx(-0.2f));
+	REQUIRE(floatTest[3] == Approx(0.4f));
 }
 
 TEST_CASE("TMat2::IsValid", "[tmat2_is_valid]")

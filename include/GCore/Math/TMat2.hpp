@@ -75,7 +75,7 @@ namespace Gadget
 
 		[[nodiscard]] inline constexpr TMat2 Inverse() const noexcept
 		{
-			const auto invDet = Math::SafeDivide(1.0, Determinant());
+			const auto invDet = Math::SafeDivide(static_cast<T>(1.0), Determinant());
 			return TMat2(
 				m[3] * invDet, -m[1] * invDet,
 				-m[2] * invDet, m[0] * invDet

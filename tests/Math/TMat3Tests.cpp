@@ -206,6 +206,17 @@ TEST_CASE("TMat3::Inverse", "[tmat3_inverse]")
 	{
 		REQUIRE(m[i] == 0.0);
 	}
+
+	const auto floatTest = TMat3<float>(1.0f, 0.0f, 5.0f, 2.0f, 1.0f, 6.0f, 3.0f, 4.0f, 0.0f).Inverse();
+	REQUIRE(floatTest[0] == Approx(-24.0f));
+	REQUIRE(floatTest[1] == Approx(20.0f));
+	REQUIRE(floatTest[2] == Approx(-5.0f));
+	REQUIRE(floatTest[3] == Approx(18.0f));
+	REQUIRE(floatTest[4] == Approx(-15.0f));
+	REQUIRE(floatTest[5] == Approx(4.0f));
+	REQUIRE(floatTest[6] == Approx(5.0f));
+	REQUIRE(floatTest[7] == Approx(-4.0f));
+	REQUIRE(floatTest[8] == Approx(1.0f));
 }
 
 TEST_CASE("TMat3::IsValid", "[tmat3_is_valid]")
