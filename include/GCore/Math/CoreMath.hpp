@@ -59,10 +59,10 @@ namespace Gadget::Math
 		return !std::isnan(value) && !std::isinf(value);
 	}
 
-	template <Numeric T>
+	template <FloatLike T>
 	[[nodiscard]] static inline constexpr T DegreesToRadians(T angle){ return angle * (TPi<T> / 180.0); }
 
-	template <Numeric T>
+	template <FloatLike T>
 	[[nodiscard]] static inline constexpr T RadiansToDegrees(T angle){ return angle * (180.0 / TPi<T>); }
 
 	template <Numeric T>
