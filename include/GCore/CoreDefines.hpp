@@ -43,6 +43,7 @@ namespace Gadget
 		"FileIO",
 		"ConstructorFailed",
 		"OutOfMemory",
+		"ParseError",
 
 		// Platform Errors
 		"Platform_Win32_Error",
@@ -55,6 +56,19 @@ namespace Gadget
 
 		//ErrorCode_MAX
 	};
+
+	static_assert([]() consteval
+	{
+		for (const char* str : ErrorCodeStr)
+		{
+			if (str == nullptr || std::string_view(str).empty())
+			{
+				return false;
+			}
+		}
+
+		return true;
+	}(), "ErrorCodeStr must define a non-empty string for every ErrorCode");
 
 	constexpr inline const char* GetErrorCodeString(ErrorCode err)
 	{
