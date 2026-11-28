@@ -1,7 +1,10 @@
 #pragma once
 
+#include <condition_variable>
 #include <mutex>
 #include <queue>
+#include <stop_token>
+#include <utility>
 
 namespace Gadget
 {
@@ -11,21 +14,33 @@ namespace Gadget
 	public:
 		void Push(const T& inValue)
 		{
-			auto lock = std::scoped_lock(queueMutex);
-			internalQueue.push(inValue);
+			{
+				auto lock = std::scoped_lock(queueMutex);
+				internalQueue.push(inValue);
+			}
+			
+			queueCondition.notify_one();
 		}
 
 		void Push(T&& inValue)
 		{
-			auto lock = std::scoped_lock(queueMutex);
-			internalQueue.push(std::move(inValue));
+			{
+				auto lock = std::scoped_lock(queueMutex);
+				internalQueue.push(std::move(inValue));
+			}
+			
+			queueCondition.notify_one();
 		}
 
 		template <typename... Args>
 		void Emplace(Args&&... args)
 		{
-			auto lock = std::scoped_lock(queueMutex);
-			internalQueue.emplace(std::forward<Args>(args)...);
+			{
+				auto lock = std::scoped_lock(queueMutex);
+				internalQueue.emplace(std::forward<Args>(args)...);
+			}
+			
+			queueCondition.notify_one();
 		}
 
 		bool Pop(T& outValue)
@@ -37,9 +52,28 @@ namespace Gadget
 				return false;
 			}
 
-			outValue = internalQueue.front();
+			outValue = std::move(internalQueue.front());
 			internalQueue.pop();
 			return true;
+		}
+
+		bool WaitAndPop(T& outValue, std::stop_token stopToken)
+		{
+			auto lock = std::unique_lock(queueMutex);
+			if (!queueCondition.wait(lock, stopToken, [&](){ return !internalQueue.empty(); }))
+			{
+				return false;
+			}
+
+			outValue = std::move(internalQueue.front());
+			internalQueue.pop();
+			return true;
+		}
+
+		void Clear()
+		{
+			auto lock = std::unique_lock(queueMutex);
+			internalQueue = {};
 		}
 
 		bool IsEmpty() const
@@ -50,6 +84,7 @@ namespace Gadget
 
 	private:
 		mutable std::mutex queueMutex;
+		std::condition_variable_any queueCondition;
 		std::queue<T> internalQueue;
 	};
 }

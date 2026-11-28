@@ -28,10 +28,10 @@ namespace Gadget
 		bool IsBusy() const;
 
 	private:
-		std::atomic<bool> shouldTerminate = false;
-		std::vector<std::thread> threads;
+		std::atomic<size_t> pendingOrActiveJobs = 0;
+		std::vector<std::jthread> threads;
 		ThreadSafeQueue<std::function<void()>> jobs;
 
-		void ThreadBusyWait();
+		void ThreadLoop(const std::stop_token& stopToken);
 	};
 }
