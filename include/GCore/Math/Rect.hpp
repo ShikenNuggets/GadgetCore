@@ -48,4 +48,6 @@ namespace Gadget
 	};
 
 	using Rect = TRect<Math::GFloat>;
+	using RectF = TRect<float>;
+	using RectD = TRect<double>;
 }

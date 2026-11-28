@@ -71,4 +71,6 @@ namespace Gadget
 	};
 
 	using Quaternion = TQuat<Math::GFloat>;
+	using QuaternionF = TQuat<float>;
+	using QuaternionD = TQuat<double>;
 }

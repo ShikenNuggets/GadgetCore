@@ -29,4 +29,6 @@ namespace Gadget
 	};
 
 	using Euler = TEuler<Math::GFloat>;
+	using EulerF = TEuler<float>;
+	using EulerD = TEuler<double>;
 }
