@@ -1,4 +1,6 @@
-#include <iostream>
+#include <limits>
+#include <tuple>
+#include <type_traits>
 
 #include <catch2/catch_all.hpp>
 
@@ -7,266 +9,272 @@
 using namespace Gadget;
 using Catch::Approx;
 
-TEST_CASE("Math::IsValidNumber", "[math_is_valid_number]")
+using FloatTypes = std::tuple<float, double, long double, Gadget::Math::GFloat>;
+using NumericTypes = std::tuple<int8_t, uint8_t, int16_t, uint16_t, int32_t, uint32_t, int64_t, uint64_t, float, double, long double, Gadget::Math::GFloat>;
+
+TEMPLATE_LIST_TEST_CASE("Math::IsValidNumber", "[math_is_valid_number]", FloatTypes)
 {
-	REQUIRE(Math::IsValidNumber(0.0));
-	REQUIRE(Math::IsValidNumber(1024.0));
-	REQUIRE(!Math::IsValidNumber(Math::Infinity));
+	REQUIRE(Math::IsValidNumber(static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsValidNumber(static_cast<TestType>(1024.0)));
+	REQUIRE(!Math::IsValidNumber(Math::TInfinity<TestType>));
+	REQUIRE(!Math::IsValidNumber(std::numeric_limits<TestType>::quiet_NaN()));
 }
 
-TEST_CASE("Math::DegreesToRadians", "[math_degrees_to_radians]")
+TEMPLATE_LIST_TEST_CASE("Math::DegreesToRadians", "[math_degrees_to_radians]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::DegreesToRadians(0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::DegreesToRadians(90.0), std::numbers::pi_v<double> / 2.0));
-	REQUIRE(Math::IsNear(Math::DegreesToRadians(180.0), std::numbers::pi_v<double>));
-	REQUIRE(Math::IsNear(Math::DegreesToRadians(360.0), std::numbers::pi_v<double> * 2.0));
+	REQUIRE(Math::IsNear(Math::DegreesToRadians(static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::DegreesToRadians(static_cast<TestType>(90.0)), std::numbers::pi_v<TestType> / static_cast<TestType>(2.0)));
+	REQUIRE(Math::IsNear(Math::DegreesToRadians(static_cast<TestType>(180.0)), std::numbers::pi_v<TestType>));
+	REQUIRE(Math::IsNear(Math::DegreesToRadians(static_cast<TestType>(360.0)), std::numbers::pi_v<TestType> * static_cast<TestType>(2.0)));
 }
 
-TEST_CASE("Math::RadiansToDegrees", "[math_radians_to_degrees]")
+TEMPLATE_LIST_TEST_CASE("Math::RadiansToDegrees", "[math_radians_to_degrees]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::RadiansToDegrees(0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::RadiansToDegrees(std::numbers::pi_v<double> / 2.0), 90.0));
-	REQUIRE(Math::IsNear(Math::RadiansToDegrees(std::numbers::pi_v<double>), 180.0));
-	REQUIRE(Math::IsNear(Math::RadiansToDegrees(std::numbers::pi_v<double> * 2.0), 360.0));
+	REQUIRE(Math::IsNear(Math::RadiansToDegrees(static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::RadiansToDegrees(std::numbers::pi_v<TestType> / static_cast<TestType>(2.0)) == Approx(90.0));
+	REQUIRE(Math::RadiansToDegrees(std::numbers::pi_v<TestType>) == Approx(180.0));
+	REQUIRE(Math::RadiansToDegrees(std::numbers::pi_v<TestType> * static_cast<TestType>(2.0)) == Approx(360.0));
 }
 
-TEST_CASE("Math::Sqrt", "[math_sqrt]")
+TEMPLATE_LIST_TEST_CASE("Math::Sqrt", "[math_sqrt]", NumericTypes)
 {
-	REQUIRE(Math::IsNear(Math::Sqrt(16.0), 4.0));
-	REQUIRE(Math::IsNear(Math::Sqrt(0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Sqrt(1.0), 1.0));
-	REQUIRE(!Math::IsValidNumber(Math::Sqrt(-1.0)));
+	if constexpr (Math::FloatLike<TestType>)
+	{
+		REQUIRE(Math::IsNear(Math::Sqrt(static_cast<TestType>(16.0)), static_cast<TestType>(4.0)));
+		REQUIRE(Math::IsNear(Math::Sqrt(static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+		REQUIRE(Math::IsNear(Math::Sqrt(static_cast<TestType>(1.0)), static_cast<TestType>(1.0)));
+		REQUIRE(!Math::IsValidNumber(Math::Sqrt(static_cast<TestType>(-1.0))));
+	}
+	else
+	{
+		REQUIRE(Math::Sqrt(static_cast<TestType>(16)) == static_cast<TestType>(4));
+		REQUIRE(Math::Sqrt(static_cast<TestType>(0)) == static_cast<TestType>(0));
+		REQUIRE(Math::Sqrt(static_cast<TestType>(1)) == static_cast<TestType>(1));
+	}
 }
 
-TEST_CASE("Math::IsNearZero", "[math_is_near_zero]")
+TEMPLATE_LIST_TEST_CASE("Math::IsNearZero", "[math_is_near_zero]", FloatTypes)
 {
-	REQUIRE(Math::IsNearZero(0.0));
-	REQUIRE(Math::IsNearZero(-0.0));
-	REQUIRE(Math::IsNearZero(0.0f));
-	REQUIRE(Math::IsNearZero(-0.0f));
+	REQUIRE(Math::IsNearZero(static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNearZero(static_cast<TestType>(-0.0)));
 
-	REQUIRE_FALSE(Math::IsNearZero(0.001));
-	REQUIRE_FALSE(Math::IsNearZero(-0.001));
-	REQUIRE_FALSE(Math::IsNearZero(1.0));
-	REQUIRE_FALSE(Math::IsNearZero(-1.0));
-	
-	REQUIRE_FALSE(Math::IsNearZero(0.001f));
-	REQUIRE_FALSE(Math::IsNearZero(-0.001f));
-	REQUIRE_FALSE(Math::IsNearZero(1.0f));
-	REQUIRE_FALSE(Math::IsNearZero(-1.0f));
+	REQUIRE_FALSE(Math::IsNearZero(static_cast<TestType>(0.001)));
+	REQUIRE_FALSE(Math::IsNearZero(static_cast<TestType>(-0.001)));
+	REQUIRE_FALSE(Math::IsNearZero(static_cast<TestType>(1.0)));
+	REQUIRE_FALSE(Math::IsNearZero(static_cast<TestType>(-1.0)));
 
-	REQUIRE_FALSE(Math::IsNearZero(Math::TInfinity<float>));
-	REQUIRE_FALSE(Math::IsNearZero(Math::TInfinity<double>));
-	REQUIRE_FALSE(Math::IsNearZero(Math::TInfinity<long double>));
+	REQUIRE_FALSE(Math::IsNearZero(Math::TInfinity<TestType>));
+	REQUIRE_FALSE(Math::IsNearZero(std::numeric_limits<TestType>::quiet_NaN()));
+	REQUIRE(Math::IsNearZero(std::numeric_limits<TestType>::denorm_min()));
 
-	REQUIRE(Math::IsNearZero(std::numeric_limits<float>::denorm_min()));
-	REQUIRE(Math::IsNearZero(std::numeric_limits<double>::denorm_min()));
-	REQUIRE(Math::IsNearZero(std::numeric_limits<long double>::denorm_min()));
-
-	REQUIRE_FALSE(Math::IsNearZero(std::numeric_limits<float>::quiet_NaN()));
-	REQUIRE_FALSE(Math::IsNearZero(std::numeric_limits<double>::quiet_NaN()));
-	REQUIRE_FALSE(Math::IsNearZero(std::numeric_limits<long double>::quiet_NaN()));
-
-	REQUIRE_FALSE(Math::IsNearZero(1e308));
-	REQUIRE_FALSE(Math::IsNearZero(-1e308));
+	REQUIRE_FALSE(Math::IsNearZero(std::numeric_limits<TestType>::max()));
+	REQUIRE_FALSE(Math::IsNearZero(-std::numeric_limits<TestType>::max()));
 }
 
-TEST_CASE("Math::IsNear", "[math_is_near]")
+TEMPLATE_LIST_TEST_CASE("Math::IsNear", "[math_is_near]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(0.0, 0.0));
-	REQUIRE(Math::IsNear(1.0, 1.0));
-	REQUIRE(Math::IsNear(1024.0, 1024.0));
-	REQUIRE(Math::IsNear(0.00001, 0.00001));
-	REQUIRE(Math::IsNear(0.0, -0.0));
+	REQUIRE(Math::IsNear(static_cast<TestType>(0.0), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(static_cast<TestType>(1.0), static_cast<TestType>(1.0)));
+	REQUIRE(Math::IsNear(static_cast<TestType>(1024.0), static_cast<TestType>(1024.0)));
+	REQUIRE(Math::IsNear(static_cast<TestType>(0.00001), static_cast<TestType>(0.00001)));
+	REQUIRE(Math::IsNear(static_cast<TestType>(0.0), static_cast<TestType>(-0.0)));
 
-	REQUIRE(Math::IsNear(0.0f, 0.0f));
-	REQUIRE(Math::IsNear(1.0f, 1.0f));
-	REQUIRE(Math::IsNear(1024.0f, 1024.0f));
-	REQUIRE(Math::IsNear(0.00001f, 0.00001f));
+	REQUIRE_FALSE(Math::IsNear(static_cast<TestType>(0.0), static_cast<TestType>(1.0)));
+	REQUIRE_FALSE(Math::IsNear(static_cast<TestType>(12.0), static_cast<TestType>(12.0 + 0.001)));
+	REQUIRE_FALSE(Math::IsNear(static_cast<TestType>(1024.0), static_cast<TestType>(1024.0 + 0.001)));
 
-	REQUIRE_FALSE(Math::IsNear(0.0, 1.0));
-	REQUIRE_FALSE(Math::IsNear(12.0, 12.0 + 0.001));
-	REQUIRE_FALSE(Math::IsNear(1024.0, 1024.0 + 0.001));
-
-	REQUIRE_FALSE(Math::IsNear(0.0f, 1.0f));
-	REQUIRE_FALSE(Math::IsNear(12.0f, 12.0f + 0.001f));
-	REQUIRE_FALSE(Math::IsNear(1024.0f, 1024.0f + 0.001f));
-
-	REQUIRE_FALSE(Math::IsNear(0.0f, std::numeric_limits<float>::quiet_NaN()));
-	REQUIRE_FALSE(Math::IsNear(1.0, std::numeric_limits<double>::quiet_NaN()));
-	REQUIRE_FALSE(Math::IsNear(1024.0L, std::numeric_limits<long double>::quiet_NaN()));
+	REQUIRE_FALSE(Math::IsNear(static_cast<TestType>(0.0), Math::TInfinity<TestType>));
+	REQUIRE_FALSE(Math::IsNear(static_cast<TestType>(0.0), std::numeric_limits<TestType>::quiet_NaN()));
 }
 
-TEST_CASE("Math::SafeDivide", "[math_safe_divide]")
+TEMPLATE_LIST_TEST_CASE("Math::SafeDivide", "[math_safe_divide]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::SafeDivide(9.0, 3.0), 3.0));
-	REQUIRE(Math::IsNearZero(Math::SafeDivide(9.0, 0.0)));
+	REQUIRE(Math::IsNear(Math::SafeDivide(static_cast<TestType>(9.0), static_cast<TestType>(3.0)), static_cast<TestType>(3.0)));
+	REQUIRE(Math::IsNearZero(Math::SafeDivide(static_cast<TestType>(9.0), static_cast<TestType>(0.0))));
 }
 
-TEST_CASE("Math::Abs", "[math_abs]")
+TEMPLATE_LIST_TEST_CASE("Math::Abs", "[math_abs]", NumericTypes)
 {
-	REQUIRE(Math::Abs(-1) == 1);
-	REQUIRE(Math::Abs(1) == 1);
-	REQUIRE(Math::Abs(static_cast<uint8_t>(254u)) == 254);
-	REQUIRE(Math::Abs(Math::Infinity) == Math::Infinity);
+	REQUIRE(Math::Abs(static_cast<TestType>(1)) == static_cast<TestType>(1));
+	if constexpr (std::is_signed_v<TestType>)
+	{
+		REQUIRE(Math::Abs(static_cast<TestType>(-1)) == static_cast<TestType>(1));
+	}
+
+	if constexpr (std::numeric_limits<TestType>::max() >= 254)
+	{
+		REQUIRE(Math::Abs(static_cast<TestType>(254)) == static_cast<TestType>(254));
+	}
+
+	if constexpr (Math::FloatLike<TestType>)
+	{
+		REQUIRE(Math::Abs(Math::TInfinity<TestType>) == Math::TInfinity<TestType>);
+		REQUIRE(Math::Abs(-Math::TInfinity<TestType>) == Math::TInfinity<TestType>);
+	}
 }
 
-TEST_CASE("Math::Dot2D", "[math_dot_2d]")
+TEMPLATE_LIST_TEST_CASE("Math::Dot2D", "[math_dot_2d]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Dot2D(1.0, 2.0, 3.0, 4.0), 11.0));
-	REQUIRE(Math::IsNear(Math::Dot2D(0.0, 0.0, 5.0, 7.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Dot2D(-1.0, 4.0, 2.0, -3.0), -14.0));
+	REQUIRE(Math::IsNear(Math::Dot2D(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0)), static_cast<TestType>(11.0)));
+	REQUIRE(Math::IsNear(Math::Dot2D(static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(5.0), static_cast<TestType>(7.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Dot2D(static_cast<TestType>(-1.0), static_cast<TestType>(4.0), static_cast<TestType>(2.0), static_cast<TestType>(-3.0)), static_cast<TestType>(-14.0)));
 }
 
-TEST_CASE("Math::Dot3D", "[math_dot_3d]")
+TEMPLATE_LIST_TEST_CASE("Math::Dot3D", "[math_dot_3d]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Dot3D(1.0, 2.0, 3.0, 4.0, 5.0, 6.0), 32.0));
-	REQUIRE(Math::IsNear(Math::Dot3D(0.0, 0.0, 0.0, 9.0, 8.0, 7.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Dot3D(-1.0, 2.0, -3.0, 4.0, -5.0, 6.0), -32.0));
+	REQUIRE(Math::IsNear(Math::Dot3D(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0), static_cast<TestType>(5.0), static_cast<TestType>(6.0)), static_cast<TestType>(32.0)));
+	REQUIRE(Math::IsNear(Math::Dot3D(static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(9.0), static_cast<TestType>(8.0), static_cast<TestType>(7.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Dot3D(static_cast<TestType>(-1.0), static_cast<TestType>(2.0), static_cast<TestType>(-3.0), static_cast<TestType>(4.0), static_cast<TestType>(-5.0), static_cast<TestType>(6.0)), static_cast<TestType>(-32.0)));
 }
 
-TEST_CASE("Math::Dot4D", "[math_dot_4d]")
+TEMPLATE_LIST_TEST_CASE("Math::Dot4D", "[math_dot_4d]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Dot4D(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0), 70.0));
-	REQUIRE(Math::IsNear(Math::Dot4D(0.0, 0.0, 0.0, 0.0, 3.0, 2.0, 1.0, 4.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Dot4D(-1.0, 2.0, -3.0, 4.0, -4.0, 3.0, -2.0, 1.0), 20.0));
+	REQUIRE(Math::IsNear(Math::Dot4D(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0), static_cast<TestType>(5.0), static_cast<TestType>(6.0), static_cast<TestType>(7.0), static_cast<TestType>(8.0)), static_cast<TestType>(70.0)));
+	REQUIRE(Math::IsNear(Math::Dot4D(static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(3.0), static_cast<TestType>(2.0), static_cast<TestType>(1.0), static_cast<TestType>(4.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Dot4D(static_cast<TestType>(-1.0), static_cast<TestType>(2.0), static_cast<TestType>(-3.0), static_cast<TestType>(4.0), static_cast<TestType>(-4.0), static_cast<TestType>(3.0), static_cast<TestType>(-2.0), static_cast<TestType>(1.0)), static_cast<TestType>(20.0)));
 }
 
-TEST_CASE("Math::Clamp", "[math_clamp]")
+TEMPLATE_LIST_TEST_CASE("Math::Clamp", "[math_clamp]", NumericTypes)
 {
-	REQUIRE(Math::Clamp(0, 9, 10) == 9);
-	REQUIRE(Math::Clamp(0, 9, -10) == 0);
-	REQUIRE(Math::IsNear(Math::Clamp(0.0, 1.0, 0.5), 0.5));
+	REQUIRE(Math::Clamp(static_cast<TestType>(0), static_cast<TestType>(9), static_cast<TestType>(10)) == static_cast<TestType>(9));
+	if constexpr (std::is_signed_v<TestType>)
+	{
+		REQUIRE(Math::Clamp(static_cast<TestType>(0), static_cast<TestType>(9), static_cast<TestType>(-10)) == static_cast<TestType>(0));
+	}
+	if constexpr (Math::FloatLike<TestType>)
+	{
+		REQUIRE(Math::IsNear(Math::Clamp(static_cast<TestType>(0.0), static_cast<TestType>(1.0), static_cast<TestType>(0.5)), static_cast<TestType>(0.5)));
+	}
 }
 
-TEST_CASE("Math::SinR", "[math_sin_r]")
+TEMPLATE_LIST_TEST_CASE("Math::SinR", "[math_sin_r]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::SinR(0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::SinR(std::numbers::pi_v<double> / 6.0), 0.5));
-	REQUIRE(Math::IsNear(Math::SinR(std::numbers::pi_v<double> / 4.0), std::sin(std::numbers::pi_v<double> / 4.0)));
-	REQUIRE(Math::IsNear(Math::SinR(std::numbers::pi_v<double> / 2.0), 1.0));
-	REQUIRE(Math::IsNear(Math::SinR(std::numbers::pi_v<double>), 0.0));
-	REQUIRE(Math::IsNear(Math::SinR(3 * std::numbers::pi_v<double> / 2.0), -1.0));
-	REQUIRE(Math::IsNear(Math::SinR(2 * std::numbers::pi_v<double>), 0.0));
+	REQUIRE(Math::IsNear(Math::SinR(static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::SinR(std::numbers::pi_v<TestType> / static_cast<TestType>(6.0)), static_cast<TestType>(0.5)));
+	REQUIRE(Math::IsNear(Math::SinR(std::numbers::pi_v<TestType> / static_cast<TestType>(4.0)), std::sin(std::numbers::pi_v<TestType> / static_cast<TestType>(4.0))));
+	REQUIRE(Math::IsNear(Math::SinR(std::numbers::pi_v<TestType> / static_cast<TestType>(2.0)), static_cast<TestType>(1.0)));
+	REQUIRE(Math::IsNear(Math::SinR(std::numbers::pi_v<TestType>), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::SinR(static_cast<TestType>(3.0) * std::numbers::pi_v<TestType> / static_cast<TestType>(2.0)), static_cast<TestType>(-1.0)));
+	REQUIRE(Math::IsNear(Math::SinR(static_cast<TestType>(2.0) * std::numbers::pi_v<TestType>), static_cast<TestType>(0.0)));
 }
 
-TEST_CASE("Math::CosR", "[math_cos_r]")
+TEMPLATE_LIST_TEST_CASE("Math::CosR", "[math_cos_r]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::CosR(0.0), 1.0));
-	REQUIRE(Math::IsNear(Math::CosR(std::numbers::pi_v<double> / 6.0), std::cos(std::numbers::pi_v<double> / 6.0)));
-	REQUIRE(Math::IsNear(Math::CosR(std::numbers::pi_v<double> / 4.0), std::cos(std::numbers::pi_v<double> / 4.0)));
-	REQUIRE(Math::IsNear(Math::CosR(std::numbers::pi_v<double> / 2.0), 0.0));
-	REQUIRE(Math::IsNear(Math::CosR(std::numbers::pi_v<double>), -1.0));
-	REQUIRE(Math::IsNear(Math::CosR(3 * std::numbers::pi_v<double> / 2.0), 0.0));
-	REQUIRE(Math::IsNear(Math::CosR(2 * std::numbers::pi_v<double>), 1.0));
+	REQUIRE(Math::IsNear(Math::CosR(static_cast<TestType>(0.0)), static_cast<TestType>(1.0)));
+	REQUIRE(Math::IsNear(Math::CosR(std::numbers::pi_v<TestType> / static_cast<TestType>(6.0)), std::cos(std::numbers::pi_v<TestType> / static_cast<TestType>(6.0))));
+	REQUIRE(Math::IsNear(Math::CosR(std::numbers::pi_v<TestType> / static_cast<TestType>(4.0)), std::cos(std::numbers::pi_v<TestType> / static_cast<TestType>(4.0))));
+	REQUIRE(Math::IsNear(Math::CosR(std::numbers::pi_v<TestType> / static_cast<TestType>(2.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::CosR(std::numbers::pi_v<TestType>), static_cast<TestType>(-1.0)));
+	REQUIRE(Math::IsNear(Math::CosR(static_cast<TestType>(3.0) * std::numbers::pi_v<TestType> / static_cast<TestType>(2.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::CosR(static_cast<TestType>(2.0) * std::numbers::pi_v<TestType>), static_cast<TestType>(1.0)));
 }
 
-TEST_CASE("Math::TanR", "[math_tan_r]")
+TEMPLATE_LIST_TEST_CASE("Math::TanR", "[math_tan_r]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::TanR(0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::TanR(std::numbers::pi_v<double> / 4.0), 1.0));
-	REQUIRE(Math::IsNear(Math::TanR(std::numbers::pi_v<double> / 6.0), std::tan(std::numbers::pi_v<double> / 6.0)));
-	REQUIRE(Math::IsNear(Math::TanR(std::numbers::pi_v<double> / 2.0), std::tan(std::numbers::pi_v<double> / 2.0)));
-	REQUIRE(Math::IsNear(Math::TanR(3.0 * std::numbers::pi_v<double> / 4.0), -1.0));
-	REQUIRE(Math::IsNear(Math::TanR(std::numbers::pi_v<double>), 0.0));
-	REQUIRE(Math::IsNear(Math::TanR(3.0 * std::numbers::pi_v<double> / 2.0), std::tan(3.0 * std::numbers::pi_v<double> / 2.0)));
+	REQUIRE(Math::IsNear(Math::TanR(static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::TanR(std::numbers::pi_v<TestType> / static_cast<TestType>(4.0)), static_cast<TestType>(1.0)));
+	REQUIRE(Math::IsNear(Math::TanR(std::numbers::pi_v<TestType> / static_cast<TestType>(6.0)), std::tan(std::numbers::pi_v<TestType> / static_cast<TestType>(6.0))));
+	REQUIRE(Math::TanR(std::numbers::pi_v<TestType> / static_cast<TestType>(2.0)) == Approx(std::tan(std::numbers::pi_v<TestType> / static_cast<TestType>(2.0))));
+	REQUIRE(Math::IsNear(Math::TanR(static_cast<TestType>(3.0) * std::numbers::pi_v<TestType> / static_cast<TestType>(4.0)), static_cast<TestType>(-1.0)));
+	REQUIRE(Math::IsNear(Math::TanR(std::numbers::pi_v<TestType>), static_cast<TestType>(0.0)));
+	REQUIRE(Math::TanR(static_cast<TestType>(3.0) * std::numbers::pi_v<TestType> / static_cast<TestType>(2.0)) == Approx(std::tan(static_cast<TestType>(3.0) * std::numbers::pi_v<TestType> / static_cast<TestType>(2.0))));
 }
 
-TEST_CASE("Math::Sin", "[math_sin]")
+TEMPLATE_LIST_TEST_CASE("Math::Sin", "[math_sin]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Sin(0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Sin(30.0), 0.5));
-	REQUIRE(Math::IsNear(Math::Sin(45.0), std::sin(std::numbers::pi_v<double> / 4.0)));
-	REQUIRE(Math::IsNear(Math::Sin(90.0), 1.0));
-	REQUIRE(Math::IsNear(Math::Sin(180.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Sin(270.0), -1.0));
-	REQUIRE(Math::IsNear(Math::Sin(360.0), 0.0));
+	REQUIRE(Math::IsNear(Math::Sin(static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Sin(static_cast<TestType>(30.0)), static_cast<TestType>(0.5)));
+	REQUIRE(Math::IsNear(Math::Sin(static_cast<TestType>(45.0)), std::sin(std::numbers::pi_v<TestType> / static_cast<TestType>(4.0))));
+	REQUIRE(Math::IsNear(Math::Sin(static_cast<TestType>(90.0)), static_cast<TestType>(1.0)));
+	REQUIRE(Math::IsNear(Math::Sin(static_cast<TestType>(180.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Sin(static_cast<TestType>(270.0)), static_cast<TestType>(-1.0)));
+	REQUIRE(Math::IsNear(Math::Sin(static_cast<TestType>(360.0)), static_cast<TestType>(0.0)));
 }
 
-TEST_CASE("Math::Cos", "[math_cos]")
+TEMPLATE_LIST_TEST_CASE("Math::Cos", "[math_cos]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Cos(0.0), 1.0));
-	REQUIRE(Math::IsNear(Math::Cos(30.0), std::cos(std::numbers::pi_v<double> / 6.0)));
-	REQUIRE(Math::IsNear(Math::Cos(45.0), std::cos(std::numbers::pi_v<double> / 4.0)));
-	REQUIRE(Math::IsNear(Math::Cos(90.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Cos(180.0), -1.0));
-	REQUIRE(Math::IsNear(Math::Cos(270.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Cos(360.0), 1.0));
+	REQUIRE(Math::IsNear(Math::Cos(static_cast<TestType>(0.0)), static_cast<TestType>(1.0)));
+	REQUIRE(Math::IsNear(Math::Cos(static_cast<TestType>(30.0)), std::cos(std::numbers::pi_v<TestType> / static_cast<TestType>(6.0))));
+	REQUIRE(Math::IsNear(Math::Cos(static_cast<TestType>(45.0)), std::cos(std::numbers::pi_v<TestType> / static_cast<TestType>(4.0))));
+	REQUIRE(Math::IsNear(Math::Cos(static_cast<TestType>(90.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Cos(static_cast<TestType>(180.0)), static_cast<TestType>(-1.0)));
+	REQUIRE(Math::IsNear(Math::Cos(static_cast<TestType>(270.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Cos(static_cast<TestType>(360.0)), static_cast<TestType>(1.0)));
 }
 
-TEST_CASE("Math::Tan", "[math_tan]")
+TEMPLATE_LIST_TEST_CASE("Math::Tan", "[math_tan]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Tan(0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Tan(45.0), 1.0));
-	REQUIRE(Math::IsNear(Math::Tan(90.0), std::tan(std::numbers::pi_v<double> / 2.0)));
-	REQUIRE(Math::IsNear(Math::Tan(180.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Tan(270.0), std::tan(3 * std::numbers::pi_v<double> / 2.0)));
+	REQUIRE(Math::IsNear(Math::Tan(static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Tan(static_cast<TestType>(45.0)), static_cast<TestType>(1.0)));
+	REQUIRE(Math::Tan(static_cast<TestType>(90.0)) == Approx(std::tan(Math::DegreesToRadians(static_cast<TestType>(90.0)))));
+	REQUIRE(Math::IsNear(Math::Tan(static_cast<TestType>(180.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::Tan(static_cast<TestType>(270.0)) == Approx(std::tan(Math::DegreesToRadians(static_cast<TestType>(270.0)))));
 }
 
-TEST_CASE("Math::AsinR", "[math_asin_r]")
+TEMPLATE_LIST_TEST_CASE("Math::AsinR", "[math_asin_r]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::AsinR(0.0), Math::DegreesToRadians(0.0)));
-	REQUIRE(Math::IsNear(Math::AsinR(0.5), Math::DegreesToRadians(30.0)));
-	REQUIRE(Math::IsNear(Math::AsinR(1.0), Math::DegreesToRadians(90.0)));
-	REQUIRE(Math::IsNear(Math::AsinR(-1.0), Math::DegreesToRadians(-90.0)));
+	REQUIRE(Math::IsNear(Math::AsinR(static_cast<TestType>(0.0)), Math::DegreesToRadians(static_cast<TestType>(0.0))));
+	REQUIRE(Math::IsNear(Math::AsinR(static_cast<TestType>(0.5)), Math::DegreesToRadians(static_cast<TestType>(30.0))));
+	REQUIRE(Math::IsNear(Math::AsinR(static_cast<TestType>(1.0)), Math::DegreesToRadians(static_cast<TestType>(90.0))));
+	REQUIRE(Math::IsNear(Math::AsinR(static_cast<TestType>(-1.0)), Math::DegreesToRadians(static_cast<TestType>(-90.0))));
 }
 
-TEST_CASE("Math::AcosR", "[math_acos_r]")
+TEMPLATE_LIST_TEST_CASE("Math::AcosR", "[math_acos_r]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::AcosR(1.0), Math::DegreesToRadians(0.0)));
-	REQUIRE(Math::IsNear(Math::AcosR(0.5), Math::DegreesToRadians(60.0)));
-	REQUIRE(Math::IsNear(Math::AcosR(0.0), Math::DegreesToRadians(90.0)));
-	REQUIRE(Math::IsNear(Math::AcosR(-1.0), Math::DegreesToRadians(180.0)));
+	REQUIRE(Math::IsNear(Math::AcosR(static_cast<TestType>(1.0)), Math::DegreesToRadians(static_cast<TestType>(0.0))));
+	REQUIRE(Math::IsNear(Math::AcosR(static_cast<TestType>(0.5)), Math::DegreesToRadians(static_cast<TestType>(60.0))));
+	REQUIRE(Math::IsNear(Math::AcosR(static_cast<TestType>(0.0)), Math::DegreesToRadians(static_cast<TestType>(90.0))));
+	REQUIRE(Math::IsNear(Math::AcosR(static_cast<TestType>(-1.0)), Math::DegreesToRadians(static_cast<TestType>(180.0))));
 }
 
-TEST_CASE("Math::AtanR", "[math_atan_r]")
+TEMPLATE_LIST_TEST_CASE("Math::AtanR", "[math_atan_r]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::AtanR(0.0), Math::DegreesToRadians(0.0)));
-	REQUIRE(Math::IsNear(Math::AtanR(1.0), Math::DegreesToRadians(45.0)));
-	REQUIRE(Math::IsNear(Math::AtanR(-1.0), Math::DegreesToRadians(-45.0)));
-	REQUIRE(Math::IsNear(Math::AtanR(10.0), Math::DegreesToRadians(84.289406)));
+	REQUIRE(Math::IsNear(Math::AtanR(static_cast<TestType>(0.0)), Math::DegreesToRadians(static_cast<TestType>(0.0))));
+	REQUIRE(Math::IsNear(Math::AtanR(static_cast<TestType>(1.0)), Math::DegreesToRadians(static_cast<TestType>(45.0))));
+	REQUIRE(Math::IsNear(Math::AtanR(static_cast<TestType>(-1.0)), Math::DegreesToRadians(static_cast<TestType>(-45.0))));
+	REQUIRE(Math::IsNear(Math::AtanR(static_cast<TestType>(10.0)), Math::DegreesToRadians(static_cast<TestType>(84.289406))));
 }
 
-TEST_CASE("Math::Atan2R", "[math_atan2_r]")
+TEMPLATE_LIST_TEST_CASE("Math::Atan2R", "[math_atan2_r]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Atan2R(0.0, 0.0), Math::DegreesToRadians(0.0)));
-	REQUIRE(Math::IsNear(Math::Atan2R(1.0, 1.0), Math::DegreesToRadians(45.0)));
-	REQUIRE(Math::IsNear(Math::Atan2R(-1.0, -1.0), Math::DegreesToRadians(-135.0)));
-	REQUIRE(Math::IsNear(Math::Atan2R(1.0, 0.0), Math::DegreesToRadians(90.0)));
-	REQUIRE(Math::IsNear(Math::Atan2R(0.0, 1.0), Math::DegreesToRadians(0.0)));
+	REQUIRE(Math::IsNear(Math::Atan2R(static_cast<TestType>(0.0), static_cast<TestType>(0.0)), Math::DegreesToRadians(static_cast<TestType>(0.0))));
+	REQUIRE(Math::IsNear(Math::Atan2R(static_cast<TestType>(1.0), static_cast<TestType>(1.0)), Math::DegreesToRadians(static_cast<TestType>(45.0))));
+	REQUIRE(Math::IsNear(Math::Atan2R(static_cast<TestType>(-1.0), static_cast<TestType>(-1.0)), Math::DegreesToRadians(static_cast<TestType>(-135.0))));
+	REQUIRE(Math::IsNear(Math::Atan2R(static_cast<TestType>(1.0), static_cast<TestType>(0.0)), Math::DegreesToRadians(static_cast<TestType>(90.0))));
+	REQUIRE(Math::IsNear(Math::Atan2R(static_cast<TestType>(0.0), static_cast<TestType>(1.0)), Math::DegreesToRadians(static_cast<TestType>(0.0))));
 }
 
-TEST_CASE("Math::Asin", "[math_asin]")
+TEMPLATE_LIST_TEST_CASE("Math::Asin", "[math_asin]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Asin(0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Asin(0.5), 30.0));
-	REQUIRE(Math::IsNear(Math::Asin(1.0), 90.0));
-	REQUIRE(Math::IsNear(Math::Asin(-1.0), -90.0));
+	REQUIRE(Math::IsNear(Math::Asin(static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Asin(static_cast<TestType>(0.5)), static_cast<TestType>(30.0)));
+	REQUIRE(Math::IsNear(Math::Asin(static_cast<TestType>(1.0)), static_cast<TestType>(90.0)));
+	REQUIRE(Math::IsNear(Math::Asin(static_cast<TestType>(-1.0)), static_cast<TestType>(-90.0)));
 }
 
-TEST_CASE("Math::Acos", "[math_acos]")
+TEMPLATE_LIST_TEST_CASE("Math::Acos", "[math_acos]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Acos(1.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Acos(0.5), 60.0));
-	REQUIRE(Math::IsNear(Math::Acos(0.0), 90.0));
-	REQUIRE(Math::IsNear(Math::Acos(-1.0), 180.0));
+	REQUIRE(Math::IsNear(Math::Acos(static_cast<TestType>(1.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Acos(static_cast<TestType>(0.5)), static_cast<TestType>(60.0)));
+	REQUIRE(Math::IsNear(Math::Acos(static_cast<TestType>(0.0)), static_cast<TestType>(90.0)));
+	REQUIRE(Math::IsNear(Math::Acos(static_cast<TestType>(-1.0)), static_cast<TestType>(180.0)));
 }
 
-TEST_CASE("Math::Atan", "[math_atan]")
+TEMPLATE_LIST_TEST_CASE("Math::Atan", "[math_atan]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Atan(0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Atan(1.0), 45.0));
-	REQUIRE(Math::IsNear(Math::Atan(-1.0), -45.0));
-	REQUIRE(Math::IsNear(Math::Atan(10.0), 84.289406));
+	REQUIRE(Math::IsNear(Math::Atan(static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Atan(static_cast<TestType>(1.0)), static_cast<TestType>(45.0)));
+	REQUIRE(Math::IsNear(Math::Atan(static_cast<TestType>(-1.0)), static_cast<TestType>(-45.0)));
+	REQUIRE(Math::IsNear(Math::Atan(static_cast<TestType>(10.0)), static_cast<TestType>(84.289406)));
 }
 
-TEST_CASE("Math::Atan2", "[math_atan2]")
+TEMPLATE_LIST_TEST_CASE("Math::Atan2", "[math_atan2]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Atan2(0.0, 0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::Atan2(1.0, 1.0), 45.0));
-	REQUIRE(Math::IsNear(Math::Atan2(-1.0, -1.0), -135.0));
-	REQUIRE(Math::IsNear(Math::Atan2(1.0, 0.0), 90.0));
-	REQUIRE(Math::IsNear(Math::Atan2(0.0, 1.0), 0.0));
+	REQUIRE(Math::IsNear(Math::Atan2(static_cast<TestType>(0.0), static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::Atan2(static_cast<TestType>(1.0), static_cast<TestType>(1.0)), static_cast<TestType>(45.0)));
+	REQUIRE(Math::IsNear(Math::Atan2(static_cast<TestType>(-1.0), static_cast<TestType>(-1.0)), static_cast<TestType>(-135.0)));
+	REQUIRE(Math::IsNear(Math::Atan2(static_cast<TestType>(1.0), static_cast<TestType>(0.0)), static_cast<TestType>(90.0)));
+	REQUIRE(Math::IsNear(Math::Atan2(static_cast<TestType>(0.0), static_cast<TestType>(1.0)), static_cast<TestType>(0.0)));
 }
 
 TEST_CASE("Math::IsPrime", "[math_is_prime]")
@@ -295,68 +303,68 @@ TEST_CASE("Math::NextPrime", "[math_next_prime]")
 	REQUIRE(Math::NextPrime(7) == 11);
 }
 
-TEST_CASE("Math::IsInteger", "[math_is_integer]")
+TEMPLATE_LIST_TEST_CASE("Math::IsInteger", "[math_is_integer]", FloatTypes)
 {
-	REQUIRE(Math::IsInteger(1.0));
-	REQUIRE(Math::IsInteger(2.0));
-	REQUIRE(!Math::IsInteger(2.01));
-	REQUIRE(Math::IsInteger(-3.0));
-	REQUIRE(!Math::IsInteger(-3.9));
+	REQUIRE(Math::IsInteger(static_cast<TestType>(1.0)));
+	REQUIRE(Math::IsInteger(static_cast<TestType>(2.0)));
+	REQUIRE(!Math::IsInteger(static_cast<TestType>(2.01)));
+	REQUIRE(Math::IsInteger(static_cast<TestType>(-3.0)));
+	REQUIRE(!Math::IsInteger(static_cast<TestType>(-3.9)));
 }
 
-TEST_CASE("Math::RemapRange", "[math_remap_range]")
+TEMPLATE_LIST_TEST_CASE("Math::RemapRange", "[math_remap_range]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::RemapRange(5.0, 0.0, 10.0, 0.0, 100.0), 50.0));
-	REQUIRE(Math::IsNear(Math::RemapRange(0.0, 0.0, 10.0, 0.0, 100.0), 0.0));
-	REQUIRE(Math::IsNear(Math::RemapRange(10.0, 0.0, 10.0, 0.0, 100.0), 100.0));
-	REQUIRE(Math::IsNear(Math::RemapRange(5.0, 0.0, 10.0, 0.0, 1.0), 0.5));
-	REQUIRE(Math::IsNear(Math::RemapRange(2.5, 0.0, 5.0, -100.0, 100.0), 0.0));
-	REQUIRE(Math::IsNear(Math::RemapRange(-5.0, -10.0, 0.0, 0.0, 100.0), 50.0));
-	REQUIRE(Math::IsNear(Math::RemapRange(5.0, 0.0, 5.0, 0.0, 2.0), 2.0));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(5.0), static_cast<TestType>(0.0), static_cast<TestType>(10.0), static_cast<TestType>(0.0), static_cast<TestType>(100.0)), static_cast<TestType>(50.0)));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(10.0), static_cast<TestType>(0.0), static_cast<TestType>(100.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(10.0), static_cast<TestType>(0.0), static_cast<TestType>(10.0), static_cast<TestType>(0.0), static_cast<TestType>(100.0)), static_cast<TestType>(100.0)));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(5.0), static_cast<TestType>(0.0), static_cast<TestType>(10.0), static_cast<TestType>(0.0), static_cast<TestType>(1.0)), static_cast<TestType>(0.5)));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(2.5), static_cast<TestType>(0.0), static_cast<TestType>(5.0), static_cast<TestType>(-100.0), static_cast<TestType>(100.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(-5.0), static_cast<TestType>(-10.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(100.0)), static_cast<TestType>(50.0)));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(5.0), static_cast<TestType>(0.0), static_cast<TestType>(5.0), static_cast<TestType>(0.0), static_cast<TestType>(2.0)), static_cast<TestType>(2.0)));
 
-	REQUIRE(Math::IsNear(Math::RemapRange(5.0, 5.0, 5.0, 0.0, 10.0), 0.0));
-	REQUIRE(Math::IsNear(Math::RemapRange(5.0, 0.0, 0.0, 0.0, 10.0), 0.0));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(5.0), static_cast<TestType>(5.0), static_cast<TestType>(5.0), static_cast<TestType>(0.0), static_cast<TestType>(10.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(5.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(10.0)), static_cast<TestType>(0.0)));
 
-	REQUIRE(Math::IsNear(Math::RemapRange(5.0, 0.0, 10.0, 0.0, 0.0), 0.0));
-	REQUIRE(Math::IsNear(Math::RemapRange(5.0, 0.0, 10.0, 10.0, 10.0), 10.0));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(5.0), static_cast<TestType>(0.0), static_cast<TestType>(10.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0)), static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(Math::RemapRange(static_cast<TestType>(5.0), static_cast<TestType>(0.0), static_cast<TestType>(10.0), static_cast<TestType>(10.0), static_cast<TestType>(10.0)), static_cast<TestType>(10.0)));
 }
 
-TEST_CASE("Math::Lerp", "[math_lerp]")
+TEMPLATE_LIST_TEST_CASE("Math::Lerp", "[math_lerp]", FloatTypes)
 {
-	const auto lerpTest1 = Math::Lerp(0.0, 1.0, 0.5);
-	REQUIRE(Math::IsNear(lerpTest1, 0.5));
+	const auto lerpTest1 = Math::Lerp(static_cast<TestType>(0.0), static_cast<TestType>(1.0), static_cast<TestType>(0.5));
+	REQUIRE(Math::IsNear(lerpTest1, static_cast<TestType>(0.5)));
 
-	const auto lerpTest2 = Math::Lerp(0.0, 10.0, 0.25);
-	REQUIRE(Math::IsNear(lerpTest2, 2.5));
+	const auto lerpTest2 = Math::Lerp(static_cast<TestType>(0.0), static_cast<TestType>(10.0), static_cast<TestType>(0.25));
+	REQUIRE(Math::IsNear(lerpTest2, static_cast<TestType>(2.5)));
 }
 
-TEST_CASE("Math::Quantize", "[math_quantize]")
+TEMPLATE_LIST_TEST_CASE("Math::Quantize", "[math_quantize]", FloatTypes)
 {
-	REQUIRE(Math::Quantize<int32_t>(0.0) == 0);
-	REQUIRE(Math::Quantize<int32_t>(0.5) == 1073741824);
-	REQUIRE(Math::Quantize<int32_t>(1.0) == 2147483647);
-	REQUIRE(Math::Quantize<int32_t>(-0.5) == -1073741824);
-	REQUIRE(Math::Quantize<int32_t>(-1.0) == -2147483648);
+	REQUIRE(Math::Quantize<int32_t>(static_cast<TestType>(0.0)) == 0);
+	REQUIRE(Math::Quantize<int32_t>(static_cast<TestType>(0.5)) == 1073741824);
+	REQUIRE(Math::Quantize<int32_t>(static_cast<TestType>(1.0)) == 2147483647);
+	REQUIRE(Math::Quantize<int32_t>(static_cast<TestType>(-0.5)) == -1073741824);
+	REQUIRE(Math::Quantize<int32_t>(static_cast<TestType>(-1.0)) == -2147483648);
 
-	REQUIRE(Math::Quantize<uint16_t>(0.0f) == 0);
-	REQUIRE(Math::Quantize<uint16_t>(0.5f) == 32768);
-	REQUIRE(Math::Quantize<uint16_t>(1.0f) == 65535);
-	REQUIRE(Math::Quantize<uint16_t>(-0.5f) == 0);
-	REQUIRE(Math::Quantize<uint16_t>(-1.0f) == 0);
+	REQUIRE(Math::Quantize<uint16_t>(static_cast<TestType>(0.0)) == 0);
+	REQUIRE(Math::Quantize<uint16_t>(static_cast<TestType>(0.5)) == 32768);
+	REQUIRE(Math::Quantize<uint16_t>(static_cast<TestType>(1.0)) == 65535);
+	REQUIRE(Math::Quantize<uint16_t>(static_cast<TestType>(-0.5)) == 0);
+	REQUIRE(Math::Quantize<uint16_t>(static_cast<TestType>(-1.0)) == 0);
 }
 
-TEST_CASE("Math::Dequantize", "[math_dequantize]")
+TEMPLATE_LIST_TEST_CASE("Math::Dequantize", "[math_dequantize]", FloatTypes)
 {
-	REQUIRE(Math::Dequantize<double, int32_t>(0) == 0.0);
-	REQUIRE(Math::Dequantize<double, int32_t>(1073741824) == Approx(0.5));
-	REQUIRE(Math::Dequantize<double, int32_t>(2147483647) == 1.0);
-	REQUIRE(Math::Dequantize<double, int32_t>(-1073741824) == Approx(-0.5));
-	REQUIRE(Math::Dequantize<double, int32_t>(-2147483648) == -1.0);
+	REQUIRE(Math::Dequantize<TestType, int32_t>(0) == static_cast<TestType>(0.0));
+	REQUIRE(Math::Dequantize<TestType, int32_t>(1073741824) == Approx(0.5));
+	REQUIRE(Math::Dequantize<TestType, int32_t>(2147483647) == static_cast<TestType>(1.0));
+	REQUIRE(Math::Dequantize<TestType, int32_t>(-1073741824) == Approx(-0.5));
+	REQUIRE(Math::Dequantize<TestType, int32_t>(-2147483648) == static_cast<TestType>(-1.0));
 
-	REQUIRE(Math::Dequantize<float, uint16_t>(0) == 0.0f);
-	REQUIRE(Math::Dequantize<float, uint16_t>(32768) == Approx(0.5f).epsilon(1e-4));
-	REQUIRE(Math::Dequantize<float, uint16_t>(65535) == 1.0f);
+	REQUIRE(Math::Dequantize<TestType, uint16_t>(0) == static_cast<TestType>(0.0));
+	REQUIRE(Math::Dequantize<TestType, uint16_t>(32768) == Approx(0.5).epsilon(1e-4));
+	REQUIRE(Math::Dequantize<TestType, uint16_t>(65535) == static_cast<TestType>(1.0));
 
-	static_assert(Math::Dequantize<double, int32_t>(0) == 0.0);
-	static_assert(Math::Dequantize<double, int32_t>(2147483647) == 1.0);
+	static_assert(Math::Dequantize<TestType, int32_t>(0) == static_cast<TestType>(0.0));
+	static_assert(Math::Dequantize<TestType, int32_t>(2147483647) == static_cast<TestType>(1.0));
 }

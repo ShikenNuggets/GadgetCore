@@ -1,3 +1,5 @@
+#include <tuple>
+
 #include <catch2/catch_all.hpp>
 
 #include "GCore/Math/Rect.hpp"
@@ -5,80 +7,82 @@
 using namespace Gadget;
 using Catch::Approx;
 
-TEST_CASE("TRect::TRect", "[trect_constructor]")
+using FloatTypes = std::tuple<float, double, long double, Gadget::Math::GFloat>;
+
+TEMPLATE_LIST_TEST_CASE("TRect::TRect", "[trect_constructor]", FloatTypes)
 {
-	const auto doubleRect = TRect<double>(1.0, 2.0, 3.0, 4.0);
-	REQUIRE(doubleRect.min.x == 1.0);
-	REQUIRE(doubleRect.min.y == 2.0);
-	REQUIRE(doubleRect.max.x == 3.0);
-	REQUIRE(doubleRect.max.y == 4.0);
+	const auto rect = TRect<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	REQUIRE(rect.min.x == static_cast<TestType>(1.0));
+	REQUIRE(rect.min.y == static_cast<TestType>(2.0));
+	REQUIRE(rect.max.x == static_cast<TestType>(3.0));
+	REQUIRE(rect.max.y == static_cast<TestType>(4.0));
 }
 
-TEST_CASE("TRect::AddBounds", "[trect_add_bounds]")
+TEMPLATE_LIST_TEST_CASE("TRect::AddBounds", "[trect_add_bounds]", FloatTypes)
 {
-	TRect<double> doubleRect;
-	REQUIRE(!doubleRect.IsValid());
+	TRect<TestType> rect;
+	REQUIRE(!rect.IsValid());
 
-	doubleRect.AddBounds(-2.0, -4.0);
-	doubleRect.AddBounds(6.0, 8.0);
-	REQUIRE(doubleRect.min.x == -2.0);
-	REQUIRE(doubleRect.min.y == -4.0);
-	REQUIRE(doubleRect.max.x == 6.0);
-	REQUIRE(doubleRect.max.y == 8.0);
+	rect.AddBounds(static_cast<TestType>(-2.0), static_cast<TestType>(-4.0));
+	rect.AddBounds(static_cast<TestType>(6.0), static_cast<TestType>(8.0));
+	REQUIRE(rect.min.x == static_cast<TestType>(-2.0));
+	REQUIRE(rect.min.y == static_cast<TestType>(-4.0));
+	REQUIRE(rect.max.x == static_cast<TestType>(6.0));
+	REQUIRE(rect.max.y == static_cast<TestType>(8.0));
 }
 
-TEST_CASE("TRect::GetSize", "[trect_get_size]")
+TEMPLATE_LIST_TEST_CASE("TRect::GetSize", "[trect_get_size]", FloatTypes)
 {
-	const auto doubleRect = TRect<double>(1.0, 2.0, 3.0, 4.0);
-	REQUIRE(doubleRect.GetSize().x == Approx(2.0));
-	REQUIRE(doubleRect.GetSize().y == Approx(2.0));
+	const auto rect = TRect<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	REQUIRE(rect.GetSize().x == Approx(2.0));
+	REQUIRE(rect.GetSize().y == Approx(2.0));
 
-	const auto negRect = TRect<double>(5.0, 4.0, 2.0, 0.0);
+	const auto negRect = TRect<TestType>(static_cast<TestType>(5.0), static_cast<TestType>(4.0), static_cast<TestType>(2.0), static_cast<TestType>(0.0));
 	REQUIRE(negRect.GetSize().x == Approx(-3.0));
 	REQUIRE(negRect.GetSize().y == Approx(-4.0));
 }
 
-TEST_CASE("TRect::GetWidth", "[trect_get_width]")
+TEMPLATE_LIST_TEST_CASE("TRect::GetWidth", "[trect_get_width]", FloatTypes)
 {
-	const auto doubleRect = TRect<double>(1.0, 2.0, 3.0, 4.0);
-	REQUIRE(doubleRect.GetSize().x == doubleRect.GetWidth());
+	const auto rect = TRect<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	REQUIRE(rect.GetSize().x == rect.GetWidth());
 }
 
-TEST_CASE("TRect::GetHeight", "[trect_get_height]")
+TEMPLATE_LIST_TEST_CASE("TRect::GetHeight", "[trect_get_height]", FloatTypes)
 {
-	const auto doubleRect = TRect<double>(1.0, 2.0, 3.0, 4.0);
-	REQUIRE(doubleRect.GetSize().y == doubleRect.GetHeight());
+	const auto rect = TRect<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	REQUIRE(rect.GetSize().y == rect.GetHeight());
 }
 
-TEST_CASE("TRect::Intersects", "[trect_intersects]")
+TEMPLATE_LIST_TEST_CASE("TRect::Intersects", "[trect_intersects]", FloatTypes)
 {
-	const auto doubleRect = TRect<double>(1.0, 2.0, 3.0, 4.0);
-	REQUIRE(!doubleRect.Intersects(0.0, 0.0));
-	REQUIRE(doubleRect.Intersects(1.5, 3.5));
-	REQUIRE(!doubleRect.Intersects(2.1, 4.1));
+	const auto rect = TRect<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	REQUIRE(!rect.Intersects(static_cast<TestType>(0.0), static_cast<TestType>(0.0)));
+	REQUIRE(rect.Intersects(static_cast<TestType>(1.5), static_cast<TestType>(3.5)));
+	REQUIRE(!rect.Intersects(static_cast<TestType>(2.1), static_cast<TestType>(4.1)));
 }
 
-TEST_CASE("TRect::IsValid", "[trect_is_valid]")
+TEMPLATE_LIST_TEST_CASE("TRect::IsValid", "[trect_is_valid]", FloatTypes)
 {
-	const auto validVec = TVec2<double>(1.0, 2.0);
-	const auto invalidVec = TVec2<double>(Math::TInfinity<double>, 0.0);
+	const auto validVec = TVec2<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0));
+	const auto invalidVec = TVec2<TestType>(Math::TInfinity<TestType>, static_cast<TestType>(0.0));
 
-	TRect<double> doubleRect;
-	REQUIRE(!doubleRect.IsValid());
+	TRect<TestType> rect;
+	REQUIRE(!rect.IsValid());
 
-	doubleRect.min = validVec;
-	doubleRect.max = validVec;
-	REQUIRE(doubleRect.IsValid());
+	rect.min = validVec;
+	rect.max = validVec;
+	REQUIRE(rect.IsValid());
 
 	// Just min invalid
-	doubleRect.min = invalidVec;
-	REQUIRE(!doubleRect.IsValid());
+	rect.min = invalidVec;
+	REQUIRE(!rect.IsValid());
 
 	// Both invalid
-	doubleRect.max = invalidVec;
-	REQUIRE(!doubleRect.IsValid());
+	rect.max = invalidVec;
+	REQUIRE(!rect.IsValid());
 
 	// Just max invalid
-	doubleRect.min = validVec;
-	REQUIRE(!doubleRect.IsValid());
+	rect.min = validVec;
+	REQUIRE(!rect.IsValid());
 }

@@ -1,198 +1,210 @@
+#include <tuple>
+
 #include <catch2/catch_all.hpp>
 
 #include "GCore/Math/TVec4.hpp"
 
 using namespace Gadget;
 
-TEST_CASE("TVec4::TVec4", "[tvec4_constructor]")
+using FloatTypes = std::tuple<float, double, long double, Gadget::Math::GFloat>;
+
+TEMPLATE_LIST_TEST_CASE("TVec4::TVec4", "[tvec4_constructor]", FloatTypes)
 {
-	const TVec4<double> doubleVec4;
-	REQUIRE(doubleVec4.x == 0.0);
-	REQUIRE(doubleVec4.y == 0.0);
-	REQUIRE(doubleVec4.z == 0.0);
-	REQUIRE(doubleVec4.w == 0.0);
+	const TVec4<TestType> vec4;
+	REQUIRE(vec4.x == static_cast<TestType>(0.0));
+	REQUIRE(vec4.y == static_cast<TestType>(0.0));
+	REQUIRE(vec4.z == static_cast<TestType>(0.0));
+	REQUIRE(vec4.w == static_cast<TestType>(0.0));
 }
 
-TEST_CASE("TVec4::TVec4", "[tvec4_constructor_tvec3]")
+TEMPLATE_LIST_TEST_CASE("TVec4::TVec4(TVec3)", "[tvec4_constructor_tvec3]", FloatTypes)
 {
-	const TVec3<double> doubleVec3(1.0, 2.0, 3.0);
+	const TVec3<TestType> vec3(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0));
 
-	const TVec4<double> doubleVec4 = TVec4<double>(doubleVec3, 4.0);
-	REQUIRE(doubleVec4.x == 1.0);
-	REQUIRE(doubleVec4.y == 2.0);
-	REQUIRE(doubleVec4.z == 3.0);
-	REQUIRE(doubleVec4.w == 4.0);
+	const TVec4<TestType> vec4 = TVec4<TestType>(vec3, static_cast<TestType>(4.0));
+	REQUIRE(vec4.x == static_cast<TestType>(1.0));
+	REQUIRE(vec4.y == static_cast<TestType>(2.0));
+	REQUIRE(vec4.z == static_cast<TestType>(3.0));
+	REQUIRE(vec4.w == static_cast<TestType>(4.0));
 }
 
-TEST_CASE("TVec4::Zero", "[tvec4_zero]")
+TEMPLATE_LIST_TEST_CASE("TVec4::Zero", "[tvec4_zero]", FloatTypes)
 {
-	const TVec4<double> zeroVec = TVec4<double>::Zero();
-	REQUIRE(zeroVec.x == 0.0);
-	REQUIRE(zeroVec.y == 0.0);
-	REQUIRE(zeroVec.z == 0.0);
-	REQUIRE(zeroVec.w == 0.0);
+	const TVec4<TestType> zeroVec = TVec4<TestType>::Zero();
+	REQUIRE(zeroVec.x == static_cast<TestType>(0.0));
+	REQUIRE(zeroVec.y == static_cast<TestType>(0.0));
+	REQUIRE(zeroVec.z == static_cast<TestType>(0.0));
+	REQUIRE(zeroVec.w == static_cast<TestType>(0.0));
 }
 
-TEST_CASE("TVec4::Fill", "[tvec4_fill]")
+TEMPLATE_LIST_TEST_CASE("TVec4::Fill", "[tvec4_fill]", FloatTypes)
 {
-	const auto fillTest = TVec4<double>::Fill(0.5);
-	REQUIRE(fillTest.x == 0.5);
-	REQUIRE(fillTest.y == 0.5);
-	REQUIRE(fillTest.z == 0.5);
-	REQUIRE(fillTest.w == 0.5);
+	const auto fillTest = TVec4<TestType>::Fill(static_cast<TestType>(0.5));
+	REQUIRE(fillTest.x == static_cast<TestType>(0.5));
+	REQUIRE(fillTest.y == static_cast<TestType>(0.5));
+	REQUIRE(fillTest.z == static_cast<TestType>(0.5));
+	REQUIRE(fillTest.w == static_cast<TestType>(0.5));
 }
 
-TEST_CASE("TVec4::unary_-", "[tvec4_unary_-]")
+TEMPLATE_LIST_TEST_CASE("TVec4::unary_-", "[tvec4_unary_-]", FloatTypes)
 {
-	const auto negTest = -TVec4<double>(1.0, 2.0, 3.0, 4.0);
-	REQUIRE(negTest.x == -1.0);
-	REQUIRE(negTest.y == -2.0);
-	REQUIRE(negTest.z == -3.0);
-	REQUIRE(negTest.w == -4.0);
+	const auto negTest = -TVec4<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	REQUIRE(negTest.x == static_cast<TestType>(-1.0));
+	REQUIRE(negTest.y == static_cast<TestType>(-2.0));
+	REQUIRE(negTest.z == static_cast<TestType>(-3.0));
+	REQUIRE(negTest.w == static_cast<TestType>(-4.0));
 }
 
-TEST_CASE("TVec4::+", "[tvec4_operator_+]")
+TEMPLATE_LIST_TEST_CASE("TVec4::+", "[tvec4_operator_+]", FloatTypes)
 {
-	const auto plusTest = TVec4<double>(1.0, 2.0, 3.0, 4.0) + TVec4<double>(5.0, 6.0, 7.0, 8.0);
-	REQUIRE(plusTest.x == 6.0);
-	REQUIRE(plusTest.y == 8.0);
-	REQUIRE(plusTest.z == 10.0);
-	REQUIRE(plusTest.w == 12.0);
+	const auto plusTest = TVec4<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0))
+		+ TVec4<TestType>(static_cast<TestType>(5.0), static_cast<TestType>(6.0), static_cast<TestType>(7.0), static_cast<TestType>(8.0));
+	REQUIRE(plusTest.x == static_cast<TestType>(6.0));
+	REQUIRE(plusTest.y == static_cast<TestType>(8.0));
+	REQUIRE(plusTest.z == static_cast<TestType>(10.0));
+	REQUIRE(plusTest.w == static_cast<TestType>(12.0));
 }
 
-TEST_CASE("TVec4::-", "[tvec4_operator_-]")
+TEMPLATE_LIST_TEST_CASE("TVec4::-", "[tvec4_operator_-]", FloatTypes)
 {
-	const auto subTest = TVec4<double>(6.0, 5.0, 4.0, 3.0) - TVec4<double>(3.0, 2.0, 1.0, 0.0);
-	REQUIRE(subTest.x == 3.0);
-	REQUIRE(subTest.y == 3.0);
-	REQUIRE(subTest.z == 3.0);
-	REQUIRE(subTest.w == 3.0);
+	const auto subTest = TVec4<TestType>(static_cast<TestType>(6.0), static_cast<TestType>(5.0), static_cast<TestType>(4.0), static_cast<TestType>(3.0))
+		- TVec4<TestType>(static_cast<TestType>(3.0), static_cast<TestType>(2.0), static_cast<TestType>(1.0), static_cast<TestType>(0.0));
+	REQUIRE(subTest.x == static_cast<TestType>(3.0));
+	REQUIRE(subTest.y == static_cast<TestType>(3.0));
+	REQUIRE(subTest.z == static_cast<TestType>(3.0));
+	REQUIRE(subTest.w == static_cast<TestType>(3.0));
 }
 
-TEST_CASE("TVec4::*", "[tvec4_operator_*]")
+TEMPLATE_LIST_TEST_CASE("TVec4::*", "[tvec4_operator_*]", FloatTypes)
 {
-	constexpr auto x = 1.0;
-	constexpr auto y = 2.0;
-	constexpr auto z = 3.0;
-	constexpr auto w = 4.0;
+	constexpr auto x = static_cast<TestType>(1.0);
+	constexpr auto y = static_cast<TestType>(2.0);
+	constexpr auto z = static_cast<TestType>(3.0);
+	constexpr auto w = static_cast<TestType>(4.0);
 
-	const auto multTest = TVec4<double>(x, y, z, w) * 5.0;
-	REQUIRE(multTest.x == 5.0);
-	REQUIRE(multTest.y == 10.0);
-	REQUIRE(multTest.z == 15.0);
-	REQUIRE(multTest.w == 20.0);
+	const auto multTest = TVec4<TestType>(x, y, z, w) * static_cast<TestType>(5.0);
+	REQUIRE(multTest.x == static_cast<TestType>(5.0));
+	REQUIRE(multTest.y == static_cast<TestType>(10.0));
+	REQUIRE(multTest.z == static_cast<TestType>(15.0));
+	REQUIRE(multTest.w == static_cast<TestType>(20.0));
 
-	const auto multTest2 = 5.0 * TVec4<double>(x, y, z, w);
+	const auto multTest2 = static_cast<TestType>(5.0) * TVec4<TestType>(x, y, z, w);
 	REQUIRE(multTest.x == multTest2.x);
 	REQUIRE(multTest.y == multTest2.y);
 	REQUIRE(multTest.z == multTest2.z);
 	REQUIRE(multTest.w == multTest2.w);
 }
 
-TEST_CASE("TVec4::/", "[tvec4_operator_/]")
+TEMPLATE_LIST_TEST_CASE("TVec4::/", "[tvec4_operator_/]", FloatTypes)
 {
-	const auto divTest = TVec4<double>(3.0, 6.0, 9.0, 12.0) / 3.0;
-	REQUIRE(divTest.x == 1.0);
-	REQUIRE(divTest.y == 2.0);
-	REQUIRE(divTest.z == 3.0);
-	REQUIRE(divTest.w == 4.0);
+	const auto divTest = TVec4<TestType>(static_cast<TestType>(3.0), static_cast<TestType>(6.0), static_cast<TestType>(9.0), static_cast<TestType>(12.0)) / static_cast<TestType>(3.0);
+	REQUIRE(divTest.x == static_cast<TestType>(1.0));
+	REQUIRE(divTest.y == static_cast<TestType>(2.0));
+	REQUIRE(divTest.z == static_cast<TestType>(3.0));
+	REQUIRE(divTest.w == static_cast<TestType>(4.0));
 }
 
-TEST_CASE("TVec4::+=", "[tvec4_operator_+=]")
+TEMPLATE_LIST_TEST_CASE("TVec4::+=", "[tvec4_operator_+=]", FloatTypes)
 {
-	auto plusEqualTest = TVec4<double>(1.0, 2.0, 3.0, 4.0);
-	plusEqualTest += TVec4<double>(5.0, 6.0, 7.0, 8.0);
-	REQUIRE(plusEqualTest.x == 6.0);
-	REQUIRE(plusEqualTest.y == 8.0);
-	REQUIRE(plusEqualTest.z == 10.0);
-	REQUIRE(plusEqualTest.w == 12.0);
+	auto plusEqualTest = TVec4<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	plusEqualTest += TVec4<TestType>(static_cast<TestType>(5.0), static_cast<TestType>(6.0), static_cast<TestType>(7.0), static_cast<TestType>(8.0));
+	REQUIRE(plusEqualTest.x == static_cast<TestType>(6.0));
+	REQUIRE(plusEqualTest.y == static_cast<TestType>(8.0));
+	REQUIRE(plusEqualTest.z == static_cast<TestType>(10.0));
+	REQUIRE(plusEqualTest.w == static_cast<TestType>(12.0));
 }
 
-TEST_CASE("TVec4::-=", "[tvec4_operator_-=]")
+TEMPLATE_LIST_TEST_CASE("TVec4::-=", "[tvec4_operator_-=]", FloatTypes)
 {
-	auto subEqualTest = TVec4<double>(6.0, 5.0, 4.0, 3.0);
-	subEqualTest -= TVec4<double>(3.0, 2.0, 1.0, 0.0);
-	REQUIRE(subEqualTest.x == 3.0);
-	REQUIRE(subEqualTest.y == 3.0);
-	REQUIRE(subEqualTest.z == 3.0);
-	REQUIRE(subEqualTest.w == 3.0);
+	auto subEqualTest = TVec4<TestType>(static_cast<TestType>(6.0), static_cast<TestType>(5.0), static_cast<TestType>(4.0), static_cast<TestType>(3.0));
+	subEqualTest -= TVec4<TestType>(static_cast<TestType>(3.0), static_cast<TestType>(2.0), static_cast<TestType>(1.0), static_cast<TestType>(0.0));
+	REQUIRE(subEqualTest.x == static_cast<TestType>(3.0));
+	REQUIRE(subEqualTest.y == static_cast<TestType>(3.0));
+	REQUIRE(subEqualTest.z == static_cast<TestType>(3.0));
+	REQUIRE(subEqualTest.w == static_cast<TestType>(3.0));
 }
 
-TEST_CASE("TVec4::*=", "[tvec4_operator_*=]")
+TEMPLATE_LIST_TEST_CASE("TVec4::*=", "[tvec4_operator_*=]", FloatTypes)
 {
-	auto multEqualTest = TVec4<double>(1.0, 2.0, 3.0, 4.0);
-	multEqualTest *= 5.0;
-	REQUIRE(multEqualTest.x == 5.0);
-	REQUIRE(multEqualTest.y == 10.0);
-	REQUIRE(multEqualTest.z == 15.0);
-	REQUIRE(multEqualTest.w == 20.0);
+	auto multEqualTest = TVec4<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	multEqualTest *= static_cast<TestType>(5.0);
+	REQUIRE(multEqualTest.x == static_cast<TestType>(5.0));
+	REQUIRE(multEqualTest.y == static_cast<TestType>(10.0));
+	REQUIRE(multEqualTest.z == static_cast<TestType>(15.0));
+	REQUIRE(multEqualTest.w == static_cast<TestType>(20.0));
 }
 
-TEST_CASE("TVec4::/=", "[tvec4_operator_/=]")
+TEMPLATE_LIST_TEST_CASE("TVec4::/=", "[tvec4_operator_/=]", FloatTypes)
 {
-	auto divTest = TVec4<double>(3.0, 6.0, 9.0, 12.0);
-	divTest /= 3.0;
-	REQUIRE(divTest.x == 1.0);
-	REQUIRE(divTest.y == 2.0);
-	REQUIRE(divTest.z == 3.0);
-	REQUIRE(divTest.w == 4.0);
+	auto divTest = TVec4<TestType>(static_cast<TestType>(3.0), static_cast<TestType>(6.0), static_cast<TestType>(9.0), static_cast<TestType>(12.0));
+	divTest /= static_cast<TestType>(3.0);
+	REQUIRE(divTest.x == static_cast<TestType>(1.0));
+	REQUIRE(divTest.y == static_cast<TestType>(2.0));
+	REQUIRE(divTest.z == static_cast<TestType>(3.0));
+	REQUIRE(divTest.w == static_cast<TestType>(4.0));
 }
 
-TEST_CASE("TVec4::SquaredMagnitude", "[tvec4_squared_magnitude]")
+TEMPLATE_LIST_TEST_CASE("TVec4::SquaredMagnitude", "[tvec4_squared_magnitude]", FloatTypes)
 {
-	auto magTest = TVec4<double>(4.0, 4.0, 4.0, 4.0);
-	REQUIRE(magTest.SquaredMagnitude() == 64.0);
+	auto magTest = TVec4<TestType>(static_cast<TestType>(4.0), static_cast<TestType>(4.0), static_cast<TestType>(4.0), static_cast<TestType>(4.0));
+	REQUIRE(magTest.SquaredMagnitude() == static_cast<TestType>(64.0));
 }
 
-TEST_CASE("TVec4::Magnitude", "[tvec4_magnitude]")
+TEMPLATE_LIST_TEST_CASE("TVec4::Magnitude", "[tvec4_magnitude]", FloatTypes)
 {
-	auto magTest = TVec4<double>(4.0, 4.0, 4.0, 4.0);
-	REQUIRE(magTest.Magnitude() == Math::Sqrt(64.0));
+	auto magTest = TVec4<TestType>(static_cast<TestType>(4.0), static_cast<TestType>(4.0), static_cast<TestType>(4.0), static_cast<TestType>(4.0));
+	REQUIRE(magTest.Magnitude() == Math::Sqrt(static_cast<TestType>(64.0)));
 
-	auto magTest2 = TVec4<double>(0.0, 0.0, 0.0, 0.0);
-	REQUIRE(magTest2.Magnitude() == 0.0);
+	auto magTest2 = TVec4<TestType>(static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0));
+	REQUIRE(magTest2.Magnitude() == static_cast<TestType>(0.0));
 }
 
-TEST_CASE("TVec4::Normal", "[tvec4_normal]")
+TEMPLATE_LIST_TEST_CASE("TVec4::Normal", "[tvec4_normal]", FloatTypes)
 {
-	auto normalTest = TVec4<double>(4.0, 4.0, 4.0, 4.0);
+	auto normalTest = TVec4<TestType>(static_cast<TestType>(4.0), static_cast<TestType>(4.0), static_cast<TestType>(4.0), static_cast<TestType>(4.0));
 	auto normal = normalTest.Normal();
-	const auto expected = normalTest / Math::Sqrt(64.0);
-	REQUIRE(Math::IsNear(normal.Magnitude(), 1.0));
+	const auto expected = normalTest / Math::Sqrt(static_cast<TestType>(64.0));
+	REQUIRE(Math::IsNear(normal.Magnitude(), static_cast<TestType>(1.0)));
 	REQUIRE(Math::IsNear(normal.x, expected.x));
 	REQUIRE(Math::IsNear(normal.y, expected.y));
 	REQUIRE(Math::IsNear(normal.z, expected.z));
 	REQUIRE(Math::IsNear(normal.w, expected.w));
 }
 
-TEST_CASE("TVec4::Dot", "[tvec4_dot]")
+TEMPLATE_LIST_TEST_CASE("TVec4::Dot", "[tvec4_dot]", FloatTypes)
 {
-	const auto dotTestA = TVec4<double>::Dot(TVec4(1.0, 2.0, 3.0, 4.0), TVec4(5.0, 6.0, 7.0, 8.0));
-	const auto dotTestB = TVec4<double>::Dot(TVec4(0.0, 0.0, 0.0, 0.0), TVec4(3.0, 2.0, 1.0, 4.0));
-	const auto dotTestC = TVec4<double>::Dot(TVec4(-1.0, 2.0, -3.0, 4.0), TVec4(-4.0, 3.0, -2.0, 1.0));
+	const auto dotTestA = TVec4<TestType>::Dot(
+		TVec4<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0)),
+		TVec4<TestType>(static_cast<TestType>(5.0), static_cast<TestType>(6.0), static_cast<TestType>(7.0), static_cast<TestType>(8.0)));
+	const auto dotTestB = TVec4<TestType>::Dot(
+		TVec4<TestType>(static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0), static_cast<TestType>(0.0)),
+		TVec4<TestType>(static_cast<TestType>(3.0), static_cast<TestType>(2.0), static_cast<TestType>(1.0), static_cast<TestType>(4.0)));
+	const auto dotTestC = TVec4<TestType>::Dot(
+		TVec4<TestType>(static_cast<TestType>(-1.0), static_cast<TestType>(2.0), static_cast<TestType>(-3.0), static_cast<TestType>(4.0)),
+		TVec4<TestType>(static_cast<TestType>(-4.0), static_cast<TestType>(3.0), static_cast<TestType>(-2.0), static_cast<TestType>(1.0)));
 
-	REQUIRE(Math::IsNear(dotTestA, 70.0));
-	REQUIRE(Math::IsNear(dotTestB, 0.0));
-	REQUIRE(Math::IsNear(dotTestC, 20.0));
+	REQUIRE(Math::IsNear(dotTestA, static_cast<TestType>(70.0)));
+	REQUIRE(Math::IsNear(dotTestB, static_cast<TestType>(0.0)));
+	REQUIRE(Math::IsNear(dotTestC, static_cast<TestType>(20.0)));
 }
 
-TEST_CASE("TVec4::Lerp", "[tvec4_lerp]")
+TEMPLATE_LIST_TEST_CASE("TVec4::Lerp", "[tvec4_lerp]", FloatTypes)
 {
-	const auto a = TVec4<double>(0.0, 1.0, 2.0, 3.0);
-	const auto b = TVec4<double>(4.0, 5.0, 6.0, 7.0);
-	const auto lerpTest = TVec4<double>::Lerp(a, b, 0.5);
+	const auto a = TVec4<TestType>(static_cast<TestType>(0.0), static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0));
+	const auto b = TVec4<TestType>(static_cast<TestType>(4.0), static_cast<TestType>(5.0), static_cast<TestType>(6.0), static_cast<TestType>(7.0));
+	const auto lerpTest = TVec4<TestType>::Lerp(a, b, static_cast<TestType>(0.5));
 
-	REQUIRE(Math::IsNear(lerpTest.x, 2.0));
-	REQUIRE(Math::IsNear(lerpTest.y, 3.0));
-	REQUIRE(Math::IsNear(lerpTest.z, 4.0));
-	REQUIRE(Math::IsNear(lerpTest.w, 5.0));
+	REQUIRE(Math::IsNear(lerpTest.x, static_cast<TestType>(2.0)));
+	REQUIRE(Math::IsNear(lerpTest.y, static_cast<TestType>(3.0)));
+	REQUIRE(Math::IsNear(lerpTest.z, static_cast<TestType>(4.0)));
+	REQUIRE(Math::IsNear(lerpTest.w, static_cast<TestType>(5.0)));
 }
 
-TEST_CASE("TVec4::IsNear", "[tvec4_is_near]")
+TEMPLATE_LIST_TEST_CASE("TVec4::IsNear", "[tvec4_is_near]", FloatTypes)
 {
-	const auto testA = TVec4<double>(1.0, 2.0, 3.0, 4.0);
-	const auto testB = TVec4<double>(1.0, 2.0, 3.0, 4.0);
-	const auto testC = TVec4<double>(1.0001, 2.0001, 3.1, 3.9995);
+	const auto testA = TVec4<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	const auto testB = TVec4<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	const auto testC = TVec4<TestType>(static_cast<TestType>(1.0001), static_cast<TestType>(2.0001), static_cast<TestType>(3.1), static_cast<TestType>(3.9995));
 
 	REQUIRE(testA.IsNear(testA));
 	REQUIRE(testA.IsNear(testB));
@@ -204,10 +216,10 @@ TEST_CASE("TVec4::IsNear", "[tvec4_is_near]")
 	REQUIRE(testC.IsNear(testC));
 }
 
-TEST_CASE("TVec4::IsValid", "[tvec4_is_valid]")
+TEMPLATE_LIST_TEST_CASE("TVec4::IsValid", "[tvec4_is_valid]", FloatTypes)
 {
-	const auto valid = TVec4<double>(1.0, 2.0, 3.0, 4.0);
-	const auto invalid = TVec4<double>(Math::TInfinity<double>, 0.0, -1.0, -2.0);
+	const auto valid = TVec4<TestType>(static_cast<TestType>(1.0), static_cast<TestType>(2.0), static_cast<TestType>(3.0), static_cast<TestType>(4.0));
+	const auto invalid = TVec4<TestType>(Math::TInfinity<TestType>, static_cast<TestType>(0.0), static_cast<TestType>(-1.0), static_cast<TestType>(-2.0));
 
 	REQUIRE(valid.IsValid());
 	REQUIRE(!invalid.IsValid());
