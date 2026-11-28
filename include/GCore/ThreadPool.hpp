@@ -24,6 +24,7 @@ namespace Gadget
 		void Start(size_t numThreads);
 		void Stop();
 		void QueueJob(const std::function<void()>& job);
+		void QueueJob(std::function<void()>&& job);
 
 		bool IsBusy() const;
 

@@ -59,6 +59,12 @@ void ThreadPool::QueueJob(const std::function<void()>& job)
 	jobs.Push(job);
 }
 
+void ThreadPool::QueueJob(std::function<void()>&& job)
+{
+	++pendingOrActiveJobs;
+	jobs.Push(std::move(job));
+}
+
 bool ThreadPool::IsBusy() const
 {
 	return pendingOrActiveJobs > 0;
