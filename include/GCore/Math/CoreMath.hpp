@@ -30,11 +30,11 @@ namespace Gadget::Math
 	static_assert(IntegerLike<int>, "Sanity Check - int must satisfy the IntegerLike concept");
 	static_assert(!IntegerLike<float>, "Sanity Check - float is not an integer-like type");
 
-#ifdef GADGET_BUILD_DOUBLE_MATH
+#ifdef GADGET_BUILD_USE_DOUBLE_MATH
 	using GFloat = double;
 #else
 	using GFloat = float;
-#endif // GADGET_BUILD_DOUBLE_MATH
+#endif // GADGET_BUILD_USE_DOUBLE_MATH
 
 	static_assert(Numeric<GFloat>, "GFloat must be numeric type");
 	static_assert(FloatLike<GFloat>, "GFloat must be a floating point type and implicitly-convertible to double");

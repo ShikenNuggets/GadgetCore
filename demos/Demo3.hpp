@@ -14,20 +14,20 @@ namespace GadgetCoreDemos
 {
 	struct alignas(16) CameraBinding
 	{
-		Gadget::Matrix4 projection;
-		Gadget::Matrix4 view;
+		Gadget::TMat4<float> projection;
+		Gadget::TMat4<float> view;
 	};
 
 	struct alignas(16) ModelBinding
 	{
-		Gadget::Matrix4 modelMatrix;
-		Gadget::Matrix4 normalMatrix;
+		Gadget::TMat4<float> modelMatrix;
+		Gadget::TMat4<float> normalMatrix;
 	};
 
 	struct alignas(16) PointLightBinding
 	{
-		Gadget::Vector4 position;
-		Gadget::Vector4 color;
+		Gadget::TVec4<float> position;
+		Gadget::TVec4<float> color;
 		float constant;
 		float linear;
 		float quadratic;
@@ -35,11 +35,11 @@ namespace GadgetCoreDemos
 
 	struct alignas(16) SpotLightBinding
 	{
-		Gadget::Vector4 position;
-		Gadget::Vector4 direction;
+		Gadget::TVec4<float> position;
+		Gadget::TVec4<float> direction;
 		float cutOff;
 		float outerCutoff;
-		Gadget::Vector4 color;
+		Gadget::TVec4<float> color;
 		float constant;
 		float linear;
 		float quadratic;
@@ -47,8 +47,8 @@ namespace GadgetCoreDemos
 
 	struct alignas(16) DirectionalLightBinding
 	{
-		Gadget::Vector4 direction;
-		Gadget::Vector4 color;
+		Gadget::TVec4<float> direction;
+		Gadget::TVec4<float> color;
 	};
 
 	static constexpr int gMaxLights = 8;
@@ -64,12 +64,12 @@ namespace GadgetCoreDemos
 
 	struct alignas(16) CameraViewBinding
 	{
-		Gadget::Vector4 viewPos;
+		Gadget::TVec4<float> viewPos;
 	};
 
 	struct alignas(16) MaterialBinding
 	{
-		Gadget::Vector4 color;
+		Gadget::TVec4<float> color;
 	};
 
 	int Demo3()
@@ -86,13 +86,13 @@ namespace GadgetCoreDemos
 		});
 
 		CameraBinding binding;
-		binding.projection = Gadget::Matrix4::PerspectiveGPU(45.0f, static_cast<float>(window.GetWidth()) / window.GetHeight(), 0.001f, 10'000.0f);
-		binding.view = Gadget::Matrix4::Identity();
+		binding.projection = Gadget::TMat4<float>::PerspectiveGPU(45.0f, static_cast<float>(window.GetWidth()) / window.GetHeight(), 0.001f, 10'000.0f);
+		binding.view = Gadget::TMat4<float>::Identity();
 
 		auto resizeHandle = window.EventHandler().OnWindowResized.Add([&](int32_t width, int32_t height)
 		{
 			GADGET_LOG_INFO("Window resized to {}x{}", width, height);
-			binding.projection = Gadget::Matrix4::PerspectiveGPU(45.0f, static_cast<float>(width) / static_cast<float>(height), 0.001f, 10'000.0f);
+			binding.projection = Gadget::TMat4<float>::PerspectiveGPU(45.0f, static_cast<float>(width) / static_cast<float>(height), 0.001f, 10'000.0f);
 		});
 
 		bool bHoldingW = false;
@@ -203,18 +203,18 @@ namespace GadgetCoreDemos
 		auto graphicsPipeline = Gadget::GpuPipeline(*window.GetGpuDevice(), "Shaders/bin/StandardVertex.spv", "Shaders/bin/StandardFragment.spv", 2, 3);
 
 		ModelBinding modelBinding;
-		modelBinding.modelMatrix = Gadget::Matrix4::Identity();
-		modelBinding.normalMatrix = Gadget::Matrix4::Identity();
+		modelBinding.modelMatrix = Gadget::TMat4<float>::Identity();
+		modelBinding.normalMatrix = Gadget::TMat4<float>::Identity();
 
 		LightsBinding lightsBinding{};
-		lightsBinding.directionalLights[0] = DirectionalLightBinding{ Gadget::Vector4(-1.0f, -1.0f, -1.0f, 0.0f).Normal(), Gadget::Vector4(1.0f, 1.0f, 1.0f, 1.0f) };
+		lightsBinding.directionalLights[0] = DirectionalLightBinding{ Gadget::TVec4<float>(-1.0f, -1.0f, -1.0f, 0.0f).Normal(), Gadget::TVec4<float>(1.0f, 1.0f, 1.0f, 1.0f) };
 		lightsBinding.numDirLights = 1;
 
 		MaterialBinding materialBinding;
-		materialBinding.color = Gadget::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+		materialBinding.color = Gadget::TVec4<float>(1.0f, 1.0f, 1.0f, 1.0f);
 
-		Gadget::Vector3 cameraPosition = Gadget::Vector3{ 0.0f, 0.5f, 5.0f };
-		Gadget::Quaternion cameraRotation;
+		Gadget::TVec3<float> cameraPosition = Gadget::TVec3<float>{ 0.0f, 0.5f, 5.0f };
+		Gadget::TQuat<float> cameraRotation;
 
 		while (shouldContinue)
 		{
@@ -223,29 +223,29 @@ namespace GadgetCoreDemos
 			static constexpr auto rotateSpeed = 0.25f;
 			if (bHoldingLeft)
 			{
-				cameraRotation *= Gadget::Math::ToQuaternion(Gadget::Euler(0.0f, rotateSpeed, 0.0f));
+				cameraRotation *= Gadget::Math::ToQuaternion(Gadget::TEuler<float>(0.0f, rotateSpeed, 0.0f));
 			}
 			else if (bHoldingRight)
 			{
-				cameraRotation *= Gadget::Math::ToQuaternion(Gadget::Euler(0.0f, -rotateSpeed, 0.0f));
+				cameraRotation *= Gadget::Math::ToQuaternion(Gadget::TEuler<float>(0.0f, -rotateSpeed, 0.0f));
 			}
 
 			if (bHoldingUp)
 			{
-				cameraRotation *= Gadget::Math::ToQuaternion(Gadget::Euler(rotateSpeed, 0.0f, 0.0f));
+				cameraRotation *= Gadget::Math::ToQuaternion(Gadget::TEuler<float>(rotateSpeed, 0.0f, 0.0f));
 			}
 			else if (bHoldingDown)
 			{
-				cameraRotation *= Gadget::Math::ToQuaternion(Gadget::Euler(-rotateSpeed, 0.0f, 0.0f));
+				cameraRotation *= Gadget::Math::ToQuaternion(Gadget::TEuler<float>(-rotateSpeed, 0.0f, 0.0f));
 			}
 
 			auto asEuler = Gadget::Math::ToEuler(cameraRotation);
 			asEuler.z = 0.0f; // Lock roll
 			cameraRotation = Gadget::Math::ToQuaternion(asEuler);
 
-			const auto forwardDir = cameraRotation * Gadget::Vector3::Forward();
-			const auto rightDir = cameraRotation * Gadget::Vector3::Right();
-			const auto upDir = Gadget::Vector3::Up();
+			const auto forwardDir = cameraRotation * Gadget::TVec3<float>::Forward();
+			const auto rightDir = cameraRotation * Gadget::TVec3<float>::Right();
+			const auto upDir = Gadget::TVec3<float>::Up();
 
 			static constexpr auto moveSpeed = 0.01f;
 			if (bHoldingW)
@@ -285,7 +285,7 @@ namespace GadgetCoreDemos
 				
 				commandBuffer.BindFragmentUniform(graphicsPipeline, 0, materialBinding);
 				commandBuffer.BindFragmentUniform(graphicsPipeline, 1, lightsBinding);
-				commandBuffer.BindFragmentUniform(graphicsPipeline, 2, CameraViewBinding{ Gadget::Vector4(cameraPosition, 1.0f) });
+				commandBuffer.BindFragmentUniform(graphicsPipeline, 2, CameraViewBinding{ Gadget::TVec4<float>(cameraPosition, 1.0f) });
 
 				commandBuffer.Draw(graphicsPipeline, modelVertexBuffer, modelIndexBuffer);
 			}
