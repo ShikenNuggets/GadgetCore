@@ -12,6 +12,14 @@ namespace Gadget
 	class ThreadPool
 	{
 	public:
+		ThreadPool() = default;
+		~ThreadPool();
+
+		ThreadPool(const ThreadPool& other) = delete;
+		ThreadPool(ThreadPool&& other) = delete;
+		ThreadPool& operator=(const ThreadPool& other) = delete;
+		ThreadPool& operator=(ThreadPool&& other) = delete;
+
 		void Start();
 		void Start(size_t numThreads);
 		void Stop();

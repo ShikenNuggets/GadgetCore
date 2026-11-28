@@ -6,6 +6,11 @@
 
 using namespace Gadget;
 
+ThreadPool::~ThreadPool()
+{
+	Stop();
+}
+
 void ThreadPool::Start()
 {
 	size_t numThreadsToSpawn = 1;
