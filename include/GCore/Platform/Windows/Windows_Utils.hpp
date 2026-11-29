@@ -2,7 +2,7 @@
 
 #ifdef GADGET_PLATFORM_WINDOWS
 
-#include "Window.hpp"
+#include "GCore/Window.hpp"
 
 struct HWND__;
 using HWND = HWND__*;

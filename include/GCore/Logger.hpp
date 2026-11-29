@@ -1,9 +1,14 @@
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <functional>
 #include <source_location>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace Gadget::Logger
 {
