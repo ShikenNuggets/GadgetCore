@@ -36,6 +36,7 @@ FetchContent_Declare(
 )
 set(SDL_TEST_LIBRARY OFF)
 FetchContent_MakeAvailable(SDL3)
+GadgetCore_SuppressWarnings(SDL3::SDL3 SDL_uclibc)
 
 FetchContent_Declare(
 	SDL3_Image
@@ -59,6 +60,7 @@ set(SDLIMAGE_XPM OFF)
 set(SDLIMAGE_XV OFF)
 set(SDLIMAGE_PNG OFF) # Disable PNG to avoid zlib conflicts with Assimp
 FetchContent_MakeAvailable(SDL3_Image)
+GadgetCore_SuppressWarnings(SDL3_image::SDL3_image)
 
 FetchContent_Declare(
 	Assimp
@@ -90,6 +92,7 @@ if (ANDROID)
 endif()
 
 FetchContent_MakeAvailable(Assimp)
+GadgetCore_SuppressWarnings(assimp zlibstatic)
 
 FetchContent_Declare(
 	json
@@ -144,8 +147,8 @@ target_include_directories(GadgetCore
 		$<INSTALL_INTERFACE:include>
 	PRIVATE
 		${CMAKE_CURRENT_SOURCE_DIR}/include/GCore
-		${assimp_SOURCE_DIR}/src
 )
+target_include_directories(GadgetCore SYSTEM PRIVATE ${assimp_SOURCE_DIR}/src)
 
 target_link_libraries(GadgetCore
 	PUBLIC

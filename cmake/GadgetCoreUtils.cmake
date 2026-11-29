@@ -35,6 +35,28 @@ function(GadgetCore_NoDiscardAsError target)
 	)
 endfunction()
 
+function(GadgetCore_SuppressWarnings)
+	foreach(_target IN LISTS ARGN)
+		if (NOT TARGET ${_target})
+			continue()
+		endif()
+
+		get_target_property(_aliased ${_target} ALIASED_TARGET)
+		if (_aliased)
+			set(_target ${_aliased})
+		endif()
+
+		get_target_property(_type ${_target} TYPE)
+		if (_type STREQUAL "INTERFACE_LIBRARY")
+			continue()
+		endif()
+
+		target_compile_options(${_target} PRIVATE
+			$<$<OR:$<C_COMPILER_ID:GNU>,$<C_COMPILER_ID:Clang>,$<C_COMPILER_ID:AppleClang>,$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-w>
+		)
+	endforeach()
+endfunction()
+
 function(GadgetCore_CompileShaders TARGET_NAME)
 	set(options "")
 	set(oneValueArgs SRC_DIR OUT_DIR)
