@@ -254,10 +254,10 @@ TEMPLATE_LIST_TEST_CASE("Math::Asin", "[math_asin]", FloatTypes)
 
 TEMPLATE_LIST_TEST_CASE("Math::Acos", "[math_acos]", FloatTypes)
 {
-	REQUIRE(Math::IsNear(Math::Acos(static_cast<TestType>(1.0)), static_cast<TestType>(0.0)));
-	REQUIRE(Math::IsNear(Math::Acos(static_cast<TestType>(0.5)), static_cast<TestType>(60.0)));
-	REQUIRE(Math::IsNear(Math::Acos(static_cast<TestType>(0.0)), static_cast<TestType>(90.0)));
-	REQUIRE(Math::IsNear(Math::Acos(static_cast<TestType>(-1.0)), static_cast<TestType>(180.0)));
+	REQUIRE(Math::Acos(static_cast<TestType>(1.0)) == Approx(0.0).margin(Math::TNearZero<TestType>));
+	REQUIRE(Math::Acos(static_cast<TestType>(0.5)) == Approx(60.0));
+	REQUIRE(Math::Acos(static_cast<TestType>(0.0)) == Approx(90.0));
+	REQUIRE(Math::Acos(static_cast<TestType>(-1.0)) == Approx(180.0));
 }
 
 TEMPLATE_LIST_TEST_CASE("Math::Atan", "[math_atan]", FloatTypes)
