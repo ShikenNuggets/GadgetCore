@@ -55,8 +55,6 @@ namespace Gadget::Logger
 		return "";
 	}
 
-	static constexpr const char* value = SeverityToString(Logger::Severity::None);
-
 	inline void Log(Severity severity, std::string_view message, std::source_location sourceLocation = std::source_location::current())
 	{
 	#ifndef GADGET_BUILD_NO_LOGGING
