@@ -3,7 +3,6 @@
 #include <condition_variable>
 #include <mutex>
 #include <queue>
-#include <stop_token>
 #include <utility>
 
 namespace Gadget
@@ -57,10 +56,12 @@ namespace Gadget
 			return true;
 		}
 
-		bool WaitAndPop(T& outValue, std::stop_token stopToken)
+		bool WaitAndPop(T& outValue)
 		{
 			auto lock = std::unique_lock(queueMutex);
-			if (!queueCondition.wait(lock, stopToken, [&](){ return !internalQueue.empty(); }))
+			queueCondition.wait(lock, [&](){ return !internalQueue.empty() || stopRequested; });
+
+			if (internalQueue.empty())
 			{
 				return false;
 			}
@@ -68,6 +69,22 @@ namespace Gadget
 			outValue = std::move(internalQueue.front());
 			internalQueue.pop();
 			return true;
+		}
+
+		void RequestStop()
+		{
+			{
+				auto lock = std::scoped_lock(queueMutex);
+				stopRequested = true;
+			}
+
+			queueCondition.notify_all();
+		}
+
+		void ResetStop()
+		{
+			auto lock = std::scoped_lock(queueMutex);
+			stopRequested = false;
 		}
 
 		void Clear()
@@ -84,7 +101,8 @@ namespace Gadget
 
 	private:
 		mutable std::mutex queueMutex;
-		std::condition_variable_any queueCondition;
+		std::condition_variable queueCondition;
 		std::queue<T> internalQueue;
+		bool stopRequested = false;
 	};
 }

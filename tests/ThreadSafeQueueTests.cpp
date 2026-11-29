@@ -1,7 +1,6 @@
 #include <atomic>
 #include <latch>
 #include <memory>
-#include <stop_token>
 #include <string>
 #include <thread>
 #include <vector>
@@ -104,9 +103,8 @@ TEST_CASE("ThreadSafeQueue::WaitAndPop", "[thread_safe_queue_wait_and_pop]")
 		ThreadSafeQueue<int> queue;
 		queue.Push(7);
 
-		const std::stop_source stopSource;
 		int popped = 0;
-		REQUIRE(queue.WaitAndPop(popped, stopSource.get_token()));
+		REQUIRE(queue.WaitAndPop(popped));
 		REQUIRE(popped == 7);
 	}
 
@@ -115,9 +113,8 @@ TEST_CASE("ThreadSafeQueue::WaitAndPop", "[thread_safe_queue_wait_and_pop]")
 		ThreadSafeQueue<std::unique_ptr<int>> queue;
 		queue.Emplace(std::make_unique<int>(64));
 
-		const std::stop_source stopSource;
 		std::unique_ptr<int> popped;
-		REQUIRE(queue.WaitAndPop(popped, stopSource.get_token()));
+		REQUIRE(queue.WaitAndPop(popped));
 		REQUIRE(popped != nullptr);
 		REQUIRE(*popped == 64);
 		REQUIRE(queue.IsEmpty());
@@ -126,15 +123,14 @@ TEST_CASE("ThreadSafeQueue::WaitAndPop", "[thread_safe_queue_wait_and_pop]")
 	SECTION("Blocks until item is pushed by another thread")
 	{
 		ThreadSafeQueue<int> queue;
-		std::stop_source stopSource;
 		std::latch consumerReady(1);
 		int popped = 0;
 		bool popSucceeded = false;
 
-		std::jthread consumer([&]()
+		std::thread consumer([&]()
 		{
 			consumerReady.count_down();
-			popSucceeded = queue.WaitAndPop(popped, stopSource.get_token());
+			popSucceeded = queue.WaitAndPop(popped);
 		});
 
 		consumerReady.wait();
@@ -149,19 +145,18 @@ TEST_CASE("ThreadSafeQueue::WaitAndPop", "[thread_safe_queue_wait_and_pop]")
 	SECTION("Unblocks and returns false when stop is requested on empty queue")
 	{
 		ThreadSafeQueue<int> queue;
-		std::stop_source stopSource;
 		std::latch consumerReady(1);
 		int popped = -1;
 		bool popSucceeded = true;
 
-		std::jthread consumer([&]()
+		std::thread consumer([&]()
 		{
 			consumerReady.count_down();
-			popSucceeded = queue.WaitAndPop(popped, stopSource.get_token());
+			popSucceeded = queue.WaitAndPop(popped);
 		});
 
 		consumerReady.wait();
-		REQUIRE(stopSource.request_stop());
+		queue.RequestStop();
 		consumer.join();
 
 		REQUIRE_FALSE(popSucceeded);
@@ -174,15 +169,28 @@ TEST_CASE("ThreadSafeQueue::WaitAndPop", "[thread_safe_queue_wait_and_pop]")
 		queue.Push(1);
 		queue.Push(2);
 
-		std::stop_source stopSource;
-		REQUIRE(stopSource.request_stop());
+		queue.RequestStop();
 
 		int popped = 0;
-		REQUIRE(queue.WaitAndPop(popped, stopSource.get_token()));
+		REQUIRE(queue.WaitAndPop(popped));
 		REQUIRE(popped == 1);
-		REQUIRE(queue.WaitAndPop(popped, stopSource.get_token()));
+		REQUIRE(queue.WaitAndPop(popped));
 		REQUIRE(popped == 2);
-		REQUIRE_FALSE(queue.WaitAndPop(popped, stopSource.get_token()));
+		REQUIRE_FALSE(queue.WaitAndPop(popped));
+	}
+
+	SECTION("Resumes waiting after ResetStop")
+	{
+		ThreadSafeQueue<int> queue;
+		queue.RequestStop();
+
+		int popped = 0;
+		REQUIRE_FALSE(queue.WaitAndPop(popped));
+
+		queue.ResetStop();
+		queue.Push(99);
+		REQUIRE(queue.WaitAndPop(popped));
+		REQUIRE(popped == 99);
 	}
 
 	SECTION("Handles concurrent multi-producer multi-consumer workloads")
@@ -195,23 +203,22 @@ TEST_CASE("ThreadSafeQueue::WaitAndPop", "[thread_safe_queue_wait_and_pop]")
 		ThreadSafeQueue<size_t> queue;
 		std::vector<std::atomic<size_t>> seenCounts(totalItems);
 		std::latch producersDone(static_cast<std::ptrdiff_t>(numProducers));
-		std::stop_source stopSource;
 
-		std::vector<std::jthread> consumers;
+		std::vector<std::thread> consumers;
 		consumers.reserve(numConsumers);
 		for (size_t c = 0; c < numConsumers; ++c)
 		{
 			consumers.emplace_back([&]()
 			{
 				size_t item = 0;
-				while (queue.WaitAndPop(item, stopSource.get_token()))
+				while (queue.WaitAndPop(item))
 				{
 					seenCounts[item].fetch_add(1, std::memory_order_relaxed);
 				}
 			});
 		}
 
-		std::vector<std::jthread> producers;
+		std::vector<std::thread> producers;
 		producers.reserve(numProducers);
 		for (size_t p = 0; p < numProducers; ++p)
 		{
@@ -227,9 +234,15 @@ TEST_CASE("ThreadSafeQueue::WaitAndPop", "[thread_safe_queue_wait_and_pop]")
 		}
 
 		producersDone.wait();
-		producers.clear();
-		REQUIRE(stopSource.request_stop());
-		consumers.clear();
+		for (auto& producer : producers)
+		{
+			producer.join();
+		}
+		queue.RequestStop();
+		for (auto& consumer : consumers)
+		{
+			consumer.join();
+		}
 
 		REQUIRE(queue.IsEmpty());
 		for (size_t i = 0; i < totalItems; ++i)

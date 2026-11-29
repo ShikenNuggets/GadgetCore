@@ -34,20 +34,27 @@ void ThreadPool::Start(size_t numThreads)
 	
 	GADGET_BASIC_ASSERT(numThreads > 0);
 	numThreads = std::max<size_t>(numThreads, 1);
+	jobs.ResetStop();
+	threads.reserve(numThreads);
 	for (size_t i = 0; i < numThreads; i++)
 	{
-		threads.emplace_back([this](const std::stop_token& stopToken)
+		threads.emplace_back([this]()
 		{
-			ThreadLoop(stopToken);
+			ThreadLoop();
 		});
 	}
 }
 
 void ThreadPool::Stop()
 {
+	jobs.RequestStop();
+
 	for (auto& thread : threads)
 	{
-		thread.request_stop();
+		if (thread.joinable())
+		{
+			thread.join();
+		}
 	}
 
 	threads.clear();
@@ -70,10 +77,10 @@ bool ThreadPool::IsBusy() const
 	return pendingOrActiveJobs > 0;
 }
 
-void ThreadPool::ThreadLoop(const std::stop_token& stopToken)
+void ThreadPool::ThreadLoop()
 {
 	std::function<void()> job;
-	while (jobs.WaitAndPop(job, stopToken))
+	while (jobs.WaitAndPop(job))
 	{
 		job();
 		--pendingOrActiveJobs;

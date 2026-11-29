@@ -30,9 +30,9 @@ namespace Gadget
 
 	private:
 		std::atomic<size_t> pendingOrActiveJobs = 0;
-		std::vector<std::jthread> threads;
+		std::vector<std::thread> threads;
 		ThreadSafeQueue<std::function<void()>> jobs;
 
-		void ThreadLoop(const std::stop_token& stopToken);
+		void ThreadLoop();
 	};
 }
