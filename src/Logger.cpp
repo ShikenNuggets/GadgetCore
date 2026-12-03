@@ -1,30 +1,45 @@
 #include "Logger.hpp"
 
 #include <cstdio>
+#include <mutex>
 
 #include "FileSystem.hpp"
 
 using namespace Gadget;
 
-static inline Logger::CallbackFunc& GetLoggerFunc() noexcept
+namespace
 {
-	static Logger::CallbackFunc func;
-	return func;
+	struct LoggerState
+	{
+		std::mutex callbackMutex;
+		std::mutex ioMutex;
+		Logger::CallbackFunc func;
+	};
+
+	inline LoggerState& GetLoggerState() noexcept
+	{
+		static LoggerState state;
+		return state;
+	}
 }
 
 void Logger::Init(CallbackFunc callback_) noexcept
 {
 #ifndef GADGET_BUILD_NO_LOGGING
-	GetLoggerFunc() = std::move(callback_);
+	auto& state = GetLoggerState();
+	auto lock = std::scoped_lock(state.callbackMutex);
+	state.func = std::move(callback_);
 #endif // !GADGET_BUILD_NO_LOGGING
 }
 
 void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem::path& path_) noexcept
 {
+	CallbackFunc newFunc{};
+
 	switch (mode_)
 	{
 		case Mode::StdOut:
-			GetLoggerFunc() = [minSeverity_](Severity severity_, std::string message_)
+			newFunc = [minSeverity_](Severity severity_, std::string message_)
 			{
 				if (severity_ <= minSeverity_)
 				{
@@ -34,7 +49,7 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 
 			break;
 		case Mode::FileOut:
-			GetLoggerFunc() = [path_, minSeverity_](Severity severity_, std::string message_)
+			newFunc = [path_, minSeverity_](Severity severity_, std::string message_)
 			{
 				const std::string msg = std::move(message_); // Suppresses an otherwise useful warning
 				if (severity_ <= minSeverity_)
@@ -45,7 +60,7 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 
 			break;
 		case Mode::StdAndFile:
-			GetLoggerFunc() = [path_, minSeverity_](Severity severity_, std::string message_)
+			newFunc = [path_, minSeverity_](Severity severity_, std::string message_)
 			{
 				if (severity_ <= minSeverity_)
 				{
@@ -57,14 +72,22 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 			break;
 		case Mode::None: [[fallthrough]];
 		default:
-			GetLoggerFunc() = {};
+			break;
 	}
+
+	Init(std::move(newFunc));
 }
 
 void Logger::OnProcessLogMessage_Internal(Severity severity_, std::string message_)
 {
 #ifndef GADGET_BUILD_NO_LOGGING
-	auto& logFunc = GetLoggerFunc();
+	CallbackFunc logFunc;
+	{
+		auto& state = GetLoggerState();
+		auto lock = std::scoped_lock(state.callbackMutex);
+		logFunc = state.func;
+	}
+
 	if (logFunc)
 	{
 		logFunc(severity_, std::move(message_));
