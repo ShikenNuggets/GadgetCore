@@ -72,6 +72,60 @@ jobs:
       working-directory: ./build/tests
       run: ctest --build-config ${{ matrix.build_type }} --output-on-failure
 
+  build-linux-options:
+    runs-on: ubuntu-latest
+    container:
+      image: shikennuggets/arch-build-env:latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug]
+        enable_logging: ['ON', 'OFF']
+        use_double_math: ['ON', 'OFF']
+        enable_asserts: ['ON', 'OFF']
+        build_tests: ['ON']
+        build_demos: ['ON']
+        include:
+          - build_type: Release
+            enable_logging: 'OFF'
+            use_double_math: 'OFF'
+            enable_asserts: 'OFF'
+            build_tests: 'ON'
+            build_demos: 'ON'
+          - build_type: Release
+            enable_logging: 'ON'
+            use_double_math: 'ON'
+            enable_asserts: 'ON'
+            build_tests: 'OFF'
+            build_demos: 'OFF'
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Configure CMake
+      run: >
+        cmake -B build
+        -G Ninja
+        -DCMAKE_CXX_COMPILER=clang++
+        -DCMAKE_C_COMPILER=clang
+        -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+        -DSDL_UNIX_CONSOLE_BUILD=ON
+        -DGADGETCORE_ENABLE_LOGGING=${{ matrix.enable_logging }}
+        -DGADGETCORE_USE_DOUBLE_MATH=${{ matrix.use_double_math }}
+        -DGADGETCORE_ENABLE_ASSERTS=${{ matrix.enable_asserts }}
+        -DGADGETCORE_BUILD_TESTS=${{ matrix.build_tests }}
+        -DGADGETCORE_BUILD_DEMOS=${{ matrix.build_demos }}
+        -S .
+
+    - name: Build
+      run: cmake --build build --config ${{ matrix.build_type }} --parallel
+
+    - name: Test
+      if: matrix.build_tests == 'ON'
+      working-directory: ./build/tests
+      run: ctest --build-config ${{ matrix.build_type }} --output-on-failure
+
   build-android:
     runs-on: ubuntu-latest
 
