@@ -54,20 +54,34 @@ TEST_CASE("Logger::Init", "[logger_init]")
 			++firstCalls;
 		});
 		GADGET_LOG_INFO("first");
+	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(firstCalls == 1);
+	#else
+		REQUIRE(firstCalls == 0);
+	#endif
 
 		Logger::Init([&](Logger::Severity, std::string)
 		{
 			++secondCalls;
 		});
 		GADGET_LOG_INFO("second");
+	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(firstCalls == 1);
 		REQUIRE(secondCalls == 1);
+	#else
+		REQUIRE(firstCalls == 0);
+		REQUIRE(secondCalls == 0);
+	#endif
 
 		Logger::Init({});
 		GADGET_LOG_INFO("ignored when unset");
+	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(firstCalls == 1);
 		REQUIRE(secondCalls == 1);
+	#else
+		REQUIRE(firstCalls == 0);
+		REQUIRE(secondCalls == 0);
+	#endif
 	}
 
 	SECTION("Allows re-entrant Init inside callback without deadlocking")
@@ -81,7 +95,11 @@ TEST_CASE("Logger::Init", "[logger_init]")
 
 		GADGET_LOG_INFO("triggers re-entrant reset");
 		GADGET_LOG_INFO("should not reach cleared callback");
+	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(callCount == 1);
+	#else
+		REQUIRE(callCount == 0);
+	#endif
 	}
 
 	SECTION("Synchronizes concurrent Init and logging calls")
@@ -128,7 +146,11 @@ TEST_CASE("Logger::Init", "[logger_init]")
 		startGate.count_down();
 		workers.clear();
 
+	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(totalReceived.load() == numLogThreads * logsPerThread);
+	#else
+		REQUIRE(totalReceived.load() == 0);
+	#endif
 	}
 }
 
@@ -154,6 +176,7 @@ TEST_CASE("Logger::Log", "[logger_log]")
 		Logger::Log(Logger::Severity::Warning, "warning message");
 		Logger::Log(Logger::Severity::Error, "error message");
 
+	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(captured.size() == 3);
 		if (captured.size() < 3)
 		{
@@ -168,9 +191,12 @@ TEST_CASE("Logger::Log", "[logger_log]")
 
 		REQUIRE(captured.at(2).severity == Logger::Severity::Error);
 		REQUIRE(captured.at(2).message.find("[GCORE][ERROR] error message [LoggerTests.cpp:") == 0);
+	#else
+		REQUIRE(captured.empty());
+	#endif
 	}
 
-	SECTION("FatalError invokes callback and throws std::runtime_error")
+	SECTION("FatalError throws std::runtime_error and invokes callback when logging is enabled")
 	{
 		bool callbackInvoked = false;
 		Logger::Severity callbackSeverity = Logger::Severity::None;
@@ -183,10 +209,21 @@ TEST_CASE("Logger::Log", "[logger_log]")
 			callbackMessage = std::move(message);
 		});
 
+	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE_THROWS_AS(Logger::Log(Logger::Severity::FatalError, "fatal failure"), std::runtime_error);
 		REQUIRE(callbackInvoked);
 		REQUIRE(callbackSeverity == Logger::Severity::FatalError);
 		REQUIRE(callbackMessage.contains("fatal failure"));
+	#else
+		REQUIRE_THROWS_MATCHES(
+			Logger::Log(Logger::Severity::FatalError, "fatal failure"),
+			std::runtime_error,
+			Catch::Matchers::Message("fatal failure")
+		);
+		REQUIRE_FALSE(callbackInvoked);
+		REQUIRE(callbackSeverity == Logger::Severity::None);
+		REQUIRE(callbackMessage.empty());
+	#endif
 	}
 }
 
@@ -212,6 +249,7 @@ TEST_CASE("GADGET_LOG", "[gadget_log]")
 		GADGET_LOG_WARNING("value {} and {}", 42, "text");
 		GADGET_LOG_ERROR("error detail: {}", 7);
 
+	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(captured.size() == 3);
 		if (captured.size() < 3)
 		{
@@ -231,6 +269,16 @@ TEST_CASE("GADGET_LOG", "[gadget_log]")
 		REQUIRE(captured.size() == 4);
 		REQUIRE(captured.at(3).severity == Logger::Severity::FatalError);
 		REQUIRE(captured.at(3).message.find("fatal failure 99") != std::string::npos);
+	#else
+		REQUIRE(captured.empty());
+
+		REQUIRE_THROWS_MATCHES(
+			([&]() { GADGET_LOG_FATAL_ERROR("fatal failure {}", 99); }()),
+			std::runtime_error,
+			Catch::Matchers::Message("fatal failure 99")
+		);
+		REQUIRE(captured.empty());
+	#endif
 	}
 
 	SECTION("Macros expand cleanly inside unbraced if/else branches")
@@ -250,8 +298,23 @@ TEST_CASE("GADGET_LOG", "[gadget_log]")
 			GADGET_LOG_WARNING("fallback {}", 1);
 		// NOLINTEND(readability-braces-around-statements,google-readability-braces-around-statements)
 
+	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(captured.size() == 1);
 		REQUIRE(captured.at(0).contains("fallback 1"));
+	#else
+		REQUIRE(captured.empty());
+
+		const auto runUnbracedFatalElse = [&]()
+		{
+			// NOLINTBEGIN(readability-braces-around-statements,google-readability-braces-around-statements)
+			if (branch)
+				GADGET_LOG_INFO("taken");
+			else
+				GADGET_LOG_FATAL_ERROR("fallback {}", 1);
+			// NOLINTEND(readability-braces-around-statements,google-readability-braces-around-statements)
+		};
+		REQUIRE_THROWS_MATCHES(runUnbracedFatalElse(), std::runtime_error, Catch::Matchers::Message("fallback 1"));
+	#endif
 	}
 }
 
