@@ -54,7 +54,7 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 				const std::string msg = std::move(message_); // Suppresses an otherwise useful warning
 				if (severity_ <= minSeverity_)
 				{
-					auto _ = FileSystem::WriteToFile(path_, msg);
+					auto _ = FileSystem::WriteToFile(path_, msg, FileSystem::WriteType::AppendNewLine);
 				}
 			};
 
@@ -64,7 +64,7 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 			{
 				if (severity_ <= minSeverity_)
 				{
-					auto _ = FileSystem::WriteToFile(path_, message_);
+					auto _ = FileSystem::WriteToFile(path_, message_, FileSystem::WriteType::AppendNewLine);
 					std::puts(message_.c_str());
 				}
 			};
