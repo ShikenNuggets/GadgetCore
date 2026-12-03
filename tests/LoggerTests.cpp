@@ -27,6 +27,17 @@ namespace
 		ScopedLoggerCleanup& operator=(const ScopedLoggerCleanup&) = delete;
 		ScopedLoggerCleanup& operator=(ScopedLoggerCleanup&&) = delete;
 	};
+
+	void JoinThreads(std::vector<std::thread>& threads)
+	{
+		for (auto& thread : threads)
+		{
+			if (thread.joinable())
+			{
+				thread.join();
+			}
+		}
+	}
 }
 
 TEST_CASE("Logger::SeverityToString", "[logger_severity_to_string]")
@@ -119,7 +130,7 @@ TEST_CASE("Logger::Init", "[logger_init]")
 		Logger::Init(makeCallback());
 
 		std::latch startGate(1);
-		std::vector<std::jthread> workers;
+		std::vector<std::thread> workers;
 		workers.reserve(numLogThreads + 1);
 
 		for (size_t t = 0; t < numLogThreads; ++t)
@@ -144,7 +155,7 @@ TEST_CASE("Logger::Init", "[logger_init]")
 		});
 
 		startGate.count_down();
-		workers.clear();
+		JoinThreads(workers);
 
 	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(totalReceived.load() == numLogThreads * logsPerThread);
@@ -359,7 +370,7 @@ TEST_CASE("Logger::SimpleInit", "[logger_simple_init]")
 		Logger::SimpleInit(Logger::Mode::StdOut, Logger::Severity::None, {});
 
 		std::latch startGate(1);
-		std::vector<std::jthread> workers;
+		std::vector<std::thread> workers;
 		workers.reserve(numThreads);
 
 		for (size_t t = 0; t < numThreads; ++t)
@@ -375,7 +386,7 @@ TEST_CASE("Logger::SimpleInit", "[logger_simple_init]")
 		}
 
 		startGate.count_down();
-		workers.clear();
+		JoinThreads(workers);
 		REQUIRE(true);
 	}
 }
