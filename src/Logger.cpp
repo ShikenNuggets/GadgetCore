@@ -41,9 +41,11 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 		case Mode::StdOut:
 			newFunc = [minSeverity_](Severity severity_, std::string message_)
 			{
+				const std::string msg = std::move(message_); // Suppresses an otherwise useful warning
 				if (severity_ <= minSeverity_)
 				{
-					std::puts(message_.c_str());
+					auto lock = std::scoped_lock(GetLoggerState().ioMutex);
+					std::puts(msg.c_str());
 				}
 			};
 
@@ -54,6 +56,7 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 				const std::string msg = std::move(message_); // Suppresses an otherwise useful warning
 				if (severity_ <= minSeverity_)
 				{
+					auto lock = std::scoped_lock(GetLoggerState().ioMutex);
 					auto _ = FileSystem::WriteToFile(path_, msg, FileSystem::WriteType::AppendNewLine);
 				}
 			};
@@ -62,10 +65,12 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 		case Mode::StdAndFile:
 			newFunc = [path_, minSeverity_](Severity severity_, std::string message_)
 			{
+				const std::string msg = std::move(message_); // Suppresses an otherwise useful warning
 				if (severity_ <= minSeverity_)
 				{
-					auto _ = FileSystem::WriteToFile(path_, message_, FileSystem::WriteType::AppendNewLine);
-					std::puts(message_.c_str());
+					auto lock = std::scoped_lock(GetLoggerState().ioMutex);
+					auto _ = FileSystem::WriteToFile(path_, msg, FileSystem::WriteType::AppendNewLine);
+					std::puts(msg.c_str());
 				}
 			};
 
