@@ -90,7 +90,7 @@ SDL_GPUBuffer* GpuDevice::CreateBuffer(SDL_GPUBufferUsageFlags usage, Uint32 siz
 	SDL_GPUBuffer* buffer = SDL_CreateGPUBuffer(device, &bufferInfo);
 	if(buffer == nullptr)
 	{
-		GADGET_LOG_ERROR("Failed to create GPU buffer. SDL Error: ", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to create GPU buffer. SDL Error: {}", SDL_GetError());
 	}
 
 	return buffer;
@@ -117,14 +117,14 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const uint8_t>
 	SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device, &transferInfo);
 	if (transferBuffer == nullptr)
 	{
-		GADGET_LOG_ERROR("Failed to create GPU transfer buffer! SDL Error: ", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to create GPU transfer buffer! SDL Error: {}", SDL_GetError());
 		return;
 	}
 
 	auto* dataPtr = SDL_MapGPUTransferBuffer(device, transferBuffer, false);
 	if (dataPtr == nullptr)
 	{
-		GADGET_LOG_ERROR("Failed to map GPU transfer buffer! SDL Error: ", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to map GPU transfer buffer! SDL Error: {}", SDL_GetError());
 		SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
 		return;
 	}
@@ -135,7 +135,7 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const uint8_t>
 	SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device);
 	if (commandBuffer == nullptr)
 	{
-		GADGET_LOG_ERROR("Failed to acquire GPU command buffer! SDL Error: ", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to acquire GPU command buffer! SDL Error: {}", SDL_GetError());
 		SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
 		return;
 	}
@@ -162,7 +162,7 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const uint8_t>
 	bool success = SDL_SubmitGPUCommandBuffer(commandBuffer);
 	if (!success)
 	{
-		GADGET_LOG_ERROR("Failed to submit GPU command buffer! SDL Error: ", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to submit GPU command buffer! SDL Error: {}", SDL_GetError());
 	}
 
 	SDL_ReleaseGPUTransferBuffer(device, transferBuffer);

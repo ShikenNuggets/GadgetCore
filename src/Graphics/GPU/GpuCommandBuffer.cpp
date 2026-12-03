@@ -9,7 +9,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 	commandBufferPtr = SDL_AcquireGPUCommandBuffer(ownerDevice.GetDevice());
 	if (commandBufferPtr == nullptr)
 	{
-		GADGET_LOG_FATAL_ERROR("SDL_AcquireGPUCommandBuffer failed! SDL Error: ", SDL_GetError());
+		GADGET_LOG_FATAL_ERROR("SDL_AcquireGPUCommandBuffer failed! SDL Error: {}", SDL_GetError());
 	}
 
 	SDL_GPUTexture* swapchainTexture = nullptr;
@@ -18,7 +18,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 	bool success = SDL_WaitAndAcquireGPUSwapchainTexture(commandBufferPtr, ownerDevice.GetOwnerWindow(), &swapchainTexture, &width, &height);
 	if (!success)
 	{
-		GADGET_LOG_ERROR("SDL_WaitAndAcquireGPUSwapchainTexture failed! SDL Error: ", SDL_GetError());
+		GADGET_LOG_ERROR("SDL_WaitAndAcquireGPUSwapchainTexture failed! SDL Error: {}", SDL_GetError());
 		return;
 	}
 
@@ -49,7 +49,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 	renderPassPtr = SDL_BeginGPURenderPass(commandBufferPtr, &colorTargetInfo, 1, depthTargetInfoPtr);
 	if (renderPassPtr == nullptr)
 	{
-		GADGET_LOG_ERROR("SDL_BeginGPURenderPass failed! SDL Error: ", SDL_GetError());
+		GADGET_LOG_ERROR("SDL_BeginGPURenderPass failed! SDL Error: {}", SDL_GetError());
 		return;
 	}
 }
@@ -61,7 +61,7 @@ GpuCommandBuffer::~GpuCommandBuffer()
 		bool success = SDL_CancelGPUCommandBuffer(commandBufferPtr);
 		if (!success)
 		{
-			GADGET_LOG_ERROR("Failed to cancel GPU command buffer! SDL Error: ", SDL_GetError());
+			GADGET_LOG_ERROR("Failed to cancel GPU command buffer! SDL Error: {}", SDL_GetError());
 		}
 
 		return;
@@ -71,7 +71,7 @@ GpuCommandBuffer::~GpuCommandBuffer()
 	bool success = SDL_SubmitGPUCommandBuffer(commandBufferPtr);
 	if (!success)
 	{
-		GADGET_LOG_ERROR("Failed to submit GPU command buffer! SDL Error: ", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to submit GPU command buffer! SDL Error: {}", SDL_GetError());
 	}
 }
 
