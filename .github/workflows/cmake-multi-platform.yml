@@ -55,6 +55,12 @@ jobs:
     steps:
     - uses: actions/checkout@v6
 
+    - name: Cache CMake build
+      uses: actions/cache@v6
+      with:
+        path: build
+        key: cmake-linux-${{ matrix.compiler.cpp }}-${{ matrix.build_type }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
+
     - name: Configure CMake
       run: >
         cmake -B build
@@ -102,6 +108,12 @@ jobs:
 
     steps:
     - uses: actions/checkout@v6
+
+    - name: Cache CMake build
+      uses: actions/cache@v6
+      with:
+        path: build
+        key: cmake-linux-clang++-${{ matrix.build_type }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
 
     - name: Configure CMake
       run: >
