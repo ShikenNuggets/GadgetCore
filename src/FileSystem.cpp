@@ -120,7 +120,8 @@ ErrorCode FileSystem::WriteToFile(const std::filesystem::path& filePath_, const 
 
 	switch (writeType_)
 	{
-		case WriteType::Append:
+		case WriteType::Append: [[fallthrough]];
+		case WriteType::AppendNewLine:
 			filestream.open(filePath_, std::fstream::out | std::fstream::app);
 			break;
 		case WriteType::Clear:
@@ -136,7 +137,7 @@ ErrorCode FileSystem::WriteToFile(const std::filesystem::path& filePath_, const 
 		return ErrorCode::FileIO;
 	}
 
-	filestream << content_;
+	filestream << "\n" << content_;
 	filestream.close();
 
 	if (!filestream)

@@ -13,7 +13,8 @@ namespace Gadget::FileSystem
 	{
 		Append,
 		Clear,
-		Overwrite
+		Overwrite,
+		AppendNewLine
 	};
 
 	inline bool FileExists(const std::filesystem::path& filePath_) noexcept
