@@ -33,7 +33,7 @@ namespace Gadget::Logger
 	using CallbackFunc = std::function<void(Severity, std::string)>;
 
 	void Init(CallbackFunc callback_) noexcept;
-	void SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem::path& path_) noexcept;
+	void SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem::path& path_);
 
 	// Do not call this directly
 	void OnProcessLogMessage_Internal(Severity severity_, std::string message_);

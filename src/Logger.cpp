@@ -32,7 +32,7 @@ void Logger::Init(CallbackFunc callback_) noexcept
 #endif // !GADGET_BUILD_NO_LOGGING
 }
 
-void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem::path& path_) noexcept
+void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem::path& path_)
 {
 	CallbackFunc newFunc{};
 
