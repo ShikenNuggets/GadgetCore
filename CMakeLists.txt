@@ -132,6 +132,7 @@ option(GADGETCORE_BUILD_TESTS "Build tests for the GadgetCore project" ON)
 option(GADGETCORE_BUILD_DEMOS "Build demos for the GadgetCore project" ON) # TODO - turn this off later
 option(GADGETCORE_ENABLE_LOGGING "Enable/disable internal logging in GadgetCore (this also disables the Gadget::Logger framework entirely)" ON)
 option(GADGETCORE_USE_DOUBLE_MATH "Use doubles instead of floats for internal math structures" ON)
+option(GADGETCORE_ENABLE_ASSERTS "Enables internal GadgetCore asserts (this also disables the GADGET_ASSERT macros entirely)" ON)
 
 set_target_properties(GadgetCore PROPERTIES
 	CXX_EXTENSIONS NO
@@ -177,6 +178,10 @@ endif()
 
 if (GADGETCORE_USE_DOUBLE_MATH)
 	target_compile_definitions(GadgetCore PUBLIC GADGET_BUILD_USE_DOUBLE_MATH)
+endif()
+
+if (NOT GADGETCORE_ENABLE_ASSERTS)
+	target_compile_definitions(GadgetCore PUBLIC GADGET_BUILD_NO_ASSERT)
 endif()
 
 # --------------------------------------- #
