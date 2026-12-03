@@ -137,12 +137,13 @@ ErrorCode FileSystem::WriteToFile(const std::filesystem::path& filePath_, const 
 		return ErrorCode::FileIO;
 	}
 
+	filestream << content_;
+
 	if (writeType_ == WriteType::AppendNewLine)
 	{
 		filestream << "\n";
 	}
 
-	filestream << content_;
 	filestream.close();
 
 	if (!filestream)
