@@ -83,10 +83,34 @@ namespace Gadget::Logger
 		}
 	#endif // !GADGET_BUILD_NO_LOGGING
 	}
+
+	template <Severity S, typename... Args>
+	inline void LogFormatted(std::source_location sourceLocation, std::format_string<Args...> fmt, Args&&... args)
+	{
+	#ifdef GADGET_BUILD_NO_LOGGING
+		constexpr bool bShouldLog = S == Gadget::Logger::Severity::FatalError;
+	#else
+		constexpr bool bShouldLog = true;
+	#endif
+
+		if constexpr (!bShouldLog)
+		{
+			return;
+		}
+
+		if constexpr (sizeof...(Args) == 0)
+		{
+			Log(S, fmt.get(), sourceLocation);
+		}
+		else
+		{
+			Log(S, std::format(fmt, std::forward<Args>(args)...), sourceLocation);
+		}
+	}
 }
 
 #ifndef GADGET_LOG
-	#define GADGET_LOG(severity, message, ...) { Gadget::Logger::Log(Gadget::Logger::Severity::severity, std::format(message, ##__VA_ARGS__), std::source_location::current()); }
+	#define GADGET_LOG(severity, message, ...) do { Gadget::Logger::LogFormatted<Gadget::Logger::Severity::severity>(std::source_location::current(), message, ##__VA_ARGS__); } while (false)
 #endif // !GADGET_LOG
 
 #ifndef GADGET_LOG_INFO
