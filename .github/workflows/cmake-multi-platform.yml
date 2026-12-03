@@ -31,7 +31,7 @@ jobs:
         -S .
 
     - name: Build
-      run: cmake --build build --config ${{ matrix.build_type }}
+      run: cmake --build build --config ${{ matrix.build_type }} --parallel
 
     - name: Test
       working-directory: ./build/tests
@@ -58,6 +58,7 @@ jobs:
     - name: Configure CMake
       run: >
         cmake -B build
+        -G Ninja
         -DCMAKE_CXX_COMPILER=${{ matrix.compiler.cpp }}
         -DCMAKE_C_COMPILER=${{ matrix.compiler.c }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
@@ -65,7 +66,7 @@ jobs:
         -S .
 
     - name: Build
-      run: cmake --build build --config ${{ matrix.build_type }}
+      run: cmake --build build --config ${{ matrix.build_type }} --parallel
 
     - name: Test
       working-directory: ./build/tests
