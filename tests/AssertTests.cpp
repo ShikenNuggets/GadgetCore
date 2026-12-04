@@ -1,6 +1,7 @@
 #include <source_location>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <catch2/catch_all.hpp>
@@ -26,6 +27,18 @@ namespace
 		ScopedLoggerReset& operator=(const ScopedLoggerReset&) = delete;
 		ScopedLoggerReset& operator=(ScopedLoggerReset&&) = delete;
 	};
+
+#ifdef GADGET_BUILD_NO_ASSERT
+	void VerifyCapturedAssertLog(const std::vector<std::string>& captured, [[maybe_unused]] std::string_view expectedSubstring)
+	{
+	#ifndef GADGET_BUILD_NO_LOGGING
+		REQUIRE(captured.size() == 1);
+		REQUIRE(captured.at(0).contains(expectedSubstring));
+	#else
+		REQUIRE(captured.empty());
+	#endif
+	}
+#endif
 
 	consteval bool CheckConstexprPassAssert()
 	{
@@ -67,11 +80,22 @@ TEST_CASE("Assert", "[assert]")
 		});
 
 		const auto loc = std::source_location::current();
-		REQUIRE_THROWS_AS(Assert(false, "boom", loc), std::runtime_error);
+		REQUIRE_THROWS_MATCHES(
+			Assert(false, "boom", loc),
+			std::runtime_error,
+			Catch::Matchers::MessageMatches(
+				Catch::Matchers::ContainsSubstring("Assert Failed: boom")
+				&& Catch::Matchers::ContainsSubstring("AssertTests.cpp")
+			)
+		);
+	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(capturedSeverity == Logger::Severity::FatalError);
-		REQUIRE(captured.size() == 1);
-		REQUIRE(captured.at(0).contains("Assert Failed: boom"));
+		VerifyCapturedAssertLog(captured, "Assert Failed: boom");
 		REQUIRE(captured.at(0).contains("AssertTests.cpp"));
+	#else
+		REQUIRE(capturedSeverity == Logger::Severity::None);
+		VerifyCapturedAssertLog(captured, "Assert Failed: boom");
+	#endif
 	}
 #endif
 }
@@ -88,16 +112,22 @@ TEST_CASE("AssertFormatted", "[assert_formatted]")
 
 	SECTION("Handles zero-argument format strings")
 	{
-		REQUIRE_THROWS_AS(AssertFormatted(std::source_location::current(), "plain assert"), std::runtime_error);
-		REQUIRE(captured.size() == 1);
-		REQUIRE(captured.at(0).contains("plain assert"));
+		REQUIRE_THROWS_MATCHES(
+			AssertFormatted(std::source_location::current(), "plain assert"),
+			std::runtime_error,
+			Catch::Matchers::MessageMatches(Catch::Matchers::ContainsSubstring("plain assert"))
+		);
+		VerifyCapturedAssertLog(captured, "plain assert");
 	}
 
 	SECTION("Formats variadic arguments cleanly")
 	{
-		REQUIRE_THROWS_AS(AssertFormatted(std::source_location::current(), "bad value {} ({})", 42, "ctx"), std::runtime_error);
-		REQUIRE(captured.size() == 1);
-		REQUIRE(captured.at(0).contains("bad value 42 (ctx)"));
+		REQUIRE_THROWS_MATCHES(
+			AssertFormatted(std::source_location::current(), "bad value {} ({})", 42, "ctx"),
+			std::runtime_error,
+			Catch::Matchers::MessageMatches(Catch::Matchers::ContainsSubstring("bad value 42 (ctx)"))
+		);
+		VerifyCapturedAssertLog(captured, "bad value 42 (ctx)");
 	}
 #else
 	// AssertFormatted unconditionally triggers PopupErrorMessage (GUI dialog) when GADGET_BUILD_NO_ASSERT is off.
@@ -145,9 +175,12 @@ TEST_CASE("GADGET_ASSERT", "[gadget_assert]")
 			captured.push_back(message);
 		});
 
-		REQUIRE_THROWS_AS(([&]() { GADGET_ASSERT(false, "macro failed: {}", 7); }()), std::runtime_error);
-		REQUIRE(captured.size() == 1);
-		REQUIRE(captured.at(0).contains("macro failed: 7"));
+		REQUIRE_THROWS_MATCHES(
+			([&]() { GADGET_ASSERT(false, "macro failed: {}", 7); }()),
+			std::runtime_error,
+			Catch::Matchers::MessageMatches(Catch::Matchers::ContainsSubstring("macro failed: 7"))
+		);
+		VerifyCapturedAssertLog(captured, "macro failed: 7");
 	}
 #endif
 }
@@ -190,9 +223,12 @@ TEST_CASE("GADGET_BASIC_ASSERT", "[gadget_basic_assert]")
 			captured.push_back(message);
 		});
 
-		REQUIRE_THROWS_AS(([&]() { GADGET_BASIC_ASSERT(BracedValue{ 1 }.value == 99); }()), std::runtime_error);
-		REQUIRE(captured.size() == 1);
-		REQUIRE(captured.at(0).contains("BracedValue{ 1 }.value == 99"));
+		REQUIRE_THROWS_MATCHES(
+			([&]() { GADGET_BASIC_ASSERT(BracedValue{ 1 }.value == 99); }()),
+			std::runtime_error,
+			Catch::Matchers::MessageMatches(Catch::Matchers::ContainsSubstring("BracedValue{ 1 }.value == 99"))
+		);
+		VerifyCapturedAssertLog(captured, "BracedValue{ 1 }.value == 99");
 	}
 #endif
 }
