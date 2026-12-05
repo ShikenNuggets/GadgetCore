@@ -57,7 +57,7 @@ void Gadget::Internal::PopupDebugErrorMessage(const std::string& title, const st
 	const bool didOpen = SDL_ShowMessageBox(&data, &buttonId);
 	if (!didOpen || buttonId < 0 || static_cast<size_t>(buttonId) >= buttons.size())
 	{
-		GADGET_LOG_ERROR("Failed to open SDL simple message box. SDL Error: {}", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to open SDL debug message box. SDL Error: {}", SDL_GetError());
 		return;
 	}
 
@@ -79,6 +79,6 @@ void Gadget::Internal::PopupSimpleErrorMessage(const std::string& title, const s
 	const bool didOpen = SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title.c_str(), message.c_str(), nullptr);
 	if(!didOpen)
 	{
-		GADGET_LOG_ERROR("Failed to open SDL simple message box. SDL Error: {}", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to open SDL simple error message box. SDL Error: {}", SDL_GetError());
 	}
 }
