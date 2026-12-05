@@ -24,6 +24,7 @@ jobs:
     - name: Configure CMake
       run: >
         cmake -B build
+        ${{ matrix.config.os == 'macos-latest' && '-G Ninja' || '' }}
         -DCMAKE_CXX_COMPILER=${{ matrix.config.cpp }}
         -DCMAKE_C_COMPILER=${{ matrix.config.c }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
