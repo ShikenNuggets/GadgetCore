@@ -44,6 +44,9 @@ CheckOptions:
  - key: bugprone-sizeof-expression.WarnOnSizeOfPointer
    value: true
    
+ - key: cppcoreguidelines-avoid-do-while.IgnoreMacros
+   value: true
+
  - key: cppcoreguidelines-narrowing-conversions.PedanticMode
    value: true
    
