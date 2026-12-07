@@ -12,7 +12,7 @@ GuiElement::GuiElement(GuiAnchor anchor, float w, float h, GuiElement* parent) :
 
 GuiBounds GuiElement::CalculateBounds() const
 {
-	const auto parentBounds = parent ? parent->CalculateBounds() : GuiBounds{ 0.0f, 0.0f, 1.0f, 1.0f };
+	const auto parentBounds = parent ? parent->CalculateBounds() : GuiBounds{ .x = 0.0f, .y = 0.0f, .width = 1.0f, .height = 1.0f };
 
 	GuiBounds finalBounds;
 

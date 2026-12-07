@@ -32,7 +32,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 	const SDL_GPUColorTargetInfo colorTargetInfo
 	{
 		.texture = swapchainTexture,
-		.clear_color = { clearColor.r, clearColor.g, clearColor.b, clearColor.a },
+		.clear_color = { .r = clearColor.r, .g = clearColor.g, .b = clearColor.b, .a = clearColor.a },
 		.load_op = SDL_GPU_LOADOP_CLEAR,
 		.store_op = SDL_GPU_STOREOP_STORE
 	};
