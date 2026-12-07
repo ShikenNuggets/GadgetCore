@@ -48,7 +48,7 @@ namespace Gadget
 	class GuiElement
 	{
 	public:
-		GuiElement(GuiAnchor anchor, float w = 1.0f, float h = 1.0f, GuiElement* parent = nullptr);
+		explicit GuiElement(GuiAnchor anchor, float w = 1.0f, float h = 1.0f, GuiElement* parent = nullptr);
 		virtual ~GuiElement() = default;
 
 		GuiBounds CalculateBounds() const;
