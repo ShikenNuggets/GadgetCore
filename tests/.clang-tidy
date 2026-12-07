@@ -1,92 +1,17 @@
+InheritParentConfig: true
+
 Checks: '
-  bug-prone-*,
-
-  cppcoreguidelines-*,
-    -cppcoreguidelines-avoid-magic-numbers, # Lots of magic numbers in test code,
-    -cppcoreguidelines-avoid-do-while, # Catch2 macros use do while
-
-  google-*,
-    -google-build-using-namespace, # Using non-std namespace in headers is generally OK,
-    -google-objc-*, # No Objective C here,
-    -google-readability-namespace-comments, # No thanks,
-    -google-readability-todo, # Very internal Google specific,
-    -google-runtime-float, # Test code can include long doubles
-    
-  misc-*,
-    -misc-include-cleaner, # Too many irrelevant warnings,
-    -misc-use-anonymous-namespace, # Static was un-deprecated and is typically fine,
-    
-  modernize-*,
-    -modernize-return-braced-init-list, # This check is kind of annoying and largely unnecessary,
-    -modernize-use-nullptr, # Crashes for some reason,
-    -modernize-use-trailing-return-type, # No thanks,
-    
-  performance-*,
-    
-  portability-*,
-    -portability-avoid-pragma-once, # pragma once has been supported by all major compilers for decades,
-    
-  readability-*,
-    -readability-identifier-length, # Sometimes your variables SHOULD be short,
-    -readability-function-cognitive-complexity, # Not a fan of this metric,
-    -readability-magic-numbers, # Lots of magic numbers in test code,
-    -readability-math-missing-parentheses, # There are times when this is unclear but this warning is too aggressive for general use,
-    -readability-redundant-inline-specifier, # Redundancy is OK,
-    -readability-uppercase-literal-suffix, # Not sure why this check exists,
+  -cppcoreguidelines-avoid-do-while, # Catch2 macros use do while,
+  -google-runtime-float, # Test code can safely include long doubles,
 '
 
 CheckOptions:
  - key: bugprone-assert-side-effect.AssertMacros
    value: "assert,_ASSERT,GADGET_ASSERT,REQUIRE,REQUIRE_FALSE"
-   
- - key: bugprone-misplaced-widening-cast.CheckImplicitCasts
-   value: true
-   
- - key: bugprone-sizeof-expression.WarnOnSizeOfPointer
-   value: true
-   
- - key: cppcoreguidelines-narrowing-conversions.PedanticMode
-   value: true
-   
- - key: cppcoreguidelines-pro-type-const-cast.StrictMode
-   value: true
-   
- - key: cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor
-   value: true
-   
- - key: cppcoreguidelines-special-member-functions.AllowMissingMoveFunctions
-   value: true
-   
- - key: cppcoreguidelines-special-member-functions.AllowImplicitlyDeletedCopyOrMove
-   value: true
 
- - key: misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic
-   value: true
-   
- - key: misc-unused-parameters.IgnoreVirtual
-   value: true
-   
- - key: modernize-avoid-c-arrays.AllowStringArrays
-   value: true
-   
- - key: modernize-min-max-use-initializer-list.IgnoreTrivialTypesOfSizeAbove
-   value: 64
-   
- - key: modernize-use-using.IgnoreExternC
-   value: true
-   
- - key: performance-inefficient-string-concatenation.StrictMode
-   value: true
-   
  - key: readability-magic-numbers.IgnoredIntegerValues
    value: 1; 2; 3; 4; 5; 6; 7; 8; 9; 10; 11; 12; 13; 14; 15; 16; 36; 255, 1024;
-   
+
  - key: readability-magic-numbers.IgnoredFloatingPointValues
    value: 0.0001; 0.001; 0.01; 0.1; 0.25; 0.5; 0.75; 0.99; 1.0; 2.0; 10.0; 100.0; 1000.0;
-   
- - key: readability-magic-numbers.IgnorePowersOf2IntegerValues
-   value: true
-   
- - key: readability-simplify-boolean-expr.IgnoreMacros
-   value: true
    
