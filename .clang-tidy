@@ -3,6 +3,7 @@ Checks: '
 
   cppcoreguidelines-*,
     -cppcoreguidelines-avoid-magic-numbers, # Alias, annoying in a lot of math code,
+    -cppcoreguidelines-explicit-virtual-functions, # Alias,
     -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access, # Too naive/aggressive to be useful,
 
   google-*,
@@ -19,6 +20,7 @@ Checks: '
   modernize-*,
     -modernize-return-braced-init-list, # This check is kind of annoying and largely unnecessary,
     -modernize-use-nullptr, # Crashes for some reason,
+    -modernize-use-override, # Visual Studio clang version doesnt have AllowVirtualAndOverride yet,
     -modernize-use-trailing-return-type, # No thanks,
     
   performance-*,
