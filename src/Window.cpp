@@ -334,7 +334,7 @@ void Window::UpdateWindowSurface()
 {
 	if (sdlRenderer != nullptr)
 	{
-		bool success = SDL_RenderPresent(sdlRenderer);
+		const bool success = SDL_RenderPresent(sdlRenderer);
 		if (!success)
 		{
 			GADGET_LOG_ERROR("SDL_RenderPresent failed! SDL Error: {}", SDL_GetError());
@@ -342,7 +342,7 @@ void Window::UpdateWindowSurface()
 	}
 	else
 	{
-		bool success = SDL_UpdateWindowSurface(windowPtr);
+		const bool success = SDL_UpdateWindowSurface(windowPtr);
 		if (!success)
 		{
 			GADGET_LOG_ERROR("SDL_UpdateWindowSurface failed! SDL Error: {}", SDL_GetError());
@@ -389,7 +389,7 @@ void Window::SetSize(int32_t width, int32_t height) noexcept
 void Window::SetSize(ScreenCoordinate size_) noexcept
 {
 	size = size_;
-	bool success = SDL_SetWindowSize(windowPtr, size.x, size.y);
+	const bool success = SDL_SetWindowSize(windowPtr, size.x, size.y);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to set window size! SDL Error: {}", SDL_GetError());
@@ -399,7 +399,7 @@ void Window::SetSize(ScreenCoordinate size_) noexcept
 void Window::SetWindowTitle(std::string_view title)
 {
 	const auto titleStr = std::string(title);
-	bool success = SDL_SetWindowTitle(windowPtr, titleStr.c_str());
+	const bool success = SDL_SetWindowTitle(windowPtr, titleStr.c_str());
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to set window title! SDL Error: {}", SDL_GetError());
@@ -408,7 +408,7 @@ void Window::SetWindowTitle(std::string_view title)
 
 void Window::Minimize()
 {
-	bool success = SDL_MinimizeWindow(windowPtr);
+	const bool success = SDL_MinimizeWindow(windowPtr);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to minimize window! SDL Error: {}", SDL_GetError());
@@ -417,7 +417,7 @@ void Window::Minimize()
 
 void Window::Maximize()
 {
-	bool success = SDL_MaximizeWindow(windowPtr);
+	const bool success = SDL_MaximizeWindow(windowPtr);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to maximize window! SDL Error: {}", SDL_GetError());
@@ -438,7 +438,7 @@ void Window::ToggleMaximize()
 
 void Window::Restore()
 {
-	bool success = SDL_RestoreWindow(windowPtr);
+	const bool success = SDL_RestoreWindow(windowPtr);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to restore window! SDL Error: {}", SDL_GetError());
@@ -447,7 +447,7 @@ void Window::Restore()
 
 void Window::SetFullscreen()
 {
-	bool success = SDL_SetWindowFullscreen(windowPtr, true);
+	const bool success = SDL_SetWindowFullscreen(windowPtr, true);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to set window fullscreen! SDL Error: {}", SDL_GetError());
@@ -456,7 +456,7 @@ void Window::SetFullscreen()
 
 void Window::SetWindowed()
 {
-	bool success = SDL_SetWindowFullscreen(windowPtr, false);
+	const bool success = SDL_SetWindowFullscreen(windowPtr, false);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to set window windowed! SDL Error: {}", SDL_GetError());
@@ -496,7 +496,7 @@ void Window::UpdateGPUDepthTexture()
 
 	GADGET_ASSERT(size.x > 0, "Tried to create GPU depth texture with invalid window width");
 	GADGET_ASSERT(size.y > 0, "Tried to create GPU depth texture with invalid window height");
-	SDL_GPUTextureCreateInfo depthTexInfo
+	const SDL_GPUTextureCreateInfo depthTexInfo
 	{
 		.type = SDL_GPU_TEXTURETYPE_2D,
 		.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT,

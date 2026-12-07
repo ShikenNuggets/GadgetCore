@@ -44,7 +44,7 @@ SDL_GPUShader* GpuDevice::CreateShader(const RawShader& rawShader)
 			return nullptr;
 	}
 
-	SDL_GPUShaderFormat shaderFormat = SDL_GPU_SHADERFORMAT_SPIRV;
+	const SDL_GPUShaderFormat shaderFormat = SDL_GPU_SHADERFORMAT_SPIRV;
 	if (rawShader.GetShaderFormat() != ShaderFormat::SPIRV)
 	{
 		// TODO - Support other formats
@@ -52,7 +52,7 @@ SDL_GPUShader* GpuDevice::CreateShader(const RawShader& rawShader)
 		return nullptr;
 	}
 
-	SDL_GPUShaderCreateInfo vertexInfo
+	const SDL_GPUShaderCreateInfo vertexInfo
 	{
 		.code_size = rawShader.GetShaderBytes().size(),
 		.code = rawShader.GetShaderBytes().data(),
@@ -81,7 +81,7 @@ SDL_GPUBuffer* GpuDevice::CreateBuffer(SDL_GPUBufferUsageFlags usage, Uint32 siz
 	GADGET_ASSERT(sizeBytes > 0, "Tried to create an index buffer with no indices");
 	GADGET_ASSERT(sizeBytes <= std::numeric_limits<Uint32>::max(), "Tried to create vertex buffer with data size larger than Uint32 max");
 
-	SDL_GPUBufferCreateInfo bufferInfo
+	const SDL_GPUBufferCreateInfo bufferInfo
 	{
 		.usage = usage,
 		.size = sizeBytes
@@ -108,7 +108,7 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 		return;
 	}
 
-	SDL_GPUTransferBufferCreateInfo transferInfo
+	const SDL_GPUTransferBufferCreateInfo transferInfo
 	{
 		.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
 		.size = static_cast<Uint32>(data.size_bytes())
@@ -142,13 +142,13 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 
 	SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(commandBuffer);
 
-	SDL_GPUTransferBufferLocation location
+	const SDL_GPUTransferBufferLocation location
 	{
 		.transfer_buffer = transferBuffer,
 		.offset = 0,
 	};
 
-	SDL_GPUBufferRegion region
+	const SDL_GPUBufferRegion region
 	{
 		.buffer = buffer,
 		.offset = 0,
@@ -159,7 +159,7 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 
 	SDL_EndGPUCopyPass(copyPass);
 	
-	bool success = SDL_SubmitGPUCommandBuffer(commandBuffer);
+	const bool success = SDL_SubmitGPUCommandBuffer(commandBuffer);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to submit GPU command buffer! SDL Error: {}", SDL_GetError());

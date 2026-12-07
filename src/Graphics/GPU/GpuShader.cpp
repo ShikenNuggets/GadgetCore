@@ -21,7 +21,7 @@ GpuShader::GpuShader(GpuDevice& gpuDevice, const RawShader& rawShader) : ownerDe
 			return;
 	}
 
-	SDL_GPUShaderFormat shaderFormat = SDL_GPU_SHADERFORMAT_SPIRV;
+	const SDL_GPUShaderFormat shaderFormat = SDL_GPU_SHADERFORMAT_SPIRV;
 	if (rawShader.GetShaderFormat() != ShaderFormat::SPIRV)
 	{
 		// TODO - Support other formats
@@ -29,7 +29,7 @@ GpuShader::GpuShader(GpuDevice& gpuDevice, const RawShader& rawShader) : ownerDe
 		return;
 	}
 
-	SDL_GPUShaderCreateInfo vertexInfo
+	const SDL_GPUShaderCreateInfo vertexInfo
 	{
 		.code_size = rawShader.GetShaderBytes().size(),
 		.code = rawShader.GetShaderBytes().data(),

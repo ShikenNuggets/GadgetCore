@@ -17,7 +17,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 	SDL_GPUTexture* swapchainTexture = nullptr;
 	Uint32 width{};
 	Uint32 height{};
-	bool success = SDL_WaitAndAcquireGPUSwapchainTexture(commandBufferPtr, ownerDevice.GetOwnerWindow(), &swapchainTexture, &width, &height);
+	const bool success = SDL_WaitAndAcquireGPUSwapchainTexture(commandBufferPtr, ownerDevice.GetOwnerWindow(), &swapchainTexture, &width, &height);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("SDL_WaitAndAcquireGPUSwapchainTexture failed! SDL Error: {}", SDL_GetError());
@@ -29,7 +29,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 		return; // Null swapchain texture with no error usually means the window is minimized or something
 	}
 
-	SDL_GPUColorTargetInfo colorTargetInfo
+	const SDL_GPUColorTargetInfo colorTargetInfo
 	{
 		.texture = swapchainTexture,
 		.clear_color = { clearColor.r, clearColor.g, clearColor.b, clearColor.a },
@@ -47,7 +47,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 		.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE
 	};
 
-	SDL_GPUDepthStencilTargetInfo* depthTargetInfoPtr = depthTexture ? &depthTargetInfo : nullptr;
+	const SDL_GPUDepthStencilTargetInfo* depthTargetInfoPtr = depthTexture ? &depthTargetInfo : nullptr;
 	renderPassPtr = SDL_BeginGPURenderPass(commandBufferPtr, &colorTargetInfo, 1, depthTargetInfoPtr);
 	if (renderPassPtr == nullptr)
 	{
@@ -60,7 +60,7 @@ GpuCommandBuffer::~GpuCommandBuffer()
 {
 	if (renderPassPtr == nullptr)
 	{
-		bool success = SDL_CancelGPUCommandBuffer(commandBufferPtr);
+		const bool success = SDL_CancelGPUCommandBuffer(commandBufferPtr);
 		if (!success)
 		{
 			GADGET_LOG_ERROR("Failed to cancel GPU command buffer! SDL Error: {}", SDL_GetError());
@@ -70,7 +70,7 @@ GpuCommandBuffer::~GpuCommandBuffer()
 	}
 
 	SDL_EndGPURenderPass(renderPassPtr);
-	bool success = SDL_SubmitGPUCommandBuffer(commandBufferPtr);
+	const bool success = SDL_SubmitGPUCommandBuffer(commandBufferPtr);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to submit GPU command buffer! SDL Error: {}", SDL_GetError());
@@ -106,13 +106,13 @@ void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& vertexBuffer
 
 	SDL_BindGPUGraphicsPipeline(renderPassPtr, pipeline.GetPipeline());
 
-	SDL_GPUBufferBinding vertexBufferBinding =
+	const SDL_GPUBufferBinding vertexBufferBinding =
 	{
 		.buffer = vertexBuffer.GetBuffer(),
 		.offset = 0
 	};
 
-	SDL_GPUBufferBinding indexBufferBinding =
+	const SDL_GPUBufferBinding indexBufferBinding =
 	{
 		.buffer = indexBuffer.GetBuffer(),
 		.offset = 0
