@@ -1,5 +1,7 @@
 #include "GCore/Graphics/GPU/GpuCommandBuffer.hpp"
 
+#include <array>
+
 #include "GCore/Logger.hpp"
 
 using namespace Gadget;
@@ -84,13 +86,13 @@ void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& buffer)
 
 	SDL_BindGPUGraphicsPipeline(renderPassPtr, pipeline.GetPipeline());
 
-	SDL_GPUBufferBinding bufferBindings[1]
+	auto bufferBindings = std::to_array<SDL_GPUBufferBinding>(
 	{{
 		.buffer = buffer.GetBuffer(),
 		.offset = 0
-	}};
+	}});
 
-	SDL_BindGPUVertexBuffers(renderPassPtr, 0, bufferBindings, 1);
+	SDL_BindGPUVertexBuffers(renderPassPtr, 0, bufferBindings.data(), bufferBindings.size());
 
 	SDL_DrawGPUPrimitives(renderPassPtr, buffer.GetVertexCount(), 1, 0, 0);
 }
