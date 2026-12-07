@@ -25,10 +25,10 @@ namespace Gadget
 		constexpr RawShader(std::vector<uint8_t> shaderBytes, ShaderType type, ShaderFormat format, uint32_t numUniforms) : shaderBytes(std::move(shaderBytes)), type(type), format(format), numUniforms(numUniforms){}
 		constexpr RawShader(std::span<uint8_t> shaderBytes, ShaderType type, ShaderFormat format, uint32_t numUniforms) : shaderBytes(shaderBytes.begin(), shaderBytes.end()), type(type), format(format), numUniforms(numUniforms){}
 
-		constexpr const std::vector<uint8_t>& GetShaderBytes() const{ return shaderBytes; }
-		constexpr ShaderType GetShaderType() const{ return type; }
-		constexpr ShaderFormat GetShaderFormat() const{ return format; }
-		constexpr uint32_t GetNumUniforms() const{ return numUniforms; }
+		[[nodiscard]] constexpr const std::vector<uint8_t>& GetShaderBytes() const{ return shaderBytes; }
+		[[nodiscard]] constexpr ShaderType GetShaderType() const{ return type; }
+		[[nodiscard]] constexpr ShaderFormat GetShaderFormat() const{ return format; }
+		[[nodiscard]] constexpr uint32_t GetNumUniforms() const{ return numUniforms; }
 
 	private:
 		std::vector<uint8_t> shaderBytes;

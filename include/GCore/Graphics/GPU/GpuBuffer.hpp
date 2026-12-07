@@ -22,7 +22,7 @@ namespace Gadget
 		GpuVertexBuffer& operator=(GpuVertexBuffer&&) = delete;
 
 		SDL_GPUBuffer* GetBuffer(){ return bufferPtr; }
-		size_t GetVertexCount() const{ return vertexCount; }
+		[[nodiscard]] size_t GetVertexCount() const{ return vertexCount; }
 
 	private:
 		GpuDevice& ownerDevice;
@@ -42,7 +42,7 @@ namespace Gadget
 		GpuIndexBuffer& operator=(GpuIndexBuffer&&) = delete;
 
 		SDL_GPUBuffer* GetBuffer(){ return bufferPtr; }
-		size_t GetIndexCount() const{ return indexCount; }
+		[[nodiscard]] size_t GetIndexCount() const{ return indexCount; }
 
 	private:
 		GpuDevice& ownerDevice;

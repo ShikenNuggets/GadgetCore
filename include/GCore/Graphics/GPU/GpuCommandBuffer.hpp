@@ -23,7 +23,7 @@ namespace Gadget
 		GpuCommandBuffer& operator=(const GpuCommandBuffer&) = delete;
 		GpuCommandBuffer& operator=(GpuCommandBuffer&&) = delete;
 
-		Color GetClearColor() const{ return clearColor; }
+		[[nodiscard]] Color GetClearColor() const{ return clearColor; }
 		void SetClearColor(const Color& newClearColor){ clearColor = newClearColor; }
 
 		template <typename T>

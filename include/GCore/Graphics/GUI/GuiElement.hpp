@@ -51,17 +51,17 @@ namespace Gadget
 		explicit GuiElement(GuiAnchor anchor, float w = 1.0f, float h = 1.0f, GuiElement* parent = nullptr);
 		virtual ~GuiElement() = default;
 
-		GuiBounds CalculateBounds() const;
-		GuiBounds CalculatePixelBounds(const ScreenCoordinate& pixelSize) const;
+		[[nodiscard]] GuiBounds CalculateBounds() const;
+		[[nodiscard]] GuiBounds CalculatePixelBounds(const ScreenCoordinate& pixelSize) const;
 
 		GuiElement* AddSubElement(GuiElement* element);
-		const std::vector<std::unique_ptr<GuiElement>>& GetSubElements() const{ return subElements; }
-		std::vector<std::unique_ptr<GuiElement>>& GetSubElements(){ return subElements; }
+		[[nodiscard]] const std::vector<std::unique_ptr<GuiElement>>& GetSubElements() const{ return subElements; }
+		[[nodiscard]] std::vector<std::unique_ptr<GuiElement>>& GetSubElements(){ return subElements; }
 
-		GuiAnchor GetAnchor() const{ return anchor; }
-		float GetWidth() const{ return width; }
-		float GetHeight() const{ return height; }
-		GuiElement* GetParent() const{ return parent; }
+		[[nodiscard]] GuiAnchor GetAnchor() const{ return anchor; }
+		[[nodiscard]] float GetWidth() const{ return width; }
+		[[nodiscard]] float GetHeight() const{ return height; }
+		[[nodiscard]] GuiElement* GetParent() const{ return parent; }
 
 		void SetAnchor(GuiAnchor a){ anchor = a; }
 		void SetWidth(float w);
@@ -74,7 +74,7 @@ namespace Gadget
 		void SetOnClickDownCallback(ClickCallback func);
 		void SetOnClickUpCallback(ClickCallback func);
 
-		bool IsPointInBounds(float x, float y) const;
+		[[nodiscard]] bool IsPointInBounds(float x, float y) const;
 
 	protected:
 		std::vector<std::unique_ptr<GuiElement>> subElements;

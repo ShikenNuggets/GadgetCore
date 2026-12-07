@@ -17,9 +17,9 @@ namespace Gadget
 		InputDeviceHandle& operator=(const InputDeviceHandle&) = delete;
 		InputDeviceHandle& operator=(InputDeviceHandle&&) = delete;
 
-		std::string_view GetName() const;
-		std::string GetTypeName() const;
-		bool IsGamepad() const;
+		[[nodiscard]] std::string_view GetName() const;
+		[[nodiscard]] std::string GetTypeName() const;
+		[[nodiscard]] bool IsGamepad() const;
 
 	private:
 		SDL_Joystick* joystick;
