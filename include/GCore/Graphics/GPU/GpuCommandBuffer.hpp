@@ -55,9 +55,9 @@ namespace Gadget
 
 	private:
 		GpuDevice& ownerDevice;
-		SDL_GPUCommandBuffer* commandBufferPtr;
-		SDL_GPURenderPass* renderPassPtr;
-		Color clearColor;
+		SDL_GPUCommandBuffer* commandBufferPtr = nullptr;
+		SDL_GPURenderPass* renderPassPtr = nullptr;
+		Color clearColor = Color::Black();
 
 		void BindVertexUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const std::byte> data);
 		void BindFragmentUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const std::byte> data);

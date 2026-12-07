@@ -73,14 +73,14 @@ namespace Gadget
 		SDL_Window* windowPtr = nullptr;
 		ScreenCoordinate size;
 		ScreenCoordinate position;
-		RenderAPI renderAPI;
+		RenderAPI renderAPI = RenderAPI::None;
 		std::optional<float> refreshRate;
 		WindowEventHandler eventHandler;
-		SDL_Renderer* sdlRenderer;
-		SDL_GLContext glContext;
+		SDL_Renderer* sdlRenderer = nullptr;
+		SDL_GLContext glContext = nullptr;
 		bool isGpuWindowClaimed = false;
 		std::unique_ptr<GpuDevice> gpuDevice;
-		SDL_GPUTexture* gpuDepthTexture;
+		SDL_GPUTexture* gpuDepthTexture = nullptr;
 		std::map<SDL_JoystickID, InputDeviceHandle> controllers;
 
 		void UpdateGPUDepthTexture();

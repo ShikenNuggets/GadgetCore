@@ -46,7 +46,7 @@ namespace Gadget
 
 	private:
 		GpuDevice& ownerDevice;
-		SDL_GPUBuffer* bufferPtr;
-		size_t indexCount;
+		SDL_GPUBuffer* bufferPtr = nullptr;
+		size_t indexCount = 0;
 	};
 }

@@ -30,8 +30,8 @@ namespace Gadget
 		SDL_GPUGraphicsPipeline* CreateGraphicsPipeline(const RawShader& rawVertexShader, const RawShader& rawFragmentShader);
 
 	private:
-		SDL_Window* ownerWindow;
-		SDL_GPUDevice* device;
+		SDL_Window* ownerWindow = nullptr;
+		SDL_GPUDevice* device = nullptr;
 
 		SDL_GPUBuffer* CreateBuffer(SDL_GPUBufferUsageFlags usage, Uint32 sizeBytes);
 		void CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byte> data);

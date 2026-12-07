@@ -22,6 +22,6 @@ namespace Gadget
 
 	private:
 		GpuDevice& ownerDevice;
-		SDL_GPUShader* shader;
+		SDL_GPUShader* shader = nullptr;
 	};
 }

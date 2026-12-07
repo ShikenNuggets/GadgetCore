@@ -22,9 +22,9 @@ namespace Gadget
 		[[nodiscard]] bool IsGamepad() const;
 
 	private:
-		SDL_Joystick* joystick;
-		SDL_Gamepad* gamepad;
-		SDL_JoystickID internalId;
-		SDL_JoystickType type;
+		SDL_Joystick* joystick = nullptr;
+		SDL_Gamepad* gamepad = nullptr;
+		SDL_JoystickID internalId = 0;
+		SDL_JoystickType type = SDL_JOYSTICK_TYPE_UNKNOWN;
 	};
 }
