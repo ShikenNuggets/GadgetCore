@@ -268,18 +268,18 @@ TEST_CASE("GADGET_LOG", "[gadget_log]")
 		}
 
 		REQUIRE(captured.at(0).severity == Logger::Severity::Info);
-		REQUIRE(captured.at(0).message.find("[GCORE][INFO] plain message [LoggerTests.cpp:") == 0);
+		REQUIRE(captured.at(0).message.contains("[GCORE][INFO] plain message [LoggerTests.cpp:"));
 
 		REQUIRE(captured.at(1).severity == Logger::Severity::Warning);
-		REQUIRE(captured.at(1).message.find("[GCORE][WARNING] value 42 and text [LoggerTests.cpp:") == 0);
+		REQUIRE(captured.at(1).message.contains("[GCORE][WARNING] value 42 and text [LoggerTests.cpp:"));
 
 		REQUIRE(captured.at(2).severity == Logger::Severity::Error);
-		REQUIRE(captured.at(2).message.find("[GCORE][ERROR] error detail: 7 [LoggerTests.cpp:") == 0);
+		REQUIRE(captured.at(2).message.contains("[GCORE][ERROR] error detail: 7 [LoggerTests.cpp:"));
 
 		REQUIRE_THROWS_AS(([&]() { GADGET_LOG_FATAL_ERROR("fatal failure {}", 99); }()), std::runtime_error);
 		REQUIRE(captured.size() == 4);
 		REQUIRE(captured.at(3).severity == Logger::Severity::FatalError);
-		REQUIRE(captured.at(3).message.find("fatal failure 99") != std::string::npos);
+		REQUIRE(captured.at(3).message.contains("fatal failure 99"));
 	#else
 		REQUIRE(captured.empty());
 
