@@ -426,7 +426,7 @@ void Window::Maximize()
 
 void Window::ToggleMaximize()
 {
-	if (SDL_GetWindowFlags(windowPtr) & SDL_WINDOW_MAXIMIZED)
+	if ((SDL_GetWindowFlags(windowPtr) & SDL_WINDOW_MAXIMIZED) != 0)
 	{
 		Restore();
 	}
@@ -465,7 +465,7 @@ void Window::SetWindowed()
 
 void Window::ToggleFullscreen()
 {
-	if (SDL_GetWindowFlags(windowPtr) & SDL_WINDOW_FULLSCREEN)
+	if ((SDL_GetWindowFlags(windowPtr) & SDL_WINDOW_FULLSCREEN) != 0)
 	{
 		SetWindowed();
 	}

@@ -47,7 +47,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 		.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE
 	};
 
-	const SDL_GPUDepthStencilTargetInfo* depthTargetInfoPtr = depthTexture ? &depthTargetInfo : nullptr;
+	const SDL_GPUDepthStencilTargetInfo* depthTargetInfoPtr = (depthTexture != nullptr) ? &depthTargetInfo : nullptr;
 	renderPassPtr = SDL_BeginGPURenderPass(commandBufferPtr, &colorTargetInfo, 1, depthTargetInfoPtr);
 	if (renderPassPtr == nullptr)
 	{
