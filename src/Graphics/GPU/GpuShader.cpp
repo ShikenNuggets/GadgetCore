@@ -7,7 +7,7 @@ using namespace Gadget;
 
 GpuShader::GpuShader(GpuDevice& gpuDevice, const RawShader& rawShader) : ownerDevice(gpuDevice), shader(nullptr)
 {
-	SDL_GPUShaderStage shaderStage;
+	SDL_GPUShaderStage shaderStage{};
 	switch (rawShader.GetShaderType())
 	{
 		case ShaderType::Vertex:

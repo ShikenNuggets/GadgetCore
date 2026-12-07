@@ -30,7 +30,7 @@ GpuDevice::~GpuDevice()
 
 SDL_GPUShader* GpuDevice::CreateShader(const RawShader& rawShader)
 {
-	SDL_GPUShaderStage shaderStage;
+	SDL_GPUShaderStage shaderStage{};
 	switch (rawShader.GetShaderType())
 	{
 		case ShaderType::Vertex:
