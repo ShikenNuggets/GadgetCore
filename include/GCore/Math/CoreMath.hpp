@@ -12,7 +12,9 @@ namespace Gadget::Math
 	concept FloatLike = std::is_floating_point_v<T> && std::is_convertible_v<T, double>;
 	static_assert(FloatLike<float>, "Sanity Check - Built-in float must satisfy the FloatLike concept");
 	static_assert(FloatLike<double>, "Sanity Check - Built-in double must satisfy the FloatLike concept");
+	// NOLINTBEGIN(google-runtime-float)
 	static_assert(FloatLike<long double>, "Sanity Check - Built-in long double must satisfy the FloatLike concept");
+	// NOLINTEND(google-runtime-float)
 
 	template <typename T>
 	concept Numeric = std::is_arithmetic_v<T> and not std::is_same_v<T, bool> and not std::is_same_v<T, char> and not std::is_same_v<T, wchar_t>;
