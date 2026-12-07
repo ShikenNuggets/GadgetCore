@@ -60,7 +60,7 @@ TEST_CASE("Logger::Init", "[logger_init]")
 		size_t firstCalls = 0;
 		size_t secondCalls = 0;
 
-		Logger::Init([&](Logger::Severity, std::string)
+		Logger::Init([&](Logger::Severity, const std::string&)
 		{
 			++firstCalls;
 		});
@@ -71,7 +71,7 @@ TEST_CASE("Logger::Init", "[logger_init]")
 		REQUIRE(firstCalls == 0);
 	#endif
 
-		Logger::Init([&](Logger::Severity, std::string)
+		Logger::Init([&](Logger::Severity, const std::string&)
 		{
 			++secondCalls;
 		});
@@ -98,7 +98,7 @@ TEST_CASE("Logger::Init", "[logger_init]")
 	SECTION("Allows re-entrant Init inside callback without deadlocking")
 	{
 		size_t callCount = 0;
-		Logger::Init([&](Logger::Severity, std::string)
+		Logger::Init([&](Logger::Severity, const std::string&)
 		{
 			++callCount;
 			Logger::Init({});
@@ -121,7 +121,7 @@ TEST_CASE("Logger::Init", "[logger_init]")
 		std::atomic<size_t> totalReceived = 0;
 		auto makeCallback = [&]() -> Logger::CallbackFunc
 		{
-			return [&](Logger::Severity, std::string)
+			return [&](Logger::Severity, const std::string&)
 			{
 				totalReceived.fetch_add(1, std::memory_order_relaxed);
 			};
@@ -336,7 +336,7 @@ TEST_CASE("Logger::SimpleInit", "[logger_simple_init]")
 	SECTION("Mode::None clears any previous logger callback")
 	{
 		size_t callCount = 0;
-		Logger::Init([&](Logger::Severity, std::string)
+		Logger::Init([&](Logger::Severity, const std::string&)
 		{
 			++callCount;
 		});
@@ -349,7 +349,7 @@ TEST_CASE("Logger::SimpleInit", "[logger_simple_init]")
 	SECTION("Mode::StdOut replaces custom callback and still throws on FatalError")
 	{
 		size_t customCalls = 0;
-		Logger::Init([&](Logger::Severity, std::string)
+		Logger::Init([&](Logger::Severity, const std::string&)
 		{
 			++customCalls;
 		});

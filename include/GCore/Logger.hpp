@@ -30,13 +30,13 @@ namespace Gadget::Logger
 		StdAndFile
 	};
 
-	using CallbackFunc = std::function<void(Severity, std::string)>;
+	using CallbackFunc = std::function<void(Severity, const std::string&)>;
 
 	void Init(CallbackFunc callback_) noexcept;
 	void SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem::path& path_);
 
 	// Do not call this directly
-	void OnProcessLogMessage_Internal(Severity severity_, std::string message_);
+	void OnProcessLogMessage_Internal(Severity severity_, const std::string& message_);
 
 	// TODO - Replace this with enum to string reflection in C++26
 	inline constexpr const char* SeverityToString(Severity severity_)

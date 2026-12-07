@@ -83,7 +83,7 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 	Init(std::move(newFunc));
 }
 
-void Logger::OnProcessLogMessage_Internal(Severity severity_, std::string message_)
+void Logger::OnProcessLogMessage_Internal(Severity severity_, const std::string& message_)
 {
 #ifndef GADGET_BUILD_NO_LOGGING
 	CallbackFunc logFunc;
@@ -95,7 +95,7 @@ void Logger::OnProcessLogMessage_Internal(Severity severity_, std::string messag
 
 	if (logFunc)
 	{
-		logFunc(severity_, std::move(message_));
+		logFunc(severity_, message_);
 	}
 #endif // !GADGET_BUILD_NO_LOGGING
 }

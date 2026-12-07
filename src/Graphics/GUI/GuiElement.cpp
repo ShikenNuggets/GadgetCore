@@ -132,12 +132,12 @@ bool GuiElement::OnClickUp(ButtonId button, double x, double y)
 
 void GuiElement::SetOnClickDownCallback(ClickCallback func)
 {
-	onClickDownCallback = func;
+	onClickDownCallback = std::move(func);
 }
 
 void GuiElement::SetOnClickUpCallback(ClickCallback func)
 {
-	onClickUpCallback = func;
+	onClickUpCallback = std::move(func);
 }
 
 bool GuiElement::IsPointInBounds(float x, float y) const
