@@ -24,7 +24,7 @@ namespace Gadget::Random
 	class Engine
 	{
 	public:
-		Engine(SeedT seed = TrueRandomValue()) : internalEngine(seed){}
+		explicit Engine(SeedT seed = TrueRandomValue()) : internalEngine(seed){}
 
 		// min and max are both inclusive
 		template <std::integral T>

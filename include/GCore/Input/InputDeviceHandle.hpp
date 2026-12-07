@@ -9,7 +9,7 @@ namespace Gadget
 	class InputDeviceHandle
 	{
 	public:
-		InputDeviceHandle(SDL_JoystickID id);
+		explicit InputDeviceHandle(SDL_JoystickID id);
 		~InputDeviceHandle();
 
 		InputDeviceHandle(const InputDeviceHandle&) = delete;

@@ -12,7 +12,7 @@ namespace Gadget
 	class GpuDevice
 	{
 	public:
-		GpuDevice(SDL_Window* window);
+		explicit GpuDevice(SDL_Window* window);
 		~GpuDevice();
 
 		// No move for stable address + no valid empty state
