@@ -96,7 +96,7 @@ SDL_GPUBuffer* GpuDevice::CreateBuffer(SDL_GPUBufferUsageFlags usage, Uint32 siz
 	return buffer;
 }
 
-void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const uint8_t> data)
+void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byte> data)
 {
 	GADGET_ASSERT(device != nullptr, "Tried to copy data to GPU buffer with an invalid device");
 	GADGET_ASSERT(buffer != nullptr, "Tried to copy data to an invalid GPU buffer");
@@ -168,7 +168,7 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const uint8_t>
 	SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
 }
 
-SDL_GPUBuffer* GpuDevice::CreateVertexBuffer(std::span<const uint8_t> data)
+SDL_GPUBuffer* GpuDevice::CreateVertexBuffer(std::span<const std::byte> data)
 {
 	SDL_GPUBuffer* vertexBuffer = CreateBuffer(SDL_GPU_BUFFERUSAGE_VERTEX, data.size_bytes());
 	if (vertexBuffer == nullptr)
@@ -188,7 +188,7 @@ SDL_GPUBuffer* GpuDevice::CreateIndexBuffer(std::span<const uint32_t> indices)
 		return nullptr;
 	}
 
-	CopyDataToBuffer(indexBuffer, std::span<const uint8_t>(reinterpret_cast<const uint8_t*>(indices.data()), indices.size_bytes()));
+	CopyDataToBuffer(indexBuffer, std::as_bytes(indices));
 	return indexBuffer;
 }
 

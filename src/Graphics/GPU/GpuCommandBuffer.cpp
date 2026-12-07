@@ -124,7 +124,7 @@ void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& vertexBuffer
 	SDL_DrawGPUIndexedPrimitives(renderPassPtr, indexBuffer.GetIndexCount(), 1, 0, 0, 0);
 }
 
-void GpuCommandBuffer::BindVertexUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const uint8_t> data)
+void GpuCommandBuffer::BindVertexUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const std::byte> data)
 {
 	if (renderPassPtr == nullptr)
 	{
@@ -135,7 +135,7 @@ void GpuCommandBuffer::BindVertexUniformInternal(GpuPipeline& pipeline, uint32_t
 	SDL_PushGPUVertexUniformData(commandBufferPtr, slot, data.data(), data.size_bytes());
 }
 
-void GpuCommandBuffer::BindFragmentUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const uint8_t> data)
+void GpuCommandBuffer::BindFragmentUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const std::byte> data)
 {
 	if (renderPassPtr == nullptr)
 	{

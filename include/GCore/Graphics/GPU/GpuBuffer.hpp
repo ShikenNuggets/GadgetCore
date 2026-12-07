@@ -12,7 +12,7 @@ namespace Gadget
 	class GpuVertexBuffer
 	{
 	public:
-		GpuVertexBuffer(GpuDevice& gpuDevice, std::span<const uint8_t> vertexData, size_t numVertices);
+		GpuVertexBuffer(GpuDevice& gpuDevice, std::span<const std::byte> vertexData, size_t numVertices);
 		GpuVertexBuffer(GpuDevice& gpuDevice, std::span<const Vertex> vertices);
 		~GpuVertexBuffer();
 

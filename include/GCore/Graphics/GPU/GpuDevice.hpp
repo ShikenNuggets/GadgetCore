@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <span>
 
 #include <SDL3/SDL.h>
@@ -24,7 +25,7 @@ namespace Gadget
 		SDL_Window* GetOwnerWindow(){ return ownerWindow; }
 
 		SDL_GPUShader* CreateShader(const RawShader& rawShader);
-		SDL_GPUBuffer* CreateVertexBuffer(std::span<const uint8_t> data);
+		SDL_GPUBuffer* CreateVertexBuffer(std::span<const std::byte> data);
 		SDL_GPUBuffer* CreateIndexBuffer(std::span<const uint32_t> indices);
 		SDL_GPUGraphicsPipeline* CreateGraphicsPipeline(const RawShader& rawVertexShader, const RawShader& rawFragmentShader);
 
@@ -33,6 +34,6 @@ namespace Gadget
 		SDL_GPUDevice* device;
 
 		SDL_GPUBuffer* CreateBuffer(SDL_GPUBufferUsageFlags usage, Uint32 sizeBytes);
-		void CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const uint8_t> data);
+		void CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byte> data);
 	};
 }

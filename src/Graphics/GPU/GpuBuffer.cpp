@@ -2,14 +2,14 @@
 
 using namespace Gadget;
 
-GpuVertexBuffer::GpuVertexBuffer(GpuDevice& gpuDevice, std::span<const uint8_t> vertexData, size_t numVertices) : ownerDevice(gpuDevice), bufferPtr(nullptr), vertexCount(numVertices)
+GpuVertexBuffer::GpuVertexBuffer(GpuDevice& gpuDevice, std::span<const std::byte> vertexData, size_t numVertices) : ownerDevice(gpuDevice), bufferPtr(nullptr), vertexCount(numVertices)
 {
 	bufferPtr = gpuDevice.CreateVertexBuffer(vertexData);
 }
 
 GpuVertexBuffer::GpuVertexBuffer(GpuDevice& gpuDevice, std::span<const Vertex> vertices) : ownerDevice(gpuDevice), bufferPtr(nullptr), vertexCount(vertices.size())
 {
-	const auto byteSpan = std::span<const uint8_t>(reinterpret_cast<const uint8_t*>(vertices.data()), vertices.size_bytes());
+	const auto byteSpan = std::as_bytes(vertices);
 	bufferPtr = gpuDevice.CreateVertexBuffer(byteSpan);
 }
 

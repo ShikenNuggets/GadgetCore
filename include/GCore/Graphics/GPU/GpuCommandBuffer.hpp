@@ -2,6 +2,9 @@
 
 #include <SDL3/SDL.h>
 
+#include <cstddef>
+#include <span>
+
 #include "GpuBuffer.hpp"
 #include "GpuDevice.hpp"
 #include "GpuPipeline.hpp"
@@ -26,25 +29,25 @@ namespace Gadget
 		template <typename T>
 		void BindVertexUniform(GpuPipeline& pipeline, uint32_t slot, const T& data)
 		{
-			BindVertexUniformInternal(pipeline, slot, std::span<const uint8_t>{ reinterpret_cast<const uint8_t*>(&data), sizeof(T) });
+			BindVertexUniformInternal(pipeline, slot, std::as_bytes(std::span<const T>{ &data, 1 }));
 		}
 
 		template <typename T>
 		void BindVertexUniform(GpuPipeline& pipeline, uint32_t slot, std::span<const T> data)
 		{
-			BindVertexUniformInternal(pipeline, slot, std::span<const uint8_t>{ reinterpret_cast<const uint8_t*>(data.data()), data.size_bytes() });
+			BindVertexUniformInternal(pipeline, slot, std::as_bytes(data));
 		}
 
 		template <typename T>
 		void BindFragmentUniform(GpuPipeline& pipeline, uint32_t slot, const T& data)
 		{
-			BindFragmentUniformInternal(pipeline, slot, std::span<const uint8_t>{ reinterpret_cast<const uint8_t*>(&data), sizeof(T) });
+			BindFragmentUniformInternal(pipeline, slot, std::as_bytes(std::span<const T>{ &data, 1 }));
 		}
 
 		template <typename T>
 		void BindFragmentUniform(GpuPipeline& pipeline, uint32_t slot, std::span<const T> data)
 		{
-			BindFragmentUniformInternal(pipeline, slot, std::span<const uint8_t>{ reinterpret_cast<const uint8_t*>(data.data()), data.size_bytes() });
+			BindFragmentUniformInternal(pipeline, slot, std::as_bytes(data));
 		}
 
 		void Draw(GpuPipeline& pipeline, GpuVertexBuffer& buffer);
@@ -56,7 +59,7 @@ namespace Gadget
 		SDL_GPURenderPass* renderPassPtr;
 		Color clearColor;
 
-		void BindVertexUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const uint8_t> data);
-		void BindFragmentUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const uint8_t> data);
+		void BindVertexUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const std::byte> data);
+		void BindFragmentUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const std::byte> data);
 	};
 }
