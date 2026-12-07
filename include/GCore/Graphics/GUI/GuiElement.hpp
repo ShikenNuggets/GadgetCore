@@ -35,10 +35,10 @@ namespace Gadget
 		{
 			return GuiBounds
 			{
-				.x = x * pixelSize.x,
-				.y = y * pixelSize.y,
-				.width = width * pixelSize.x,
-				.height = height * pixelSize.y,
+				.x = x * static_cast<float>(pixelSize.x),
+				.y = y * static_cast<float>(pixelSize.y),
+				.width = width * static_cast<float>(pixelSize.x),
+				.height = height * static_cast<float>(pixelSize.y),
 			};
 		}
 	};
