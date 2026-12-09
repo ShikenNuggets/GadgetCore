@@ -5,6 +5,7 @@ Checks: '
     -cppcoreguidelines-avoid-magic-numbers, # Alias, annoying in a lot of math code,
     -cppcoreguidelines-explicit-virtual-functions, # Alias,
     -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access, # Too naive/aggressive to be useful,
+    -cppcoreguidelines-non-private-member-variables-in-classes, # Alias, protected is ok,
 
   google-*,
     -google-build-using-namespace, # Using non-std namespace in headers is generally OK,
@@ -15,6 +16,7 @@ Checks: '
   misc-*,
     -misc-include-cleaner, # Too many irrelevant warnings,
     -misc-use-anonymous-namespace, # Static was un-deprecated and is typically fine,
+    -misc-non-private-member-variables-in-classes, # protected is ok,
     -misc-no-recursion, # Sometimes we need recursion,
     
   modernize-*,
