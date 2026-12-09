@@ -6,9 +6,11 @@
 
 using namespace Gadget;
 
-GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTexture, const Color& clear) : ownerDevice(gpuDevice), clearColor(clear)
+GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTexture, const Color& clear)
+	: ownerDevice(gpuDevice)
+	, clearColor(clear)
+	, commandBufferPtr(SDL_AcquireGPUCommandBuffer(gpuDevice.GetDevice()))
 {
-	commandBufferPtr = SDL_AcquireGPUCommandBuffer(ownerDevice.GetDevice());
 	if (commandBufferPtr == nullptr)
 	{
 		GADGET_LOG_FATAL_ERROR("SDL_AcquireGPUCommandBuffer failed! SDL Error: {}", SDL_GetError());

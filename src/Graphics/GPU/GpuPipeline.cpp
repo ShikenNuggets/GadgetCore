@@ -4,9 +4,10 @@
 
 using namespace Gadget;
 
-GpuPipeline::GpuPipeline(GpuDevice& owner, const RawShader& vertex, const RawShader& fragment) : ownerDevice(owner), pipelinePtr(nullptr)
+GpuPipeline::GpuPipeline(GpuDevice& owner, const RawShader& vertex, const RawShader& fragment)
+	: ownerDevice(owner)
+	, pipelinePtr(owner.CreateGraphicsPipeline(vertex, fragment))
 {
-	pipelinePtr = ownerDevice.CreateGraphicsPipeline(vertex, fragment);
 }
 
 GpuPipeline::GpuPipeline(GpuDevice& owner, std::string_view vertexFilePath, std::string_view fragmentFilePath, uint32_t numVertexUniforms, uint32_t numFragmentUniforms) : ownerDevice(owner), pipelinePtr(nullptr)

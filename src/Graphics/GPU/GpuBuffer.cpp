@@ -2,9 +2,11 @@
 
 using namespace Gadget;
 
-GpuVertexBuffer::GpuVertexBuffer(GpuDevice& gpuDevice, std::span<const std::byte> vertexData, size_t numVertices) : ownerDevice(gpuDevice), bufferPtr(nullptr), vertexCount(numVertices)
+GpuVertexBuffer::GpuVertexBuffer(GpuDevice& gpuDevice, std::span<const std::byte> vertexData, size_t numVertices)
+	: ownerDevice(gpuDevice)
+	, bufferPtr(gpuDevice.CreateVertexBuffer(vertexData))
+	, vertexCount(numVertices)
 {
-	bufferPtr = gpuDevice.CreateVertexBuffer(vertexData);
 }
 
 GpuVertexBuffer::GpuVertexBuffer(GpuDevice& gpuDevice, std::span<const Vertex> vertices) : ownerDevice(gpuDevice), bufferPtr(nullptr), vertexCount(vertices.size())
@@ -18,9 +20,11 @@ GpuVertexBuffer::~GpuVertexBuffer()
 	SDL_ReleaseGPUBuffer(ownerDevice.GetDevice(), bufferPtr);
 }
 
-GpuIndexBuffer::GpuIndexBuffer(GpuDevice& gpuDevice, std::span<const uint32_t> indices) : ownerDevice(gpuDevice), indexCount(indices.size())
+GpuIndexBuffer::GpuIndexBuffer(GpuDevice& gpuDevice, std::span<const uint32_t> indices)
+	: ownerDevice(gpuDevice)
+	, bufferPtr(gpuDevice.CreateIndexBuffer(indices))
+	, indexCount(indices.size())
 {
-	bufferPtr = gpuDevice.CreateIndexBuffer(indices);
 }
 
 GpuIndexBuffer::~GpuIndexBuffer()

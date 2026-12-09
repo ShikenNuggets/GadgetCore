@@ -12,8 +12,8 @@ static constexpr SDL_InitFlags gInitFlags = SDL_INIT_VIDEO | SDL_INIT_EVENTS | S
 Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::string_view name, int32_t x_, int32_t y_)
 	: size(width_, height_), position(x_, y_)
 	, renderAPI(renderAPI_)
+	, didInitSDL(SDL_Init(gInitFlags))
 {
-	didInitSDL = SDL_Init(gInitFlags);
 	if (!didInitSDL)
 	{
 		GADGET_LOG_FATAL_ERROR("Failed to initialize SDL! SDL Error: {}", SDL_GetError());
