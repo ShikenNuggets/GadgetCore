@@ -7,7 +7,7 @@
 
 using namespace Gadget;
 
-InputDeviceHandle::InputDeviceHandle(SDL_JoystickID id) : internalId(id), joystick(SDL_OpenJoystick(id)), gamepad(nullptr), type(SDL_JOYSTICK_TYPE_UNKNOWN)
+InputDeviceHandle::InputDeviceHandle(SDL_JoystickID id) : internalId(id), joystick(SDL_OpenJoystick(id))
 {
 	if (joystick == nullptr)
 	{

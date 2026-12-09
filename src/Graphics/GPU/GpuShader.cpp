@@ -5,7 +5,7 @@
 
 using namespace Gadget;
 
-GpuShader::GpuShader(GpuDevice& gpuDevice, const RawShader& rawShader) : ownerDevice(gpuDevice), shader(nullptr)
+GpuShader::GpuShader(GpuDevice& gpuDevice, const RawShader& rawShader) : ownerDevice(gpuDevice)
 {
 	SDL_GPUShaderStage shaderStage{};
 	switch (rawShader.GetShaderType())

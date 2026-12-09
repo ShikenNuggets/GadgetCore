@@ -7,7 +7,7 @@
 
 using namespace Gadget;
 
-GpuDevice::GpuDevice(SDL_Window* window) : ownerWindow(window), device(nullptr)
+GpuDevice::GpuDevice(SDL_Window* window) : ownerWindow(window)
 {
 	GADGET_ASSERT(window != nullptr, "Tried to create GpuDevice with null window");
 
