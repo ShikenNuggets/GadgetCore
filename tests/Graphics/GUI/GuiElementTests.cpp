@@ -43,11 +43,22 @@ TEST_CASE("GuiElement::AddSubElement", "[gui_element_add_sub_element]")
 	auto element = GuiElement(GuiAnchor::TopLeft, 0.5f, 0.5f);
 	REQUIRE(element.GetSubElements().empty());
 
-	auto* subElement = new GuiElement(GuiAnchor::TopCenter, 0.3f, 0.3f);
-	auto* addedElement = element.AddSubElement(subElement);
+	auto subElement = std::make_unique<GuiElement>(GuiAnchor::TopCenter, 0.3f, 0.3f);
+	auto* rawSubElement = subElement.get();
+	auto* addedElement = element.AddSubElement(std::move(subElement));
+	REQUIRE(element.GetSubElements().size() == 1);
+	REQUIRE(element.GetSubElements()[0].get() == rawSubElement);
+	REQUIRE(addedElement == rawSubElement);
+}
+
+TEST_CASE("GuiElement::EmplaceSubElement", "[gui_element_emplace_sub_element]")
+{
+	auto element = GuiElement(GuiAnchor::TopLeft, 0.5f, 0.5f);
+	REQUIRE(element.GetSubElements().empty());
+
+	auto* subElement = element.EmplaceSubElement<GuiElement>(GuiAnchor::TopCenter, 0.3f, 0.3f);
 	REQUIRE(element.GetSubElements().size() == 1);
 	REQUIRE(element.GetSubElements()[0].get() == subElement);
-	REQUIRE(addedElement == subElement);
 }
 
 TEST_CASE("GuiElement::SetAnchor", "[gui_element_set_anchor]")

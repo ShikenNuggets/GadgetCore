@@ -1,10 +1,12 @@
 #pragma once
 
+#include <concepts>
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
+#include <utility>
 
 #include "GCore/ScreenCoordinate.hpp"
 #include "GCore/Input/InputDefines.hpp"
@@ -55,6 +57,21 @@ namespace Gadget
 		[[nodiscard]] GuiBounds CalculatePixelBounds(const ScreenCoordinate& pixelSize) const;
 
 		GuiElement* AddSubElement(GuiElement* element);
+
+		template <std::derived_from<GuiElement> T = GuiElement>
+		T* AddSubElement(std::unique_ptr<T> element)
+		{
+			auto* rawPtr = element.get();
+			subElements.push_back(std::move(element));
+			return rawPtr;
+		}
+
+		template <std::derived_from<GuiElement> T = GuiElement, typename... Args>
+		T* EmplaceSubElement(Args&&... args)
+		{
+			return AddSubElement(std::make_unique<T>(std::forward<Args>(args)...));
+		}
+
 		[[nodiscard]] const std::vector<std::unique_ptr<GuiElement>>& GetSubElements() const{ return subElements; }
 		[[nodiscard]] std::vector<std::unique_ptr<GuiElement>>& GetSubElements(){ return subElements; }
 
