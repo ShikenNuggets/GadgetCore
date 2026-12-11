@@ -136,9 +136,9 @@ option(GADGETCORE_ENABLE_ASSERTS "Enables internal GadgetCore asserts (this also
 
 set_target_properties(GadgetCore PROPERTIES
 	CXX_EXTENSIONS NO
-	CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE
 	CXX_SCAN_FOR_MODULES OFF
 )
+GadgetCore_EnableIPO(GadgetCore)
 
 target_compile_features(GadgetCore PUBLIC cxx_std_23)
 

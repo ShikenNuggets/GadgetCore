@@ -39,6 +39,37 @@ function(GadgetCore_NoDiscardAsError target)
 	)
 endfunction()
 
+function(GadgetCore_EnableIPO)
+	get_property(_ipoChecked GLOBAL PROPERTY _GADGETCORE_IPO_CHECKED)
+	if (NOT _ipoChecked)
+		include(CheckIPOSupported)
+		check_ipo_supported(RESULT _ipoSupported OUTPUT _ipoError LANGUAGES CXX)
+		set_property(GLOBAL PROPERTY _GADGETCORE_IPO_CHECKED TRUE)
+		set_property(GLOBAL PROPERTY _GADGETCORE_IPO_SUPPORTED "${_ipoSupported}")
+
+		if (_ipoSupported)
+			message(STATUS "IPO/LTO enabled for release configurations")
+		else()
+			message(STATUS "IPO/LTO is not supported for CXX: ${_ipoError}")
+		endif()
+	endif()
+
+	get_property(_ipoSupported GLOBAL PROPERTY _GADGETCORE_IPO_SUPPORTED)
+	if (NOT _ipoSupported)
+		return()
+	endif()
+
+	foreach(_target IN LISTS ARGN)
+		if (TARGET ${_target})
+			set_target_properties(${_target} PROPERTIES
+				INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
+				INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE
+				INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL TRUE
+			)
+		endif()
+	endforeach()
+endfunction()
+
 function(GadgetCore_SuppressWarnings)
 	foreach(_target IN LISTS ARGN)
 		if (NOT TARGET ${_target})
