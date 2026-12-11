@@ -22,6 +22,11 @@ option(GADGETCORE_ENABLE_ASSERTS "Enables internal GadgetCore asserts (this also
 # --------------------------------------- #
 include(FetchContent)
 
+set(_GADGETCORE_PREV_BUILD_SHARED_LIBS_DEFINED FALSE)
+if (DEFINED BUILD_SHARED_LIBS)
+	set(_GADGETCORE_PREV_BUILD_SHARED_LIBS_DEFINED TRUE)
+	set(_GADGETCORE_PREV_BUILD_SHARED_LIBS "${BUILD_SHARED_LIBS}")
+endif()
 set(BUILD_SHARED_LIBS OFF)
 if (GADGETCORE_BUILD_TESTS)
 	FetchContent_Declare(
@@ -115,6 +120,14 @@ FetchContent_Declare(
 )
 set(JSON_BuildTests OFF)
 FetchContent_MakeAvailable(json)
+
+if (_GADGETCORE_PREV_BUILD_SHARED_LIBS_DEFINED)
+	set(BUILD_SHARED_LIBS "${_GADGETCORE_PREV_BUILD_SHARED_LIBS}")
+else()
+	unset(BUILD_SHARED_LIBS)
+endif()
+unset(_GADGETCORE_PREV_BUILD_SHARED_LIBS_DEFINED)
+unset(_GADGETCORE_PREV_BUILD_SHARED_LIBS)
 
 # --------------------------------------- #
 # ------------ Setup Tooling ------------ #
