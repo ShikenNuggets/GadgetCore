@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <catch2/catch_all.hpp>
@@ -207,7 +208,7 @@ TEST_CASE("Logger::Log", "[logger_log]")
 	#endif
 	}
 
-	SECTION("FatalError throws std::runtime_error and invokes callback when logging is enabled")
+	SECTION("FatalError logs without throwing")
 	{
 		bool callbackInvoked = false;
 		Logger::Severity callbackSeverity = Logger::Severity::None;
@@ -220,21 +221,29 @@ TEST_CASE("Logger::Log", "[logger_log]")
 			callbackMessage = std::move(message);
 		});
 
+		static_assert(noexcept(Logger::Log(Logger::Severity::FatalError, "fatal failure")));
+		REQUIRE_NOTHROW(Logger::Log(Logger::Severity::FatalError, "fatal failure"));
+
 	#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE_THROWS_AS(Logger::Log(Logger::Severity::FatalError, "fatal failure"), std::runtime_error);
 		REQUIRE(callbackInvoked);
 		REQUIRE(callbackSeverity == Logger::Severity::FatalError);
 		REQUIRE(callbackMessage.contains("fatal failure"));
 	#else
-		REQUIRE_THROWS_MATCHES(
-			Logger::Log(Logger::Severity::FatalError, "fatal failure"),
-			std::runtime_error,
-			Catch::Matchers::Message("fatal failure")
-		);
 		REQUIRE_FALSE(callbackInvoked);
 		REQUIRE(callbackSeverity == Logger::Severity::None);
 		REQUIRE(callbackMessage.empty());
 	#endif
+	}
+
+	SECTION("Swallows exceptions thrown by callback")
+	{
+		Logger::Init([](Logger::Severity, const std::string&)
+		{
+			throw std::runtime_error("callback failure");
+		});
+
+		REQUIRE_NOTHROW(Logger::Log(Logger::Severity::Error, "error message"));
+		REQUIRE_NOTHROW(([&]() { GADGET_LOG_ERROR("formatted error {}", 42); }()));
 	}
 }
 
@@ -276,18 +285,15 @@ TEST_CASE("GADGET_LOG", "[gadget_log]")
 		REQUIRE(captured.at(2).severity == Logger::Severity::Error);
 		REQUIRE(captured.at(2).message.contains("[GCORE][ERROR] error detail: 7 [LoggerTests.cpp:"));
 
-		REQUIRE_THROWS_AS(([&]() { GADGET_LOG_FATAL_ERROR("fatal failure {}", 99); }()), std::runtime_error);
+		static_assert(noexcept(Logger::LogFormatted<Logger::Severity::Error>(std::declval<std::source_location>(), std::declval<std::format_string<int>>(), 7)));
+		REQUIRE_NOTHROW(([&]() { GADGET_LOG_FATAL_ERROR("fatal failure {}", 99); }()));
 		REQUIRE(captured.size() == 4);
 		REQUIRE(captured.at(3).severity == Logger::Severity::FatalError);
 		REQUIRE(captured.at(3).message.contains("fatal failure 99"));
 	#else
 		REQUIRE(captured.empty());
 
-		REQUIRE_THROWS_MATCHES(
-			([&]() { GADGET_LOG_FATAL_ERROR("fatal failure {}", 99); }()),
-			std::runtime_error,
-			Catch::Matchers::Message("fatal failure 99")
-		);
+		REQUIRE_NOTHROW(([&]() { GADGET_LOG_FATAL_ERROR("fatal failure {}", 99); }()));
 		REQUIRE(captured.empty());
 	#endif
 	}
@@ -324,7 +330,8 @@ TEST_CASE("GADGET_LOG", "[gadget_log]")
 				GADGET_LOG_FATAL_ERROR("fallback {}", 1);
 			// NOLINTEND(readability-braces-around-statements,google-readability-braces-around-statements)
 		};
-		REQUIRE_THROWS_MATCHES(runUnbracedFatalElse(), std::runtime_error, Catch::Matchers::Message("fallback 1"));
+		REQUIRE_NOTHROW(runUnbracedFatalElse());
+		REQUIRE(captured.empty());
 	#endif
 	}
 }
@@ -346,7 +353,7 @@ TEST_CASE("Logger::SimpleInit", "[logger_simple_init]")
 		REQUIRE(callCount == 0);
 	}
 
-	SECTION("Mode::StdOut replaces custom callback and still throws on FatalError")
+	SECTION("Mode::StdOut replaces custom callback and does not throw on FatalError")
 	{
 		size_t customCalls = 0;
 		Logger::Init([&](Logger::Severity, const std::string&)
@@ -359,7 +366,7 @@ TEST_CASE("Logger::SimpleInit", "[logger_simple_init]")
 		GADGET_LOG_INFO("filtered out");
 		REQUIRE(customCalls == 0);
 
-		REQUIRE_THROWS_AS(([&]() { GADGET_LOG_FATAL_ERROR("fatal stdout"); }()), std::runtime_error);
+		REQUIRE_NOTHROW(([&]() { GADGET_LOG_FATAL_ERROR("fatal stdout"); }()));
 	}
 
 	SECTION("Mode::StdOut handles concurrent logging safely")

@@ -83,19 +83,27 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 	Init(std::move(newFunc));
 }
 
-void Logger::OnProcessLogMessage_Internal(Severity severity_, const std::string& message_)
+void Logger::OnProcessLogMessage_Internal([[maybe_unused]] Severity severity_, [[maybe_unused]] const std::string& message_) noexcept
 {
 #ifndef GADGET_BUILD_NO_LOGGING
-	CallbackFunc logFunc;
+	try
 	{
-		auto& state = GetLoggerState();
-		auto lock = std::scoped_lock(state.callbackMutex);
-		logFunc = state.func;
-	}
+		CallbackFunc logFunc;
+		{
+			auto& state = GetLoggerState();
+			auto lock = std::scoped_lock(state.callbackMutex);
+			logFunc = state.func;
+		}
 
-	if (logFunc)
+		if (logFunc)
+		{
+			logFunc(severity_, message_);
+		}
+	}
+	catch (...)
 	{
-		logFunc(severity_, message_);
+		// Logging must remain noexcept; swallow callback or mutex exceptions
+		return;
 	}
 #endif // !GADGET_BUILD_NO_LOGGING
 }

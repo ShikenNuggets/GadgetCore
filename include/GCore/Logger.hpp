@@ -5,7 +5,6 @@
 #include <format>
 #include <functional>
 #include <source_location>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -36,10 +35,10 @@ namespace Gadget::Logger
 	void SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem::path& path_);
 
 	// Do not call this directly
-	void OnProcessLogMessage_Internal(Severity severity_, const std::string& message_);
+	void OnProcessLogMessage_Internal(Severity severity_, const std::string& message_) noexcept;
 
 	// TODO - Replace this with enum to string reflection in C++26
-	inline constexpr const char* SeverityToString(Severity severity_)
+	inline constexpr const char* SeverityToString(Severity severity_) noexcept
 	{
 		switch (severity_)
 		{
@@ -60,52 +59,49 @@ namespace Gadget::Logger
 		return "";
 	}
 
-	inline void Log(Severity severity, std::string_view message, std::source_location sourceLocation = std::source_location::current())
+	inline void Log([[maybe_unused]] Severity severity, [[maybe_unused]] std::string_view message, [[maybe_unused]] std::source_location sourceLocation = std::source_location::current()) noexcept
 	{
 	#ifndef GADGET_BUILD_NO_LOGGING
-		auto fmtMessage = std::format("[GCORE][{}] {} [{}:{}]",
-			SeverityToString(severity),
-			message,
-			std::filesystem::path(sourceLocation.file_name()).filename().string(),
-			sourceLocation.line()
-		);
-		
-		OnProcessLogMessage_Internal(severity, fmtMessage);
+		try
+		{
+			auto fmtMessage = std::format("[GCORE][{}] {} [{}:{}]",
+				SeverityToString(severity),
+				message,
+				std::filesystem::path(sourceLocation.file_name()).filename().string(),
+				sourceLocation.line()
+			);
 
-		if (severity == Severity::FatalError)
-		{
-			throw std::runtime_error(fmtMessage);
+			OnProcessLogMessage_Internal(severity, fmtMessage);
 		}
-	#else
-		if (severity == Severity::FatalError)
+		catch (...)
 		{
-			throw std::runtime_error(std::string(message));
+			// Logging must remain noexcept; swallow formatting or callback exceptions
+			return;
 		}
 	#endif // !GADGET_BUILD_NO_LOGGING
 	}
 
 	template <Severity S, typename... Args>
-	inline void LogFormatted(std::source_location sourceLocation, std::format_string<Args...> fmt, Args&&... args)
+	inline void LogFormatted([[maybe_unused]] std::source_location sourceLocation, [[maybe_unused]] std::format_string<Args...> fmt, [[maybe_unused]] Args&&... args) noexcept
 	{
-	#ifdef GADGET_BUILD_NO_LOGGING
-		constexpr bool bShouldLog = S == Gadget::Logger::Severity::FatalError;
-	#else
-		constexpr bool bShouldLog = true;
-	#endif
-
-		if constexpr (!bShouldLog)
-		{
-			return;
-		}
-
+	#ifndef GADGET_BUILD_NO_LOGGING
 		if constexpr (sizeof...(Args) == 0)
 		{
 			Log(S, fmt.get(), sourceLocation);
 		}
 		else
 		{
-			Log(S, std::format(fmt, std::forward<Args>(args)...), sourceLocation);
+			try
+			{
+				Log(S, std::format(fmt, std::forward<Args>(args)...), sourceLocation);
+			}
+			catch (...)
+			{
+				// Logging must remain noexcept; swallow formatting exceptions
+				return;
+			}
 		}
+	#endif // !GADGET_BUILD_NO_LOGGING
 	}
 }
 

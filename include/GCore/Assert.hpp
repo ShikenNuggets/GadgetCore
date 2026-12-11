@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <format>
 #include <source_location>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -20,6 +21,7 @@ namespace Gadget
 			#ifdef GADGET_BUILD_NO_ASSERT
 				const auto fmtLogMessage = std::format("Assert Failed: {}", fmtMessage);
 				Logger::Log(Logger::Severity::FatalError, fmtLogMessage, sourceLocation);
+				throw std::runtime_error(fmtLogMessage);
 			#else
 				PopupErrorMessage("Assertion Failed!", fmtMessage);
 			#endif
