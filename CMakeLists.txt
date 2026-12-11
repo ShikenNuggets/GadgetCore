@@ -9,22 +9,33 @@ project ("GadgetCore" LANGUAGES C CXX)
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/GadgetCoreUtils.cmake")
 
 # --------------------------------------- #
+# ------------ Build Options ------------ #
+# --------------------------------------- #
+option(GADGETCORE_BUILD_TESTS "Build tests for the GadgetCore project" ON)
+option(GADGETCORE_BUILD_DEMOS "Build demos for the GadgetCore project" ON) # TODO - turn this off later
+option(GADGETCORE_ENABLE_LOGGING "Enable/disable internal logging in GadgetCore (this also disables the Gadget::Logger framework entirely)" ON)
+option(GADGETCORE_USE_DOUBLE_MATH "Use doubles instead of floats for internal math structures" ON)
+option(GADGETCORE_ENABLE_ASSERTS "Enables internal GadgetCore asserts (this also disables the GADGET_ASSERT macros entirely)" ON)
+
+# --------------------------------------- #
 # ----- Fetch External Dependencies ----- #
 # --------------------------------------- #
 include(FetchContent)
 
 set(BUILD_SHARED_LIBS OFF)
-FetchContent_Declare(
-	catch2
-	GIT_REPOSITORY https://github.com/catchorg/Catch2.git
-	GIT_TAG v3.16.1
-	SYSTEM
-	EXCLUDE_FROM_ALL
-	GIT_SHALLOW TRUE
-)
-set(CATCH_INSTALL_DOCS OFF)
-set(CATCH_INSTALL_EXTRAS OFF)
-FetchContent_MakeAvailable(catch2)
+if (GADGETCORE_BUILD_TESTS)
+	FetchContent_Declare(
+		catch2
+		GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+		GIT_TAG v3.16.1
+		SYSTEM
+		EXCLUDE_FROM_ALL
+		GIT_SHALLOW TRUE
+	)
+	set(CATCH_INSTALL_DOCS OFF)
+	set(CATCH_INSTALL_EXTRAS OFF)
+	FetchContent_MakeAvailable(catch2)
+endif()
 
 FetchContent_Declare(
 	SDL3
@@ -127,12 +138,6 @@ file (GLOB_RECURSE INC_FILES CONFIGURE_DEPENDS
 )
 
 add_library(GadgetCore STATIC ${SRC_FILES} ${INC_FILES})
-
-option(GADGETCORE_BUILD_TESTS "Build tests for the GadgetCore project" ON)
-option(GADGETCORE_BUILD_DEMOS "Build demos for the GadgetCore project" ON) # TODO - turn this off later
-option(GADGETCORE_ENABLE_LOGGING "Enable/disable internal logging in GadgetCore (this also disables the Gadget::Logger framework entirely)" ON)
-option(GADGETCORE_USE_DOUBLE_MATH "Use doubles instead of floats for internal math structures" ON)
-option(GADGETCORE_ENABLE_ASSERTS "Enables internal GadgetCore asserts (this also disables the GADGET_ASSERT macros entirely)" ON)
 
 set_target_properties(GadgetCore PROPERTIES
 	CXX_EXTENSIONS NO
