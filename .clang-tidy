@@ -1,5 +1,6 @@
 Checks: '
-  bug-prone-*,
+  bugprone-*,
+    -bugprone-easily-swappable-parameters, # Too aggressive to be useful,
 
   cppcoreguidelines-*,
     -cppcoreguidelines-avoid-magic-numbers, # Alias, annoying in a lot of math code,
@@ -42,6 +43,9 @@ Checks: '
 CheckOptions:
  - key: bugprone-assert-side-effect.AssertMacros
    value: "assert,_ASSERT,GADGET_ASSERT"
+   
+ - key: bugprone-implicit-widening-of-multiplication-result.IgnoreConstantIntExpr
+   value: true
    
  - key: bugprone-misplaced-widening-cast.CheckImplicitCasts
    value: true
