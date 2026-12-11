@@ -30,6 +30,7 @@ jobs:
         ${{ matrix.config.c && format('-DCMAKE_C_COMPILER={0}', matrix.config.c) || '' }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DSDL_UNIX_CONSOLE_BUILD=ON
+        -DGADGETCORE_ENABLE_CLANG_TIDY=OFF
         -S .
 
     - name: Build
@@ -71,6 +72,7 @@ jobs:
         -DCMAKE_C_COMPILER=${{ matrix.compiler.c }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DSDL_UNIX_CONSOLE_BUILD=ON
+        -DGADGETCORE_ENABLE_CLANG_TIDY=${{ matrix.compiler.cpp == 'clang++' && 'ON' || 'OFF' }}
         -S .
 
     - name: Build
@@ -130,6 +132,7 @@ jobs:
         -DGADGETCORE_ENABLE_ASSERTS=${{ matrix.enable_asserts }}
         -DGADGETCORE_BUILD_TESTS=${{ matrix.build_tests }}
         -DGADGETCORE_BUILD_DEMOS=${{ matrix.build_demos }}
+        -DGADGETCORE_ENABLE_CLANG_TIDY=OFF
         -S .
 
     - name: Build

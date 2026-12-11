@@ -16,6 +16,7 @@ option(GADGETCORE_BUILD_DEMOS "Build demos for the GadgetCore project" ON) # TOD
 option(GADGETCORE_ENABLE_LOGGING "Enable/disable internal logging in GadgetCore (this also disables the Gadget::Logger framework entirely)" ON)
 option(GADGETCORE_USE_DOUBLE_MATH "Use doubles instead of floats for internal math structures" ON)
 option(GADGETCORE_ENABLE_ASSERTS "Enables internal GadgetCore asserts (this also disables the GADGET_ASSERT macros entirely)" ON)
+option(GADGETCORE_ENABLE_CLANG_TIDY "Enable clang-tidy static analysis during build" ${PROJECT_IS_TOP_LEVEL})
 
 # --------------------------------------- #
 # ----- Fetch External Dependencies ----- #
@@ -132,8 +133,10 @@ unset(_GADGETCORE_PREV_BUILD_SHARED_LIBS)
 # ------------ Setup Tooling ------------ #
 # --------------------------------------- #
 
-GadgetCore_SetExceptionFlag(EXCEPTION_FLAG)
-GadgetCore_EnableClangTidy("${EXCEPTION_FLAG}" ".*[/\\\\]include[/\\\\]GCore[/\\\\]")
+if (GADGETCORE_ENABLE_CLANG_TIDY)
+	GadgetCore_SetExceptionFlag(EXCEPTION_FLAG)
+	GadgetCore_EnableClangTidy("${EXCEPTION_FLAG}" ".*[/\\\\]include[/\\\\]GCore[/\\\\]")
+endif()
 
 # --------------------------------------- #
 # ------------ Setup Target ------------- #
