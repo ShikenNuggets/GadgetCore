@@ -1,9 +1,8 @@
 InheritParentConfig: true
 
-Checks: '
-  -cppcoreguidelines-avoid-do-while, # Catch2 macros use do while,
-  -google-runtime-float, # Test code can safely include long doubles,
-'
+Checks:
+  - '-cppcoreguidelines-avoid-do-while' # Catch2 macros use do while
+  - '-google-runtime-float' # Test code can safely include long doubles
 
 CheckOptions:
  - key: bugprone-assert-side-effect.AssertMacros

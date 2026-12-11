@@ -1,44 +1,43 @@
-Checks: '
-  bugprone-*,
-    -bugprone-easily-swappable-parameters, # Too aggressive to be useful,
+Checks:
+  - 'bugprone-*'
+  - '-bugprone-easily-swappable-parameters' # Too aggressive to be useful
 
-  cppcoreguidelines-*,
-    -cppcoreguidelines-avoid-magic-numbers, # Alias, annoying in a lot of math code,
-    -cppcoreguidelines-explicit-virtual-functions, # Alias,
-    -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access, # Too naive/aggressive to be useful,
-    -cppcoreguidelines-non-private-member-variables-in-classes, # Alias, protected is ok,
+  - 'cppcoreguidelines-*'
+  - '-cppcoreguidelines-avoid-magic-numbers' # Alias, annoying in a lot of math code
+  - '-cppcoreguidelines-explicit-virtual-functions' # Alias
+  - '-cppcoreguidelines-pro-bounds-avoid-unchecked-container-access' # Too naive/aggressive to be useful
+  - '-cppcoreguidelines-non-private-member-variables-in-classes' # Alias, protected is ok
 
-  google-*,
-    -google-build-using-namespace, # Using non-std namespace in headers is generally OK,
-    -google-objc-*, # No Objective C here,
-    -google-readability-namespace-comments, # No thanks,
-    -google-readability-todo, # Very internal Google specific,
-    
-  misc-*,
-    -misc-include-cleaner, # Too many irrelevant warnings,
-    -misc-use-anonymous-namespace, # Static was un-deprecated and is typically fine,
-    -misc-non-private-member-variables-in-classes, # protected is ok,
-    -misc-no-recursion, # Sometimes we need recursion,
-    
-  modernize-*,
-    -modernize-return-braced-init-list, # This check is kind of annoying and largely unnecessary,
-    -modernize-use-nullptr, # Crashes for some reason,
-    -modernize-use-override, # Visual Studio clang version doesnt have AllowVirtualAndOverride yet,
-    -modernize-use-trailing-return-type, # No thanks,
-    
-  performance-*,
-    
-  portability-*,
-    -portability-avoid-pragma-once, # pragma once has been supported by all major compilers for decades,
-    
-  readability-*,
-    -readability-identifier-length, # Sometimes your variables SHOULD be short,
-    -readability-function-cognitive-complexity, # Not a fan of this metric,
-    -readability-magic-numbers, # This is annoying in a lot of math code,
-    -readability-math-missing-parentheses, # There are times when this is unclear but this warning is too aggressive for general use,
-    -readability-redundant-inline-specifier, # Redundancy is OK,
-    -readability-uppercase-literal-suffix, # Not sure why this check exists,
-'
+  - 'google-*'
+  - '-google-build-using-namespace' # Using non-std namespace in headers is generally OK
+  - '-google-objc-*' # No Objective C here
+  - '-google-readability-namespace-comments' # No thanks
+  - '-google-readability-todo' # Very internal Google specific
+
+  - 'misc-*'
+  - '-misc-include-cleaner' # Too many irrelevant warnings
+  - '-misc-use-anonymous-namespace' # Static was un-deprecated and is typically fine
+  - '-misc-non-private-member-variables-in-classes' # protected is ok
+  - '-misc-no-recursion' # Sometimes we need recursion
+
+  - 'modernize-*'
+  - '-modernize-return-braced-init-list' # This check is kind of annoying and largely unnecessary
+  - '-modernize-use-nullptr' # Crashes for some reason
+  - '-modernize-use-override' # Visual Studio clang version doesnt have AllowVirtualAndOverride yet
+  - '-modernize-use-trailing-return-type' # No thanks
+
+  - 'performance-*'
+
+  - 'portability-*'
+  - '-portability-avoid-pragma-once' # pragma once has been supported by all major compilers for decades
+
+  - 'readability-*'
+  - '-readability-identifier-length' # Sometimes your variables SHOULD be short
+  - '-readability-function-cognitive-complexity' # Not a fan of this metric
+  - '-readability-magic-numbers' # This is annoying in a lot of math code
+  - '-readability-math-missing-parentheses' # There are times when this is unclear but this warning is too aggressive for general use
+  - '-readability-redundant-inline-specifier' # Redundancy is OK
+  - '-readability-uppercase-literal-suffix' # Not sure why this check exists
 
 CheckOptions:
  - key: bugprone-assert-side-effect.AssertMacros
