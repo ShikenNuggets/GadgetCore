@@ -1,7 +1,7 @@
 include_guard()
 
 function(GadgetCore_SetExceptionFlag outExceptionFlagVar)
-	if (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+	if (CMAKE_CXX_COMPILER_ID MATCHES "MSVC" OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
 		set(${outExceptionFlagVar} "/EHsc" PARENT_SCOPE)
 	elseif (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 		set(${outExceptionFlagVar} "-fexceptions" PARENT_SCOPE)
