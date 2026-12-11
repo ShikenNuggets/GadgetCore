@@ -103,11 +103,10 @@ set(ASSIMP_BUILD_RAW_IMPORTER ON)
 set(ASSIMP_BUILD_STL_IMPORTER ON)
 set(ASSIMP_BUILD_USD_IMPORTER OFF) # I would like to support this but build fails on Linux
 
-if (ANDROID)
-	add_compile_definitions(USE_FILE32API) # Forces minizip to use standard fopen instead of missing fopen64
-endif()
-
 FetchContent_MakeAvailable(Assimp)
+if (ANDROID AND TARGET assimp)
+	target_compile_definitions(assimp PRIVATE USE_FILE32API) # Forces minizip to use standard fopen instead of missing fopen64
+endif()
 GadgetCore_SuppressWarnings(assimp zlibstatic)
 
 FetchContent_Declare(
