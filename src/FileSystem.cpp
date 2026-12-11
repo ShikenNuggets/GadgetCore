@@ -17,34 +17,44 @@ ErrorCode FileSystem::CreateDirectory(const std::filesystem::path& dirPath_) noe
 
 ErrorCode FileSystem::CreateFile(const std::filesystem::path& filePath_) noexcept
 {
-	if (FileExists(filePath_))
-	{
-		return ErrorCode::OK;
-	}
-
-	std::filesystem::path dirPath = filePath_;
-	dirPath.remove_filename();
-	auto err = CreateDirectory(dirPath);
-	if (err != ErrorCode::OK)
-	{
-		return err;
-	}
-
-	std::fstream filestream;
-	filestream.exceptions(std::fstream::failbit | std::fstream::badbit);
-
 	try
 	{
-		filestream.open(filePath_, std::ios::out | std::ios_base::trunc);
+		if (FileExists(filePath_))
+		{
+			return ErrorCode::OK;
+		}
+
+		std::filesystem::path dirPath = filePath_;
+		dirPath.remove_filename();
+		const auto err = CreateDirectory(dirPath);
+		if (err != ErrorCode::OK)
+		{
+			return err;
+		}
+
+		std::fstream filestream(filePath_, std::ios::out | std::ios_base::trunc);
+		if (!filestream.is_open())
+		{
+			return ErrorCode::FileIO;
+		}
+
+		filestream.flush();
+		filestream.close();
+		if (!filestream)
+		{
+			return ErrorCode::FileIO;
+		}
+
+		return ErrorCode::OK;
 	}
-	catch (std::system_error& e)
+	catch (const std::bad_alloc&)
+	{
+		return ErrorCode::OutOfMemory;
+	}
+	catch (...)
 	{
 		return ErrorCode::FileIO;
 	}
-
-	filestream.flush();
-	filestream.close();
-	return ErrorCode::OK;
 }
 
 ErrorCode FileSystem::ReadFileLines(const std::filesystem::path& filePath_, std::vector<std::string>& outBuffer_)
