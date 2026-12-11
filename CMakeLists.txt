@@ -11,8 +11,8 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/GadgetCoreUtils.cmake")
 # --------------------------------------- #
 # ------------ Build Options ------------ #
 # --------------------------------------- #
-option(GADGETCORE_BUILD_TESTS "Build tests for the GadgetCore project" ON)
-option(GADGETCORE_BUILD_DEMOS "Build demos for the GadgetCore project" ON) # TODO - turn this off later
+option(GADGETCORE_BUILD_TESTS "Build tests for the GadgetCore project" ${PROJECT_IS_TOP_LEVEL})
+option(GADGETCORE_BUILD_DEMOS "Build demos for the GadgetCore project" ${PROJECT_IS_TOP_LEVEL})
 option(GADGETCORE_ENABLE_LOGGING "Enable/disable internal logging in GadgetCore (this also disables the Gadget::Logger framework entirely)" ON)
 option(GADGETCORE_USE_DOUBLE_MATH "Use doubles instead of floats for internal math structures" ON)
 option(GADGETCORE_ENABLE_ASSERTS "Enables internal GadgetCore asserts (this also disables the GADGET_ASSERT macros entirely)" ON)
