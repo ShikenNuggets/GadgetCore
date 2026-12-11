@@ -17,6 +17,9 @@ jobs:
           - { os: windows-latest, c: cl, cpp: cl }
           - { os: windows-latest, toolset: '-T ClangCL' }
           - { os: macos-latest, c: clang, cpp: clang++, generator: '-G Ninja' }
+        include:
+          - build_type: Debug
+            config: { os: windows-latest, c: cl, cpp: cl }
 
     steps:
     - uses: actions/checkout@v6
@@ -54,6 +57,9 @@ jobs:
         compiler:
           - { c: gcc, cpp: g++ }
           - { c: clang, cpp: clang++ }
+        include:
+          - build_type: Debug
+            compiler: { c: gcc, cpp: g++ }
     
     steps:
     - uses: actions/checkout@v6
