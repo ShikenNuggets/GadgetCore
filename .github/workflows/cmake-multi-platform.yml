@@ -63,11 +63,15 @@ jobs:
     steps:
     - uses: actions/checkout@v6
 
+    - name: Get compiler version
+      id: compiler
+      run: echo "ver=$(${{ matrix.compiler.cpp }} --version | head -n1 | tr -s ' ' '-' | tr -cd 'A-Za-z0-9._-')" >> "$GITHUB_OUTPUT"
+
     - name: Cache CMake build
       uses: actions/cache@v6
       with:
         path: build
-        key: cmake-linux-default-${{ matrix.compiler.cpp }}-${{ matrix.build_type }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
+        key: cmake-linux-default-${{ matrix.compiler.cpp }}-${{ steps.compiler.outputs.ver }}-${{ matrix.build_type }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
 
     - name: Configure CMake
       run: >
@@ -118,11 +122,15 @@ jobs:
     steps:
     - uses: actions/checkout@v6
 
+    - name: Get compiler version
+      id: compiler
+      run: echo "ver=$(clang++ --version | head -n1 | tr -s ' ' '-' | tr -cd 'A-Za-z0-9._-')" >> "$GITHUB_OUTPUT"
+
     - name: Cache CMake build
       uses: actions/cache@v6
       with:
         path: build
-        key: cmake-linux-options-clang++-${{ matrix.build_type }}-log_${{ matrix.enable_logging }}-dbl_${{ matrix.use_double_math }}-assert_${{ matrix.enable_asserts }}-tests_${{ matrix.build_tests }}-demos_${{ matrix.build_demos }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
+        key: cmake-linux-options-clang++-${{ steps.compiler.outputs.ver }}-${{ matrix.build_type }}-log_${{ matrix.enable_logging }}-dbl_${{ matrix.use_double_math }}-assert_${{ matrix.enable_asserts }}-tests_${{ matrix.build_tests }}-demos_${{ matrix.build_demos }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
 
     - name: Configure CMake
       run: >
