@@ -1,7 +1,9 @@
 #include <atomic>
 #include <latch>
+#include <source_location>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -221,7 +223,7 @@ TEST_CASE("Logger::Log", "[logger_log]")
 			callbackMessage = std::move(message);
 		});
 
-		static_assert(noexcept(Logger::Log(Logger::Severity::FatalError, "fatal failure")));
+		static_assert(noexcept(Logger::Log(Logger::Severity::FatalError, std::declval<std::string_view>(), std::declval<std::source_location>())));
 		REQUIRE_NOTHROW(Logger::Log(Logger::Severity::FatalError, "fatal failure"));
 
 	#ifndef GADGET_BUILD_NO_LOGGING
