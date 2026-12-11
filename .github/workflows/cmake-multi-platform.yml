@@ -32,7 +32,6 @@ jobs:
         ${{ matrix.config.cpp && format('-DCMAKE_CXX_COMPILER={0}', matrix.config.cpp) || '' }}
         ${{ matrix.config.c && format('-DCMAKE_C_COMPILER={0}', matrix.config.c) || '' }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-        -DSDL_UNIX_CONSOLE_BUILD=ON
         -DGADGETCORE_ENABLE_CLANG_TIDY=OFF
         -S .
 
@@ -168,7 +167,7 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x android/gradlew
 
-    - name: Buld APK with Gradle
+    - name: Build APK with Gradle
       run: ./gradlew assembleRelease
       working-directory: android
       env:
