@@ -1,6 +1,7 @@
 #include "Graphics/GPU/GpuDevice.hpp"
 
 #include "Assert.hpp"
+#include "FatalError.hpp"
 #include "Logger.hpp"
 
 #include "Graphics/Vertex.hpp"
@@ -19,7 +20,7 @@ GpuDevice::GpuDevice(SDL_Window* window) : ownerWindow(window)
 	device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, isDebug, nullptr);
 	if (device == nullptr)
 	{
-		GADGET_LOG_FATAL_ERROR("Unable to create GPU device! SDL Error: {}", SDL_GetError());
+		GADGET_FATAL_ERROR("Unable to create GPU device! SDL Error: {}", SDL_GetError());
 	}
 }
 

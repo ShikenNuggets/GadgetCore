@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "GCore/FatalError.hpp"
 #include "GCore/Logger.hpp"
 
 using namespace Gadget;
@@ -13,7 +14,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 {
 	if (commandBufferPtr == nullptr)
 	{
-		GADGET_LOG_FATAL_ERROR("SDL_AcquireGPUCommandBuffer failed! SDL Error: {}", SDL_GetError());
+		GADGET_FATAL_ERROR("SDL_AcquireGPUCommandBuffer failed! SDL Error: {}", SDL_GetError());
 	}
 
 	SDL_GPUTexture* swapchainTexture = nullptr;

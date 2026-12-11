@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "Assert.hpp"
+#include "FatalError.hpp"
 #include "Logger.hpp"
 
 using namespace Gadget;
@@ -11,7 +12,7 @@ InputDeviceHandle::InputDeviceHandle(SDL_JoystickID id) : internalId(id), joysti
 {
 	if (joystick == nullptr)
 	{
-		GADGET_LOG_FATAL_ERROR("Failed to open joystick ID {}! SDL Error: {}", internalId, SDL_GetError());
+		GADGET_FATAL_ERROR("Failed to open joystick ID {}! SDL Error: {}", internalId, SDL_GetError());
 	}
 
 	type = SDL_GetJoystickType(joystick);

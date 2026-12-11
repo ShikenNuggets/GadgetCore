@@ -1,5 +1,6 @@
 #include "Window.hpp"
 
+#include "FatalError.hpp"
 #include "Logger.hpp"
 #include "Math/CoreMath.hpp"
 #include "ThirdParty/SDL_Utils.hpp"
@@ -16,7 +17,7 @@ Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::strin
 {
 	if (!didInitSDL)
 	{
-		GADGET_LOG_FATAL_ERROR("Failed to initialize SDL! SDL Error: {}", SDL_GetError());
+		GADGET_FATAL_ERROR("Failed to initialize SDL! SDL Error: {}", SDL_GetError());
 	}
 
 	Uint32 windowFlags = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE;
@@ -35,7 +36,7 @@ Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::strin
 	windowPtr = SDL_CreateWindow(nameStr.c_str(), size.x, size.y, windowFlags);
 	if (windowPtr == nullptr)
 	{
-		GADGET_LOG_FATAL_ERROR("Failed to create window! SDL Error: {}", SDL_GetError());
+		GADGET_FATAL_ERROR("Failed to create window! SDL Error: {}", SDL_GetError());
 	}
 
 	if (renderAPI == RenderAPI::SDLRenderer)
@@ -43,7 +44,7 @@ Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::strin
 		sdlRenderer = SDL_CreateRenderer(windowPtr, nullptr);
 		if (sdlRenderer == nullptr)
 		{
-			GADGET_LOG_FATAL_ERROR("Failed to create SDL Renderer! SDL Error: {}", SDL_GetError());
+			GADGET_FATAL_ERROR("Failed to create SDL Renderer! SDL Error: {}", SDL_GetError());
 		}
 	}
 	else if (renderAPI == RenderAPI::SDLGPU)
@@ -52,7 +53,7 @@ Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::strin
 		isGpuWindowClaimed = SDL_ClaimWindowForGPUDevice(gpuDevice->GetDevice(), windowPtr);
 		if (!isGpuWindowClaimed)
 		{
-			GADGET_LOG_FATAL_ERROR("Failed to claim window for GPU device, SDL Error: {}", SDL_GetError());
+			GADGET_FATAL_ERROR("Failed to claim window for GPU device, SDL Error: {}", SDL_GetError());
 		}
 
 		const bool bSuccess = SDL_SetGPUSwapchainParameters(gpuDevice->GetDevice(), windowPtr, SDL_GPU_SWAPCHAINCOMPOSITION_SDR_LINEAR, SDL_GPU_PRESENTMODE_VSYNC);
@@ -99,7 +100,7 @@ Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::strin
 		glContext = SDL_GL_CreateContext(windowPtr);
 		if (glContext == nullptr)
 		{
-			GADGET_LOG_FATAL_ERROR("Failed to create OpenGL context! SDL Error: {}", SDL_GetError());
+			GADGET_FATAL_ERROR("Failed to create OpenGL context! SDL Error: {}", SDL_GetError());
 		}
 	}
 }
@@ -373,7 +374,7 @@ WindowSurfaceView Window::GetSurfaceView()
 	SDL_Surface* surface = SDL_GetWindowSurface(windowPtr);
 	if (surface == nullptr)
 	{
-		GADGET_LOG_FATAL_ERROR("Failed to get window surface! SDL Error: {}", SDL_GetError());
+		GADGET_FATAL_ERROR("Failed to get window surface! SDL Error: {}", SDL_GetError());
 	}
 
 	return WindowSurfaceView(surface);
