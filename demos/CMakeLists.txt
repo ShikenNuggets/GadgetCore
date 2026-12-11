@@ -27,14 +27,9 @@ set_target_properties(${APP_TARGET} PROPERTIES
 )
 GadgetCore_EnableIPO(${APP_TARGET})
 
-target_include_directories(${APP_TARGET} SYSTEM PRIVATE
-	$<TARGET_PROPERTY:Catch2::Catch2WithMain,INTERFACE_INCLUDE_DIRECTORIES>
-)
-
 target_link_libraries(${APP_TARGET}
 	PRIVATE
 		GadgetCore
-		Catch2::Catch2WithMain
 )
 
 if (ANDROID)
