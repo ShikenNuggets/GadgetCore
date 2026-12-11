@@ -110,7 +110,7 @@ FetchContent_MakeAvailable(json)
 # --------------------------------------- #
 
 GadgetCore_SetExceptionFlag(EXCEPTION_FLAG)
-GadgetCore_EnableClangTidy(GadgetCore, EXCEPTION_FLAG, ".*[/\\]include[/\\]GCore[/\\]")
+GadgetCore_EnableClangTidy("${EXCEPTION_FLAG}" ".*[/\\\\]include[/\\\\]GCore[/\\\\]")
 
 # --------------------------------------- #
 # ------------ Setup Target ------------- #

@@ -6,22 +6,26 @@ function(GadgetCore_SetExceptionFlag outExceptionFlagVar)
 	elseif (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 		set(${outExceptionFlagVar} "-fexceptions" PARENT_SCOPE)
 	else()
-		set(${outExceptionFlagVar} "")
+		set(${outExceptionFlagVar} "" PARENT_SCOPE)
 	endif()
 endfunction()
 
-function(GadgetCore_EnableClangTidy target exceptionFlagVar headerFilter)
+function(GadgetCore_EnableClangTidy exceptionFlag headerFilter)
 	# TODO - See if we get clang-tidy to work reliably with Android Studio
 	if (NOT ANDROID)
 		find_program(CLANG_TIDY_EXE NAMES clang-tidy)
 
 		if (CLANG_TIDY_EXE)
-			set(CMAKE_CXX_CLANG_TIDY
-				clang-tidy
-				"-extra-arg=${exceptionFlagVar}"
-				"--header-filter=${headerFilter}" 
+			set(clangTidyCmd
+				"${CLANG_TIDY_EXE}"
+				"--header-filter=${headerFilter}"
 			)
-			message(STATUS "clang-tidy checks enabled")
+			if (exceptionFlag)
+				list(APPEND clangTidyCmd "-extra-arg=${exceptionFlag}")
+			endif()
+
+			set(CMAKE_CXX_CLANG_TIDY ${clangTidyCmd} PARENT_SCOPE)
+			message(STATUS "clang-tidy checks enabled (${CLANG_TIDY_EXE})")
 		else()
 			message(STATUS "clang-tidy not found, will not run checks")
 		endif()
