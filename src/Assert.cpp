@@ -61,7 +61,7 @@ void Gadget::Internal::PopupDebugErrorMessage(const std::string& title, const st
 		return;
 	}
 
-	switch(buttonId)
+	switch (buttonId)
 	{
 		case 0:
 			return;
@@ -70,6 +70,8 @@ void Gadget::Internal::PopupDebugErrorMessage(const std::string& title, const st
 			break;
 		case 2:
 			std::quick_exit(-1);
+			break;
+		default:
 			break;
 	}
 }

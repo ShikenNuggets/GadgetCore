@@ -322,6 +322,8 @@ void Window::HandleEvents()
 				eventHandler.OnPointerMoved.Broadcast(e.tfinger.x, e.tfinger.y);
 
 				break;
+			default:
+				break;
 		}
 	}
 }

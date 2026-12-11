@@ -386,6 +386,8 @@ ButtonId SDL_Utils::GamepadtoButtonId(Uint8 button)
 			return ButtonId::Gamepad_Misc5;
 		case SDL_GAMEPAD_BUTTON_MISC6:
 			return ButtonId::Gamepad_Misc6;
+		default:
+			break;
 	}
 
 	return ButtonId::None;
