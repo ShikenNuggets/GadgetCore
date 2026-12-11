@@ -15,8 +15,8 @@ jobs:
         build_type: [Release]
         config:
           - { os: windows-latest, c: cl, cpp: cl }
-          - { os: windows-latest, c: clang, cpp: clang++ }
-          - { os: macos-latest, c: clang, cpp: clang++ }
+          - { os: windows-latest, toolset: '-T ClangCL' }
+          - { os: macos-latest, c: clang, cpp: clang++, generator: '-G Ninja' }
 
     steps:
     - uses: actions/checkout@v6
@@ -24,9 +24,10 @@ jobs:
     - name: Configure CMake
       run: >
         cmake -B build
-        ${{ matrix.config.os == 'macos-latest' && '-G Ninja' || '' }}
-        -DCMAKE_CXX_COMPILER=${{ matrix.config.cpp }}
-        -DCMAKE_C_COMPILER=${{ matrix.config.c }}
+        ${{ matrix.config.generator || '' }}
+        ${{ matrix.config.toolset || '' }}
+        ${{ matrix.config.cpp && format('-DCMAKE_CXX_COMPILER={0}', matrix.config.cpp) || '' }}
+        ${{ matrix.config.c && format('-DCMAKE_C_COMPILER={0}', matrix.config.c) || '' }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DSDL_UNIX_CONSOLE_BUILD=ON
         -S .
