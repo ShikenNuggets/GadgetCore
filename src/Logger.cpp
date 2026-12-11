@@ -1,6 +1,7 @@
 #include "Logger.hpp"
 
 #include <cstdio>
+#include <memory>
 #include <mutex>
 
 #include "FileSystem.hpp"
@@ -51,30 +52,36 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 
 			break;
 		case Mode::FileOut:
-			newFunc = [path_, minSeverity_](Severity severity_, std::string message_)
+		{
+			auto sharedPath = std::make_shared<const std::filesystem::path>(path_);
+			newFunc = [sharedPath = std::move(sharedPath), minSeverity_](Severity severity_, std::string message_)
 			{
 				const std::string msg = std::move(message_); // Suppresses an otherwise useful warning
 				if (severity_ <= minSeverity_)
 				{
 					auto lock = std::scoped_lock(GetLoggerState().ioMutex);
-					auto _ = FileSystem::WriteToFile(path_, msg, FileSystem::WriteType::AppendNewLine);
+					auto _ = FileSystem::WriteToFile(*sharedPath, msg, FileSystem::WriteType::AppendNewLine);
 				}
 			};
 
 			break;
+		}
 		case Mode::StdAndFile:
-			newFunc = [path_, minSeverity_](Severity severity_, std::string message_)
+		{
+			auto sharedPath = std::make_shared<const std::filesystem::path>(path_);
+			newFunc = [sharedPath = std::move(sharedPath), minSeverity_](Severity severity_, std::string message_)
 			{
 				const std::string msg = std::move(message_); // Suppresses an otherwise useful warning
 				if (severity_ <= minSeverity_)
 				{
 					auto lock = std::scoped_lock(GetLoggerState().ioMutex);
-					auto _ = FileSystem::WriteToFile(path_, msg, FileSystem::WriteType::AppendNewLine);
+					auto _ = FileSystem::WriteToFile(*sharedPath, msg, FileSystem::WriteType::AppendNewLine);
 					std::puts(msg.c_str());
 				}
 			};
 
 			break;
+		}
 		case Mode::None: [[fallthrough]];
 		default:
 			break;
