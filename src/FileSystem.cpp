@@ -1,6 +1,7 @@
 #include "FileSystem.hpp"
 
 #include <fstream>
+#include <iterator>
 
 #include "GCore/Assert.hpp"
 
@@ -157,7 +158,7 @@ std::expected<std::string, ErrorCode> FileSystem::ReadFileToString(const std::fi
 	return outStr;
 }
 
-[[nodiscard]] std::expected<std::vector<uint8_t>, ErrorCode> FileSystem::ReadFileRaw(const std::filesystem::path& filePath)
+std::expected<std::vector<uint8_t>, ErrorCode> FileSystem::ReadFileRaw(const std::filesystem::path& filePath)
 {
 	if (!FileExists(filePath))
 	{
@@ -170,7 +171,17 @@ std::expected<std::string, ErrorCode> FileSystem::ReadFileToString(const std::fi
 		return std::unexpected(ErrorCode::FileIO);
 	}
 
-	std::vector<uint8_t> rawData = { std::istreambuf_iterator<char>(fileStream), {} }; // TODO - this is not particularly efficient
+	std::error_code err{};
+	auto fileSize = std::filesystem::file_size(filePath, err);
+	if (err)
+	{
+		return std::unexpected(ErrorCode::FileIO);
+	}
+
+	std::vector<uint8_t> rawData;
+	rawData.reserve(static_cast<size_t>(fileSize));
+	rawData.assign(std::istreambuf_iterator<char>(fileStream), {});
+
 	if (fileStream.bad())
 	{
 		return std::unexpected(ErrorCode::FileIO);
