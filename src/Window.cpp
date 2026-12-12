@@ -386,18 +386,24 @@ WindowSurfaceView Window::GetSurfaceView()
 	return WindowSurfaceView(surface);
 }
 
-void Window::SetSize(int32_t width, int32_t height) noexcept
+void Window::SetSize(int32_t width, int32_t height)
 {
 	SetSize(ScreenCoordinate(width, height));
 }
 
-void Window::SetSize(ScreenCoordinate size_) noexcept
+void Window::SetSize(ScreenCoordinate size_)
 {
-	size = size_;
-	const bool success = SDL_SetWindowSize(windowPtr, size.x, size.y);
+	const bool success = SDL_SetWindowSize(windowPtr, size_.x, size_.y);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to set window size! SDL Error: {}", SDL_GetError());
+		return;
+	}
+
+	size = size_;
+	if (renderAPI == RenderAPI::SDLGPU)
+	{
+		UpdateGPUDepthTexture();
 	}
 }
 

@@ -53,8 +53,8 @@ namespace Gadget
 		[[nodiscard]] GpuDevice* GetGpuDevice() const noexcept{ return gpuDevice.get(); }
 		[[nodiscard]] SDL_GPUTexture* GetGpuDepthTexture() const noexcept{ return gpuDepthTexture; }
 
-		void SetSize(int32_t width, int32_t height) noexcept;
-		void SetSize(ScreenCoordinate size_) noexcept;
+		void SetSize(int32_t width, int32_t height);
+		void SetSize(ScreenCoordinate size_);
 		void SetWindowTitle(std::string_view title);
 
 		void Minimize();
