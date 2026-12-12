@@ -244,6 +244,73 @@ TEST_CASE("FileSystem::WriteToFile", "[filesystem_write_to_file]")
 		REQUIRE(FileSystem::WriteToFile({}, "x") == ErrorCode::FileIO);
 		REQUIRE(FileSystem::WriteToFile(temp.path, "x") == ErrorCode::FileIO);
 	}
+
+	SECTION("Round-trips Clear, Append, AppendNewLine, and Overwrite through ReadFileToString and ReadFileLines")
+	{
+		const auto file = temp.path / "round_trip_modes.txt";
+
+		REQUIRE(FileSystem::WriteToFile(file, "the quick brown fox", FileSystem::WriteType::Clear) == ErrorCode::OK);
+		REQUIRE(FileSystem::WriteToFile(file, "the rapid", FileSystem::WriteType::Overwrite) == ErrorCode::OK);
+		REQUIRE(FileSystem::WriteToFile(file, "\n", FileSystem::WriteType::Append) == ErrorCode::OK);
+		REQUIRE(FileSystem::WriteToFile(file, "second line", FileSystem::WriteType::AppendNewLine) == ErrorCode::OK);
+
+		const auto text = FileSystem::ReadFileToString(file);
+		REQUIRE(text.has_value());
+		REQUIRE(text.value() == "the rapid brown fox\nsecond line\n");
+
+		const auto lines = FileSystem::ReadFileLines(file);
+		REQUIRE(lines.has_value());
+		REQUIRE(lines.value() == std::vector<std::string>{ "the rapid brown fox", "second line" });
+
+		REQUIRE(FileSystem::WriteToFile(file, "reset", FileSystem::WriteType::Clear) == ErrorCode::OK);
+
+		const auto resetText = FileSystem::ReadFileToString(file);
+		REQUIRE(resetText.has_value());
+		REQUIRE(resetText.value() == "reset");
+
+		const auto resetLines = FileSystem::ReadFileLines(file);
+		REQUIRE(resetLines.has_value());
+		REQUIRE(resetLines.value() == std::vector<std::string>{ "reset" });
+	}
+
+	SECTION("Round-trips UTF-8, whitespace, and multi-KB payloads identically")
+	{
+		const auto multiLineFile = temp.path / "round_trip_large_text.txt";
+		std::string expectedText;
+		std::vector<std::string> expectedLines;
+		constexpr int lineCount = 300;
+		expectedText.reserve(lineCount * 48ULL);
+		expectedLines.reserve(lineCount);
+
+		for (int i = 0; i < lineCount; ++i)
+		{
+			const auto line = std::format("line {:03}: \tutf8-\xC3\xA9\xE4\xB8\x96\xE7\x95\x8C  end", i);
+			expectedLines.push_back(line);
+			expectedText.append(line);
+			if (i + 1 < lineCount)
+			{
+				expectedText.push_back('\n');
+			}
+		}
+
+		REQUIRE(FileSystem::WriteToFile(multiLineFile, expectedText, FileSystem::WriteType::Clear) == ErrorCode::OK);
+
+		const auto readText = FileSystem::ReadFileToString(multiLineFile);
+		REQUIRE(readText.has_value());
+		REQUIRE(readText.value() == expectedText);
+
+		const auto readLines = FileSystem::ReadFileLines(multiLineFile);
+		REQUIRE(readLines.has_value());
+		REQUIRE(readLines.value() == expectedLines);
+
+		const auto rawTextFile = temp.path / "round_trip_large_raw.txt";
+		const std::string largeSingleLine(20000, 'Z');
+		REQUIRE(FileSystem::WriteToFile(rawTextFile, largeSingleLine, FileSystem::WriteType::Clear) == ErrorCode::OK);
+
+		const auto rawBytes = FileSystem::ReadFileRaw(rawTextFile);
+		REQUIRE(rawBytes.has_value());
+		REQUIRE(std::string(rawBytes.value().begin(), rawBytes.value().end()) == largeSingleLine);
+	}
 }
 
 TEST_CASE("FileSystem::ReadFileToString", "[filesystem_read_file_to_string]")
