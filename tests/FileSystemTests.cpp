@@ -244,3 +244,63 @@ TEST_CASE("FileSystem::WriteToFile", "[filesystem_write_to_file]")
 		REQUIRE(FileSystem::WriteToFile(temp.path, "x") == ErrorCode::FileIO);
 	}
 }
+
+TEST_CASE("FileSystem::ReadFileToString", "[filesystem_read_file_to_string]")
+{
+	const ScopedTempDir temp;
+
+	SECTION("Reads an empty file as an empty string")
+	{
+		const auto file = temp.path / "empty.txt";
+		REQUIRE(FileSystem::CreateFile(file) == ErrorCode::OK);
+
+		const auto result = FileSystem::ReadFileToString(file);
+		REQUIRE(result.has_value());
+		REQUIRE(result.value().empty());
+	}
+
+	SECTION("Does not append a trailing newline when the file does not end with one")
+	{
+		const auto file = temp.path / "no_trailing_newline.txt";
+		REQUIRE(FileSystem::WriteToFile(file, "alpha\nbeta", FileSystem::WriteType::Clear) == ErrorCode::OK);
+
+		const auto result = FileSystem::ReadFileToString(file);
+		REQUIRE(result.has_value());
+		REQUIRE(result.value() == "alpha\nbeta");
+	}
+
+	SECTION("Preserves a trailing newline when the file actually ends with one")
+	{
+		const auto file = temp.path / "trailing_newline.txt";
+		REQUIRE(FileSystem::WriteToFile(file, "alpha\nbeta\n", FileSystem::WriteType::Clear) == ErrorCode::OK);
+
+		const auto result = FileSystem::ReadFileToString(file);
+		REQUIRE(result.has_value());
+		REQUIRE(result.value() == "alpha\nbeta\n");
+	}
+
+	SECTION("Preserves trailing empty lines accurately")
+	{
+		const auto file = temp.path / "blank_end.txt";
+		REQUIRE(FileSystem::WriteToFile(file, "alpha\n\n", FileSystem::WriteType::Clear) == ErrorCode::OK);
+
+		const auto result = FileSystem::ReadFileToString(file);
+		REQUIRE(result.has_value());
+		REQUIRE(result.value() == "alpha\n\n");
+	}
+
+	SECTION("Returns FileIO for missing files, empty paths, and directories")
+	{
+		const auto missing = FileSystem::ReadFileToString(temp.path / "missing.txt");
+		REQUIRE_FALSE(missing.has_value());
+		REQUIRE(missing.error() == ErrorCode::FileIO);
+
+		const auto empty = FileSystem::ReadFileToString({});
+		REQUIRE_FALSE(empty.has_value());
+		REQUIRE(empty.error() == ErrorCode::FileIO);
+
+		const auto dir = FileSystem::ReadFileToString(temp.path);
+		REQUIRE_FALSE(dir.has_value());
+		REQUIRE(dir.error() == ErrorCode::FileIO);
+	}
+}

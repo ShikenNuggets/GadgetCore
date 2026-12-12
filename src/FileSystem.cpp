@@ -115,16 +115,35 @@ std::expected<std::vector<std::string>, ErrorCode> FileSystem::ReadFileLines(con
 
 std::expected<std::string, ErrorCode> FileSystem::ReadFileToString(const std::filesystem::path& filePath)
 {
-	const auto result = ReadFileLines(filePath);
-	if (!result.has_value())
+	if (!FileExists(filePath))
 	{
-		return std::unexpected(result.error());
+		return std::unexpected(ErrorCode::FileIO);
 	}
 
-	std::string outStr;
-	for (const auto& str : result.value())
+	std::ifstream fileStream(filePath, std::ios::in);
+	if (!fileStream.is_open())
 	{
-		outStr += str + "\n";
+		return std::unexpected(ErrorCode::FileIO);
+	}
+
+	std::error_code err;
+	const auto fileSize = std::filesystem::file_size(filePath, err);
+	std::string outStr;
+	
+	if (!err && fileSize > 0)
+	{
+		outStr.resize(static_cast<size_t>(fileSize));
+		fileStream.read(outStr.data(), static_cast<std::streamsize>(fileSize));
+		outStr.resize(static_cast<size_t>(fileStream.gcount()));
+	}
+	else
+	{
+		outStr.assign(std::istreambuf_iterator<char>(fileStream), {});
+	}
+
+	if (fileStream.bad())
+	{
+		return std::unexpected(ErrorCode::FileIO);
 	}
 
 	return outStr;
