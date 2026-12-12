@@ -488,20 +488,39 @@ void Window::UpdateGPUDepthTexture()
 		return;
 	}
 
+	int pixelWidth{};
+	int pixelHeight{};
+	const bool bSuccess = SDL_GetWindowSizeInPixels(windowPtr, &pixelWidth, &pixelHeight);
+	if(!bSuccess)
+	{
+		GADGET_LOG_ERROR("Failed to get window size in pixels! SDL Error: {}", SDL_GetError());
+		return;
+	}
+
+	if (pixelWidth <= 0 || pixelHeight <= 0)
+	{
+		return; // Minimized window
+	}
+
+	if (gpuDepthTexture != nullptr && pixelWidth == gpuDepthTextureSize.x && pixelHeight == gpuDepthTextureSize.y)
+	{
+		return; // Already the correct size
+	}
+
 	if (gpuDepthTexture != nullptr)
 	{
 		SDL_ReleaseGPUTexture(gpuDevice->GetDevice(), gpuDepthTexture);
+		gpuDepthTexture = nullptr;
+		gpuDepthTextureSize = ScreenCoordinate{ 0, 0 };
 	}
 
-	GADGET_ASSERT(size.x > 0, "Tried to create GPU depth texture with invalid window width");
-	GADGET_ASSERT(size.y > 0, "Tried to create GPU depth texture with invalid window height");
 	const SDL_GPUTextureCreateInfo depthTexInfo
 	{
 		.type = SDL_GPU_TEXTURETYPE_2D,
 		.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT,
 		.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET,
-		.width = static_cast<Uint32>(size.x),
-		.height = static_cast<Uint32>(size.y),
+		.width = static_cast<Uint32>(pixelWidth),
+		.height = static_cast<Uint32>(pixelHeight),
 		.layer_count_or_depth = 1,
 		.num_levels = 1,
 	};
@@ -511,4 +530,6 @@ void Window::UpdateGPUDepthTexture()
 	{
 		GADGET_LOG_ERROR("Failed to create GPU depth texture! SDL Error: {}", SDL_GetError());
 	}
+
+	gpuDepthTextureSize = ScreenCoordinate{ pixelWidth, pixelHeight };
 }

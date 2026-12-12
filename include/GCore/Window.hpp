@@ -81,6 +81,7 @@ namespace Gadget
 		bool isGpuWindowClaimed = false;
 		std::unique_ptr<GpuDevice> gpuDevice;
 		SDL_GPUTexture* gpuDepthTexture = nullptr;
+		ScreenCoordinate gpuDepthTextureSize = ScreenCoordinate{ 0, 0 };
 		std::map<SDL_JoystickID, InputDeviceHandle> controllers;
 
 		void UpdateGPUDepthTexture();
