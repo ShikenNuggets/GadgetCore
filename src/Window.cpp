@@ -172,6 +172,12 @@ void Window::HandleEvents()
 
 				eventHandler.OnWindowResized.Broadcast(e.window.data1, e.window.data2);
 				break;
+			case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+				if (renderAPI == RenderAPI::SDLGPU)
+				{
+					UpdateGPUDepthTexture();
+				}
+				break;
 			case SDL_EVENT_WINDOW_MOVED:
 				position = ScreenCoordinate(e.window.data1, e.window.data2);
 				eventHandler.OnWindowMoved.Broadcast(e.window.data1, e.window.data2);
