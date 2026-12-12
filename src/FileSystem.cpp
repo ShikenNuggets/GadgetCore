@@ -2,6 +2,8 @@
 
 #include <fstream>
 
+#include "GCore/Assert.hpp"
+
 using namespace Gadget;
 
 ErrorCode FileSystem::CreateDirectory(const std::filesystem::path& dirPath_) noexcept
@@ -162,6 +164,9 @@ ErrorCode FileSystem::WriteToFile(const std::filesystem::path& filePath_, const 
 		case WriteType::Overwrite:
 			filestream.open(filePath_, std::ios::in | std::ios::out);
 			break;
+		default:
+			GADGET_ASSERT(false, "Unhandled WriteType {} in FileSystem::WriteToFile", static_cast<uint8_t>(writeType_));
+			return ErrorCode::InvalidArgs;
 	}
 
 	if (!filestream.is_open())
