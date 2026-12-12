@@ -39,6 +39,12 @@ Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::strin
 		GADGET_FATAL_ERROR("Failed to create window! SDL Error: {}", SDL_GetError());
 	}
 
+	const bool success = SDL_SetWindowPosition(windowPtr, position.x, position.y);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Could not set window position! SDL Error: {}", SDL_GetError());
+	}
+
 	if (renderAPI == RenderAPI::SDLRenderer)
 	{
 		sdlRenderer = SDL_CreateRenderer(windowPtr, nullptr);
