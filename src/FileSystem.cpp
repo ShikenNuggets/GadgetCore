@@ -106,9 +106,6 @@ ErrorCode FileSystem::ReadFileLines(const std::filesystem::path& filePath_, std:
 		return ErrorCode::FileIO;
 	}
 
-	outBuffer_.shrink_to_fit();
-
-	fileStream.close();
 	return ErrorCode::OK;
 }
 
