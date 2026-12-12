@@ -541,6 +541,7 @@ void Window::UpdateGPUDepthTexture()
 	if (gpuDepthTexture == nullptr)
 	{
 		GADGET_LOG_ERROR("Failed to create GPU depth texture! SDL Error: {}", SDL_GetError());
+		return;
 	}
 
 	gpuDepthTextureSize = ScreenCoordinate{ pixelWidth, pixelHeight };
