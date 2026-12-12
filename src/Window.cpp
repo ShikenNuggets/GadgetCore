@@ -11,9 +11,9 @@ static constexpr SDL_InitFlags gInitFlags = SDL_INIT_VIDEO | SDL_INIT_EVENTS | S
 
 // Known Issue: Resources can leak if an exception is thrown here. Window failing to init is usually fatal anyway
 Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::string_view name, int32_t x_, int32_t y_)
-	: size(width_, height_), position(x_, y_)
+	: didInitSDL(SDL_Init(gInitFlags))
+	, size(width_, height_), position(x_, y_)
 	, renderAPI(renderAPI_)
-	, didInitSDL(SDL_Init(gInitFlags))
 {
 	if (!didInitSDL)
 	{
