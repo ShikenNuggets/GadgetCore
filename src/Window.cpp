@@ -337,21 +337,40 @@ void Window::HandleEvents()
 
 void Window::UpdateWindowSurface()
 {
-	if (sdlRenderer != nullptr)
+	switch (renderAPI)
 	{
-		const bool success = SDL_RenderPresent(sdlRenderer);
-		if (!success)
+		case RenderAPI::SDLRenderer:
 		{
-			GADGET_LOG_ERROR("SDL_RenderPresent failed! SDL Error: {}", SDL_GetError());
+			GADGET_BASIC_ASSERT(sdlRenderer != nullptr);
+			const bool success = SDL_RenderPresent(sdlRenderer);
+			if (!success)
+			{
+				GADGET_LOG_ERROR("SDL_RenderPresent failed! SDL Error: {}", SDL_GetError());
+			}
+			break;
 		}
-	}
-	else
-	{
-		const bool success = SDL_UpdateWindowSurface(windowPtr);
-		if (!success)
+		case RenderAPI::None:
 		{
-			GADGET_LOG_ERROR("SDL_UpdateWindowSurface failed! SDL Error: {}", SDL_GetError());
+			const bool success = SDL_UpdateWindowSurface(windowPtr);
+			if (!success)
+			{
+				GADGET_LOG_ERROR("SDL_UpdateWindowSurface failed! SDL Error: {}", SDL_GetError());
+			}
+
+			break;
 		}
+		case RenderAPI::OpenGL:
+		{
+			const bool success = SDL_GL_SwapWindow(windowPtr);
+			if (!success)
+			{
+				GADGET_LOG_ERROR("SDL_GL_SwapWindow failed! SDL Error: {}", SDL_GetError());
+			}
+
+			break;
+		}
+		default:
+			break;
 	}
 }
 
