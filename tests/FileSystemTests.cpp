@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <system_error>
 
@@ -45,6 +46,12 @@ namespace
 		ScopedTempDir& operator=(const ScopedTempDir&) = delete;
 		ScopedTempDir& operator=(ScopedTempDir&&) = delete;
 	};
+
+	std::string ReadStreamContents(const std::filesystem::path& filePath)
+	{
+		std::ifstream in(filePath);
+		return { std::istreambuf_iterator<char>(in), {} };
+	}
 }
 
 TEST_CASE("FileSystem::FileExists", "[filesystem_file_exists]")
@@ -111,6 +118,13 @@ TEST_CASE("FileSystem::CreateDirectory", "[filesystem_create_directory]")
 		REQUIRE(FileSystem::DirExists(nested));
 	}
 
+	SECTION("Handles paths with a trailing directory separator")
+	{
+		const auto trailing = temp.path / "trailing" / "sub" / "";
+		REQUIRE(FileSystem::CreateDirectory(trailing) == ErrorCode::OK);
+		REQUIRE(FileSystem::DirExists(temp.path / "trailing" / "sub"));
+	}
+
 	SECTION("Is a no-op for empty or already-existing directories")
 	{
 		REQUIRE(FileSystem::CreateDirectory({}) == ErrorCode::OK);
@@ -172,5 +186,61 @@ TEST_CASE("FileSystem::CreateFile", "[filesystem]")
 		REQUIRE(FileSystem::CreateFile(dir) == ErrorCode::FileIO);
 		REQUIRE_FALSE(FileSystem::FileExists(dir));
 		REQUIRE(FileSystem::CreateFile({}) == ErrorCode::FileIO);
+	}
+}
+
+TEST_CASE("FileSystem::WriteToFile", "[filesystem_write_to_file]")
+{
+	const ScopedTempDir temp;
+
+	SECTION("Append creates missing nested file and appends without adding a newline")
+	{
+		const auto file = temp.path / "logs" / "append.txt";
+		REQUIRE(FileSystem::WriteToFile(file, "hello") == ErrorCode::OK);
+		REQUIRE(FileSystem::WriteToFile(file, " world", FileSystem::WriteType::Append) == ErrorCode::OK);
+		REQUIRE(ReadStreamContents(file) == "hello world");
+	}
+
+	SECTION("AppendNewLine appends content followed by a newline")
+	{
+		const auto file = temp.path / "logs" / "lines.txt";
+		REQUIRE(FileSystem::WriteToFile(file, "first", FileSystem::WriteType::AppendNewLine) == ErrorCode::OK);
+		REQUIRE(FileSystem::WriteToFile(file, "second", FileSystem::WriteType::AppendNewLine) == ErrorCode::OK);
+		REQUIRE(ReadStreamContents(file) == "first\nsecond\n");
+	}
+
+	SECTION("Clear erases all existing contents before writing new content")
+	{
+		const auto file = temp.path / "clear.txt";
+		REQUIRE(FileSystem::WriteToFile(file, "the quick brown fox", FileSystem::WriteType::Overwrite) == ErrorCode::OK);
+		REQUIRE(FileSystem::WriteToFile(file, "the rapid", FileSystem::WriteType::Clear) == ErrorCode::OK);
+		REQUIRE(ReadStreamContents(file) == "the rapid");
+
+		REQUIRE(FileSystem::WriteToFile(file, "", FileSystem::WriteType::Clear) == ErrorCode::OK);
+		REQUIRE(ReadStreamContents(file).empty());
+	}
+
+	SECTION("Overwrite writes from the start without truncating trailing existing contents")
+	{
+		const auto file = temp.path / "overwrite.txt";
+		REQUIRE(FileSystem::WriteToFile(file, "the quick brown fox", FileSystem::WriteType::Clear) == ErrorCode::OK);
+		REQUIRE(FileSystem::WriteToFile(file, "the rapid", FileSystem::WriteType::Overwrite) == ErrorCode::OK);
+		REQUIRE(ReadStreamContents(file) == "the rapid brown fox");
+
+		REQUIRE(FileSystem::WriteToFile(file, "the rapid brown fox jumped", FileSystem::WriteType::Overwrite) == ErrorCode::OK);
+		REQUIRE(ReadStreamContents(file) == "the rapid brown fox jumped");
+	}
+
+	SECTION("Overwrite creates a new file cleanly when it does not exist yet")
+	{
+		const auto file = temp.path / "new_overwrite.txt";
+		REQUIRE(FileSystem::WriteToFile(file, "fresh", FileSystem::WriteType::Overwrite) == ErrorCode::OK);
+		REQUIRE(ReadStreamContents(file) == "fresh");
+	}
+
+	SECTION("Returns FileIO for empty paths or existing directories")
+	{
+		REQUIRE(FileSystem::WriteToFile({}, "x") == ErrorCode::FileIO);
+		REQUIRE(FileSystem::WriteToFile(temp.path, "x") == ErrorCode::FileIO);
 	}
 }

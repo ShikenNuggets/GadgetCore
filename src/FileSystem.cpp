@@ -160,7 +160,7 @@ ErrorCode FileSystem::WriteToFile(const std::filesystem::path& filePath_, const 
 			filestream.open(filePath_, std::ios::out | std::ios_base::trunc);
 			break;
 		case WriteType::Overwrite:
-			filestream.open(filePath_, std::ios::out);
+			filestream.open(filePath_, std::ios::in | std::ios::out);
 			break;
 	}
 
