@@ -115,7 +115,7 @@ Window::~Window()
 {
 	controllers.clear();
 
-	if (gpuDepthTexture != nullptr)
+	if (gpuDepthTexture != nullptr && gpuDevice != nullptr)
 	{
 		SDL_ReleaseGPUTexture(gpuDevice->GetDevice(), gpuDepthTexture);
 	}
