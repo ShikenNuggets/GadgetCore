@@ -418,6 +418,12 @@ void Window::SetSize(int32_t width, int32_t height)
 
 void Window::SetSize(ScreenCoordinate size_)
 {
+	if (size_.x <= 0 || size_.y <= 0)
+	{
+		GADGET_LOG_ERROR("Tried to set window to an invalid size ({}x{})", size_.x, size_.y);
+		return;
+	}
+
 	const bool success = SDL_SetWindowSize(windowPtr, size_.x, size_.y);
 	if (!success)
 	{
