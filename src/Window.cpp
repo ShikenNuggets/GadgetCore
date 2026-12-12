@@ -535,6 +535,8 @@ void Window::UpdateGPUDepthTexture()
 		.height = static_cast<Uint32>(pixelHeight),
 		.layer_count_or_depth = 1,
 		.num_levels = 1,
+		.sample_count = SDL_GPU_SAMPLECOUNT_1,
+		.props = 0
 	};
 
 	gpuDepthTexture = SDL_CreateGPUTexture(gpuDevice->GetDevice(), &depthTexInfo);
