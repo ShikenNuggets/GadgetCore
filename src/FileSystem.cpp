@@ -34,6 +34,11 @@ ErrorCode FileSystem::CreateDirectory(const std::filesystem::path& dirPath_) noe
 
 ErrorCode FileSystem::CreateFile(const std::filesystem::path& filePath_) noexcept
 {
+	if (filePath_.empty() || DirExists(filePath_))
+	{
+		return ErrorCode::FileIO;
+	}
+
 	try
 	{
 		if (FileExists(filePath_))
