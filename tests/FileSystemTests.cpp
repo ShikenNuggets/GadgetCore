@@ -7,6 +7,7 @@
 #include <iterator>
 #include <string>
 #include <system_error>
+#include <vector>
 
 #include <catch2/catch_all.hpp>
 
@@ -300,6 +301,99 @@ TEST_CASE("FileSystem::ReadFileToString", "[filesystem_read_file_to_string]")
 		REQUIRE(empty.error() == ErrorCode::FileIO);
 
 		const auto dir = FileSystem::ReadFileToString(temp.path);
+		REQUIRE_FALSE(dir.has_value());
+		REQUIRE(dir.error() == ErrorCode::FileIO);
+	}
+}
+
+TEST_CASE("FileSystem::ReadFileLines", "[filesystem_read_file_lines]")
+{
+	const ScopedTempDir temp;
+
+	SECTION("Reads an empty file as zero lines")
+	{
+		const auto file = temp.path / "empty.txt";
+		REQUIRE(FileSystem::CreateFile(file) == ErrorCode::OK);
+
+		std::vector<std::string> outLines;
+		REQUIRE(FileSystem::ReadFileLines(file, outLines) == ErrorCode::OK);
+		REQUIRE(outLines.empty());
+
+		const auto expectedLines = FileSystem::ReadFileLines(file);
+		REQUIRE(expectedLines.has_value());
+		REQUIRE(expectedLines.value().empty());
+	}
+
+	SECTION("Reads lines with or without a trailing newline")
+	{
+		const auto noTrailing = temp.path / "no_trailing.txt";
+		REQUIRE(FileSystem::WriteToFile(noTrailing, "one\ntwo\nthree", FileSystem::WriteType::Clear) == ErrorCode::OK);
+
+		const auto expectedLines = FileSystem::ReadFileLines(noTrailing);
+		REQUIRE(expectedLines.has_value());
+		REQUIRE(expectedLines.value() == std::vector<std::string>{ "one", "two", "three" });
+
+		const auto withTrailing = temp.path / "with_trailing.txt";
+		REQUIRE(FileSystem::WriteToFile(withTrailing, "one\n\nthree\n", FileSystem::WriteType::Clear) == ErrorCode::OK);
+
+		std::vector<std::string> outLines;
+		REQUIRE(FileSystem::ReadFileLines(withTrailing, outLines) == ErrorCode::OK);
+		REQUIRE(outLines == std::vector<std::string>{ "one", "", "three" });
+	}
+
+	SECTION("Returns FileIO for missing files, empty paths, and directories")
+	{
+		std::vector<std::string> outLines;
+		REQUIRE(FileSystem::ReadFileLines(temp.path / "missing.txt", outLines) == ErrorCode::FileIO);
+		REQUIRE(FileSystem::ReadFileLines({}, outLines) == ErrorCode::FileIO);
+		REQUIRE(FileSystem::ReadFileLines(temp.path, outLines) == ErrorCode::FileIO);
+
+		const auto dir = FileSystem::ReadFileLines(temp.path);
+		REQUIRE_FALSE(dir.has_value());
+		REQUIRE(dir.error() == ErrorCode::FileIO);
+	}
+}
+
+TEST_CASE("FileSystem::ReadFileRaw", "[filesystem_read_file_raw]")
+{
+	const ScopedTempDir temp;
+
+	SECTION("Reads an empty file as an empty byte vector")
+	{
+		const auto file = temp.path / "empty.bin";
+		REQUIRE(FileSystem::CreateFile(file) == ErrorCode::OK);
+
+		const auto result = FileSystem::ReadFileRaw(file);
+		REQUIRE(result.has_value());
+		REQUIRE(result.value().empty());
+	}
+
+	SECTION("Reads exact binary bytes including nulls, CRLF, and high bytes")
+	{
+		const auto file = temp.path / "binary.bin";
+		const std::string bytes{ '\x00', '\x01', '\x0A', '\x0D', '\x0A', '\x7F', static_cast<char>(0x80), static_cast<char>(0xFF) };
+		{
+			std::ofstream out(file, std::ios::binary);
+			out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+		}
+
+		const std::vector<uint8_t> expected{ 0x00, 0x01, 0x0A, 0x0D, 0x0A, 0x7F, 0x80, 0xFF };
+		const auto result = FileSystem::ReadFileRaw(file);
+		REQUIRE(result.has_value());
+		REQUIRE(result.value() == expected);
+	}
+
+	SECTION("Returns FileIO for missing files, empty paths, and directories")
+	{
+		const auto missing = FileSystem::ReadFileRaw(temp.path / "missing.bin");
+		REQUIRE_FALSE(missing.has_value());
+		REQUIRE(missing.error() == ErrorCode::FileIO);
+
+		const auto empty = FileSystem::ReadFileRaw({});
+		REQUIRE_FALSE(empty.has_value());
+		REQUIRE(empty.error() == ErrorCode::FileIO);
+
+		const auto dir = FileSystem::ReadFileRaw(temp.path);
 		REQUIRE_FALSE(dir.has_value());
 		REQUIRE(dir.error() == ErrorCode::FileIO);
 	}

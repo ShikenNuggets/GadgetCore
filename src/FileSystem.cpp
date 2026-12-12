@@ -83,6 +83,11 @@ ErrorCode FileSystem::CreateFile(const std::filesystem::path& filePath_) noexcep
 
 ErrorCode FileSystem::ReadFileLines(const std::filesystem::path& filePath_, std::vector<std::string>& outBuffer_)
 {
+	if (!FileExists(filePath_))
+	{
+		return ErrorCode::FileIO;
+	}
+
 	std::fstream fileStream;
 	fileStream.open(filePath_, std::ios::in);
 	if (!fileStream.is_open())
@@ -95,6 +100,12 @@ ErrorCode FileSystem::ReadFileLines(const std::filesystem::path& filePath_, std:
 	{
 		outBuffer_.push_back(std::move(line));
 	}
+
+	if (fileStream.bad())
+	{
+		return ErrorCode::FileIO;
+	}
+
 	outBuffer_.shrink_to_fit();
 
 	fileStream.close();
@@ -151,6 +162,11 @@ std::expected<std::string, ErrorCode> FileSystem::ReadFileToString(const std::fi
 
 [[nodiscard]] std::expected<std::vector<uint8_t>, ErrorCode> FileSystem::ReadFileRaw(const std::filesystem::path& filePath)
 {
+	if (!FileExists(filePath))
+	{
+		return std::unexpected(ErrorCode::FileIO);
+	}
+
 	auto fileStream = std::ifstream(filePath, std::ios::binary);
 	if (!fileStream.is_open())
 	{
@@ -158,6 +174,11 @@ std::expected<std::string, ErrorCode> FileSystem::ReadFileToString(const std::fi
 	}
 
 	std::vector<uint8_t> rawData = { std::istreambuf_iterator<char>(fileStream), {} }; // TODO - this is not particularly efficient
+	if (fileStream.bad())
+	{
+		return std::unexpected(ErrorCode::FileIO);
+	}
+
 	return rawData;
 }
 
