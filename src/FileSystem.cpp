@@ -11,8 +11,25 @@ ErrorCode FileSystem::CreateDirectory(const std::filesystem::path& dirPath_) noe
 		return ErrorCode::OK;
 	}
 
-	std::error_code err;
-	return std::filesystem::create_directory(dirPath_, err) ? ErrorCode::OK : ErrorCode::FileIO;
+	if (FileExists(dirPath_))
+	{
+		return ErrorCode::FileIO;
+	}
+
+	try
+	{
+		std::error_code err;
+		std::filesystem::create_directories(dirPath_, err);
+		return (!err && DirExists(dirPath_)) ? ErrorCode::OK : ErrorCode::FileIO;
+	}
+	catch(const std::bad_alloc&)
+	{
+		return ErrorCode::OutOfMemory;
+	}
+	catch(...)
+	{
+		return ErrorCode::FileIO;
+	}
 }
 
 ErrorCode FileSystem::CreateFile(const std::filesystem::path& filePath_) noexcept
