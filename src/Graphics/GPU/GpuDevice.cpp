@@ -195,8 +195,33 @@ SDL_GPUBuffer* GpuDevice::CreateIndexBuffer(std::span<const uint32_t> indices)
 
 SDL_GPUGraphicsPipeline* GpuDevice::CreateGraphicsPipeline(const RawShader& rawVertexShader, const RawShader& rawFragmentShader)
 {
+	if (ownerWindow == nullptr)
+	{
+		GADGET_LOG_ERROR("Could not create graphics pipeline with a null window!");
+		return nullptr;
+	}
+
+	auto swapchainFormat = SDL_GetGPUSwapchainTextureFormat(device, ownerWindow);
+	if (swapchainFormat == SDL_GPU_TEXTUREFORMAT_INVALID)
+	{
+		GADGET_LOG_ERROR("Could not create graphics pipeline because the window's GPU Swapchain Texture Format was invalid!");
+		return nullptr;
+	}
+
 	auto* vertexShader = CreateShader(rawVertexShader);
+	if (vertexShader == nullptr)
+	{
+		GADGET_LOG_ERROR("Could not create graphics pipeline because the vertex shader was not created!");
+		return nullptr;
+	}
+
 	auto* fragmentShader = CreateShader(rawFragmentShader);
+	if (fragmentShader == nullptr)
+	{
+		GADGET_LOG_ERROR("Could not create graphics pipeline because the vertex shader was not created!");
+		SDL_ReleaseGPUShader(device, vertexShader);
+		return nullptr;
+	}
 
 	std::array<SDL_GPUVertexBufferDescription, 1> vertexBufferDescriptions
 	{{{
@@ -237,7 +262,7 @@ SDL_GPUGraphicsPipeline* GpuDevice::CreateGraphicsPipeline(const RawShader& rawV
 
 	std::array<SDL_GPUColorTargetDescription, 1> colorTargetDescriptions
 	{{{
-		.format = SDL_GetGPUSwapchainTextureFormat(device, ownerWindow)
+		.format = swapchainFormat
 	}}};
 
 	SDL_GPUGraphicsPipelineCreateInfo pipelineInfo
