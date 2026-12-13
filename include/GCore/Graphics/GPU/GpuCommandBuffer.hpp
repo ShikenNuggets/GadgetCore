@@ -23,9 +23,6 @@ namespace Gadget
 		GpuCommandBuffer& operator=(const GpuCommandBuffer&) = delete;
 		GpuCommandBuffer& operator=(GpuCommandBuffer&&) = delete;
 
-		[[nodiscard]] Color GetClearColor() const{ return clearColor; }
-		void SetClearColor(const Color& newClearColor){ clearColor = newClearColor; }
-
 		template <typename T>
 		void BindVertexUniform(uint32_t slot, const T& data)
 		{
@@ -57,7 +54,6 @@ namespace Gadget
 		GpuDevice& ownerDevice;
 		SDL_GPUCommandBuffer* commandBufferPtr = nullptr;
 		SDL_GPURenderPass* renderPassPtr = nullptr;
-		Color clearColor = Color::Black();
 
 		void BindVertexUniformInternal(uint32_t slot, std::span<const std::byte> data);
 		void BindFragmentUniformInternal(uint32_t slot, std::span<const std::byte> data);
