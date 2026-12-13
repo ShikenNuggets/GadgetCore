@@ -76,16 +76,21 @@ SDL_GPUShader* GpuDevice::CreateShader(const RawShader& rawShader)
 	return shader;
 }
 
-SDL_GPUBuffer* GpuDevice::CreateBuffer(SDL_GPUBufferUsageFlags usage, Uint32 sizeBytes)
+SDL_GPUBuffer* GpuDevice::CreateBuffer(SDL_GPUBufferUsageFlags usage, size_t sizeBytes)
 {
 	GADGET_ASSERT(device != nullptr, "Tried to create an index buffer with an invalid device");
 	GADGET_ASSERT(sizeBytes > 0, "Tried to create an index buffer with no indices");
 	GADGET_ASSERT(sizeBytes <= std::numeric_limits<Uint32>::max(), "Tried to create vertex buffer with data size larger than Uint32 max");
 
+	if (device == nullptr || sizeBytes <= 0 || sizeBytes > std::numeric_limits<uint32_t>::max())
+	{
+		return nullptr;
+	}
+
 	const SDL_GPUBufferCreateInfo bufferInfo
 	{
 		.usage = usage,
-		.size = sizeBytes
+		.size = static_cast<Uint32>(sizeBytes)
 	};
 
 	SDL_GPUBuffer* buffer = SDL_CreateGPUBuffer(device, &bufferInfo);

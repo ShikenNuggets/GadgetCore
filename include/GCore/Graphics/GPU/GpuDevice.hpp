@@ -33,7 +33,7 @@ namespace Gadget
 		SDL_Window* ownerWindow = nullptr;
 		SDL_GPUDevice* device = nullptr;
 
-		SDL_GPUBuffer* CreateBuffer(SDL_GPUBufferUsageFlags usage, Uint32 sizeBytes);
+		SDL_GPUBuffer* CreateBuffer(SDL_GPUBufferUsageFlags usage, size_t sizeBytes);
 		void CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byte> data);
 	};
 }
