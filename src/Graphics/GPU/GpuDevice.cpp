@@ -102,7 +102,7 @@ SDL_GPUBuffer* GpuDevice::CreateBuffer(SDL_GPUBufferUsageFlags usage, size_t siz
 	return buffer;
 }
 
-void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byte> data)
+bool GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byte> data)
 {
 	GADGET_ASSERT(device != nullptr, "Tried to copy data to GPU buffer with an invalid device");
 	GADGET_ASSERT(buffer != nullptr, "Tried to copy data to an invalid GPU buffer");
@@ -111,19 +111,19 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 	if (device == nullptr || buffer == nullptr)
 	{
 		GADGET_LOG_WARNING("Tried to copy data to an invalid GPU device/buffer");
-		return;
+		return false;
 	}
 
 	if (data.empty())
 	{
 		GADGET_LOG_WARNING("Tried to copy empty data to GPU buffer");
-		return;
+		return false;
 	}
 
 	if (data.size_bytes() > std::numeric_limits<uint32_t>::max())
 	{
 		GADGET_LOG_ERROR("Tried to copy more that 4GB to a GPU buffer");
-		return;
+		return false;
 	}
 
 	const SDL_GPUTransferBufferCreateInfo transferInfo
@@ -137,7 +137,7 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 	if (transferBuffer == nullptr)
 	{
 		GADGET_LOG_ERROR("Failed to create GPU transfer buffer! SDL Error: {}", SDL_GetError());
-		return;
+		return false;
 	}
 
 	auto* dataPtr = SDL_MapGPUTransferBuffer(device, transferBuffer, false);
@@ -145,7 +145,7 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 	{
 		GADGET_LOG_ERROR("Failed to map GPU transfer buffer! SDL Error: {}", SDL_GetError());
 		SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
-		return;
+		return false;
 	}
 
 	SDL_memcpy(dataPtr, data.data(), data.size_bytes());
@@ -156,7 +156,7 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 	{
 		GADGET_LOG_ERROR("Failed to acquire GPU command buffer! SDL Error: {}", SDL_GetError());
 		SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
-		return;
+		return false;
 	}
 
 	SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(commandBuffer);
@@ -165,7 +165,7 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 		GADGET_LOG_ERROR("Failed to begin GPU copy pass! SDL Error: {}", SDL_GetError());
 		SDL_CancelGPUCommandBuffer(commandBuffer);
 		SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
-		return;
+		return false;
 	}
 
 	const SDL_GPUTransferBufferLocation location
@@ -192,6 +192,8 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 	}
 
 	SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
+
+	return success;
 }
 
 SDL_GPUBuffer* GpuDevice::CreateVertexBuffer(std::span<const std::byte> data)
@@ -202,7 +204,14 @@ SDL_GPUBuffer* GpuDevice::CreateVertexBuffer(std::span<const std::byte> data)
 		return nullptr;
 	}
 
-	CopyDataToBuffer(vertexBuffer, data);
+	const bool bSuccess = CopyDataToBuffer(vertexBuffer, data);
+	if (!bSuccess)
+	{
+		GADGET_LOG_ERROR("Failed to copy {} bytes to GPU vertex buffer", data.size_bytes());
+		SDL_ReleaseGPUBuffer(device, vertexBuffer);
+		return nullptr;
+	}
+
 	return vertexBuffer;
 }
 
@@ -214,7 +223,14 @@ SDL_GPUBuffer* GpuDevice::CreateIndexBuffer(std::span<const uint32_t> indices)
 		return nullptr;
 	}
 
-	CopyDataToBuffer(indexBuffer, std::as_bytes(indices));
+	const bool bSuccess = CopyDataToBuffer(indexBuffer, std::as_bytes(indices));
+	if (!bSuccess)
+	{
+		GADGET_LOG_ERROR("Failed to copy {} bytes to GPU index buffer", indices.size_bytes());
+		SDL_ReleaseGPUBuffer(device, indexBuffer);
+		return nullptr;
+	}
+
 	return indexBuffer;
 }
 
