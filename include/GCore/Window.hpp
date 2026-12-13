@@ -32,7 +32,7 @@ namespace Gadget
 	class Window
 	{
 	public:
-		Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::string_view name = "GadgetCoreWindow", int32_t x_ = 0, int32_t y_ = 0);
+		Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::string_view name = "GadgetCoreWindow", std::optional<int32_t> x = {}, std::optional<int32_t> y = {});
 		~Window();
 
 		Window(const Window& other) = delete;

@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -71,6 +72,45 @@ TEST_CASE("Window::Window", "[window_constructor]")
 		REQUIRE(SDL_GetWindowPosition(window.GetSDLWindowPtr(), &posX, &posY));
 		REQUIRE(posX == 120);
 		REQUIRE(posY == 240);
+	}
+
+	SECTION("Treats explicit (0, 0) as top-left origin rather than centering")
+	{
+		const Window window(320, 240, RenderAPI::None, "Origin Window", 0, 0);
+
+		int32_t posX = -1;
+		int32_t posY = -1;
+		REQUIRE(SDL_GetWindowPosition(window.GetSDLWindowPtr(), &posX, &posY));
+		REQUIRE(posX == 0);
+		REQUIRE(posY == 0);
+	}
+
+	SECTION("Centers omitted axes when position optionals are nullopt")
+	{
+		SDL_Rect bounds{};
+		const Window defaultWindow(320, 240, RenderAPI::None, "Centered Window");
+		const SDL_DisplayID displayId = SDL_GetDisplayForWindow(defaultWindow.GetSDLWindowPtr());
+		REQUIRE(displayId != 0);
+		REQUIRE(SDL_GetDisplayUsableBounds(displayId, &bounds));
+
+		const int32_t expectedCenterX = bounds.x + ((bounds.w - 320) / 2);
+		const int32_t expectedCenterY = bounds.y + ((bounds.h - 240) / 2);
+
+		int32_t posX = -1;
+		int32_t posY = -1;
+		REQUIRE(SDL_GetWindowPosition(defaultWindow.GetSDLWindowPtr(), &posX, &posY));
+		REQUIRE(posX == expectedCenterX);
+		REQUIRE(posY == expectedCenterY);
+
+		const Window xOnlyWindow(320, 240, RenderAPI::None, "X Only", 120, std::nullopt);
+		REQUIRE(SDL_GetWindowPosition(xOnlyWindow.GetSDLWindowPtr(), &posX, &posY));
+		REQUIRE(posX == 120);
+		REQUIRE(posY == expectedCenterY);
+
+		const Window yOnlyWindow(320, 240, RenderAPI::None, "Y Only", std::nullopt, 90);
+		REQUIRE(SDL_GetWindowPosition(yOnlyWindow.GetSDLWindowPtr(), &posX, &posY));
+		REQUIRE(posX == expectedCenterX);
+		REQUIRE(posY == 90);
 	}
 
 	SECTION("Creates an SDL_Renderer for RenderAPI::SDLRenderer")

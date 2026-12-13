@@ -10,20 +10,15 @@ using namespace Gadget;
 static constexpr SDL_InitFlags gInitFlags = SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK;
 
 // Known Issue: Resources can leak if an exception is thrown here. Window failing to init is usually fatal anyway
-Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::string_view name, int32_t x_, int32_t y_)
+Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::string_view name, std::optional<int32_t> x, std::optional<int32_t> y)
 	: didInitSDL(SDL_Init(gInitFlags))
-	, size(width_, height_), position(x_, y_)
+	, size(width_, height_)
+	, position(x.value_or(SDL_WINDOWPOS_CENTERED), y.value_or(SDL_WINDOWPOS_CENTERED))
 	, renderAPI(renderAPI_)
 {
 	if (!didInitSDL)
 	{
 		GADGET_FATAL_ERROR("Failed to initialize SDL! SDL Error: {}", SDL_GetError());
-	}
-
-	if (position.x == 0 && position.y == 0)
-	{
-		position.x = SDL_WINDOWPOS_CENTERED;
-		position.y = SDL_WINDOWPOS_CENTERED;
 	}
 
 	CreateWindowWithProperties(name);
