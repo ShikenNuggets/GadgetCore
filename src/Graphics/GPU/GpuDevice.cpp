@@ -108,16 +108,29 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 	GADGET_ASSERT(buffer != nullptr, "Tried to copy data to an invalid GPU buffer");
 	GADGET_ASSERT(data.size_bytes() <= std::numeric_limits<Uint32>::max(), "Tried to create vertex buffer with data size larger than Uint32 max"); // TODO: Can we check the buffer size here?
 
+	if (device == nullptr || buffer == nullptr)
+	{
+		GADGET_LOG_WARNING("Tried to copy data to an invalid GPU device/buffer");
+		return;
+	}
+
 	if (data.empty())
 	{
 		GADGET_LOG_WARNING("Tried to copy empty data to GPU buffer");
 		return;
 	}
 
+	if (data.size_bytes() > std::numeric_limits<uint32_t>::max())
+	{
+		GADGET_LOG_ERROR("Tried to copy more that 4GB to a GPU buffer");
+		return;
+	}
+
 	const SDL_GPUTransferBufferCreateInfo transferInfo
 	{
 		.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-		.size = static_cast<Uint32>(data.size_bytes())
+		.size = static_cast<Uint32>(data.size_bytes()),
+		.props = 0
 	};
 
 	SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device, &transferInfo);
@@ -147,6 +160,13 @@ void GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 	}
 
 	SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(commandBuffer);
+	if (copyPass == nullptr)
+	{
+		GADGET_LOG_ERROR("Failed to begin GPU copy pass! SDL Error: {}", SDL_GetError());
+		SDL_CancelGPUCommandBuffer(commandBuffer);
+		SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
+		return;
+	}
 
 	const SDL_GPUTransferBufferLocation location
 	{
