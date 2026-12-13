@@ -17,14 +17,14 @@ GpuPipeline::GpuPipeline(GpuDevice& owner, std::string_view vertexFilePath, std:
 	auto vertexCodeResult = Gadget::FileSystem::ReadFileRaw(vertexFilePath);
 	if (!vertexCodeResult.has_value())
 	{
-		GADGET_FATAL_ERROR("Failed to load vertex shader file!");
+		GADGET_FATAL_ERROR("Failed to load vertex shader file \"{}\"!", vertexFilePath);
 	}
 
 	// Fragment Shader
 	auto fragmentCodeResult = Gadget::FileSystem::ReadFileRaw(fragmentFilePath);
 	if (!fragmentCodeResult.has_value())
 	{
-		GADGET_FATAL_ERROR("Failed to load fragment shader file!");
+		GADGET_FATAL_ERROR("Failed to load fragment shader file \"{}\"!", fragmentFilePath);
 	}
 
 	auto rawVertexShader = Gadget::RawShader(std::move(vertexCodeResult.value()), Gadget::ShaderType::Vertex, Gadget::ShaderFormat::SPIRV, numVertexUniforms);
