@@ -20,9 +20,6 @@ GpuPipeline::GpuPipeline(GpuDevice& owner, std::string_view vertexFilePath, std:
 		GADGET_FATAL_ERROR("Failed to load vertex shader file!");
 	}
 
-	const auto& vertexCode = vertexCodeResult.value();
-	auto rawVertexShader = Gadget::RawShader(vertexCode, Gadget::ShaderType::Vertex, Gadget::ShaderFormat::SPIRV, numVertexUniforms);
-
 	// Fragment Shader
 	auto fragmentCodeResult = Gadget::FileSystem::ReadFileRaw(fragmentFilePath);
 	if (!fragmentCodeResult.has_value())
@@ -30,8 +27,8 @@ GpuPipeline::GpuPipeline(GpuDevice& owner, std::string_view vertexFilePath, std:
 		GADGET_FATAL_ERROR("Failed to load fragment shader file!");
 	}
 
-	const auto& fragmentCode = fragmentCodeResult.value();
-	auto rawFragmentShader = Gadget::RawShader(fragmentCode, Gadget::ShaderType::Fragment, Gadget::ShaderFormat::SPIRV, numFragmentUniforms);
+	auto rawVertexShader = Gadget::RawShader(std::move(vertexCodeResult.value()), Gadget::ShaderType::Vertex, Gadget::ShaderFormat::SPIRV, numVertexUniforms);
+	auto rawFragmentShader = Gadget::RawShader(std::move(fragmentCodeResult.value()), Gadget::ShaderType::Fragment, Gadget::ShaderFormat::SPIRV, numFragmentUniforms);
 
 	pipelinePtr = ownerDevice.CreateGraphicsPipeline(rawVertexShader, rawFragmentShader);
 }
