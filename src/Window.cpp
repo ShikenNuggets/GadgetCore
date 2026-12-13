@@ -210,6 +210,7 @@ void Window::CreateWindowWithProperties(std::string_view name)
 			break;
 		case RenderAPI::SDLRenderer:
 			TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
+			break;
 		case RenderAPI::None: [[fallthrough]];
 		case RenderAPI::SDLGPU:
 			break;
