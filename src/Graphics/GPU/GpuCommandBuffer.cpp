@@ -1,6 +1,7 @@
 #include "GCore/Graphics/GPU/GpuCommandBuffer.hpp"
 
 #include <array>
+#include <limits>
 
 #include "GCore/Assert.hpp"
 #include "GCore/FatalError.hpp"
