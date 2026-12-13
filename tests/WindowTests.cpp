@@ -1,57 +1,258 @@
+#include <cstdint>
+#include <limits>
+#include <string>
+#include <vector>
+
 #include <catch2/catch_all.hpp>
 
+#include <GCore/Logger.hpp>
 #include <GCore/Window.hpp>
 
 using namespace Gadget;
 using Catch::Approx;
 
+namespace
+{
+	struct ScopedDummyVideoDriver
+	{
+		ScopedDummyVideoDriver()
+		{
+			SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+			SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+		}
+
+		~ScopedDummyVideoDriver()
+		{
+			SDL_ResetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS);
+			SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+		}
+
+		ScopedDummyVideoDriver(const ScopedDummyVideoDriver&) = delete;
+		ScopedDummyVideoDriver(ScopedDummyVideoDriver&&) = delete;
+		ScopedDummyVideoDriver& operator=(const ScopedDummyVideoDriver&) = delete;
+		ScopedDummyVideoDriver& operator=(ScopedDummyVideoDriver&&) = delete;
+	};
+
+	struct ScopedLoggerReset
+	{
+		ScopedLoggerReset() = default;
+
+		~ScopedLoggerReset()
+		{
+			Logger::Init({});
+		}
+
+		ScopedLoggerReset(const ScopedLoggerReset&) = delete;
+		ScopedLoggerReset(ScopedLoggerReset&&) = delete;
+		ScopedLoggerReset& operator=(const ScopedLoggerReset&) = delete;
+		ScopedLoggerReset& operator=(ScopedLoggerReset&&) = delete;
+	};
+}
+
+TEST_CASE("Window::Window", "[window_constructor]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+
+	SECTION("Initializes size, title, position, and null GPU/renderer pointers for RenderAPI::None")
+	{
+		const Window window(800, 600, RenderAPI::None, "Custom Title", 120, 240);
+
+		REQUIRE(window.GetSDLWindowPtr() != nullptr);
+		REQUIRE(window.GetSDLRenderer() == nullptr);
+		REQUIRE(window.GetGpuDevice() == nullptr);
+		REQUIRE(window.GetGpuDepthTexture() == nullptr);
+		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
+		REQUIRE(window.GetWidth() == 800);
+		REQUIRE(window.GetHeight() == 600);
+		REQUIRE(std::string(SDL_GetWindowTitle(window.GetSDLWindowPtr())) == "Custom Title");
+
+		int32_t posX = 0;
+		int32_t posY = 0;
+		REQUIRE(SDL_GetWindowPosition(window.GetSDLWindowPtr(), &posX, &posY));
+		REQUIRE(posX == 120);
+		REQUIRE(posY == 240);
+	}
+
+	SECTION("Creates an SDL_Renderer for RenderAPI::SDLRenderer")
+	{
+		const Window window(640, 480, RenderAPI::SDLRenderer, "Renderer Window");
+
+		REQUIRE(window.GetSDLWindowPtr() != nullptr);
+		REQUIRE(window.GetSDLRenderer() != nullptr);
+		REQUIRE(window.GetGpuDevice() == nullptr);
+		REQUIRE(window.GetGpuDepthTexture() == nullptr);
+	}
+}
+
+TEST_CASE("Window::SetSize", "[window_set_size]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+	const ScopedLoggerReset loggerReset;
+
+	Window window(800, 600, RenderAPI::None);
+
+	SECTION("Updates stored size and SDL window size for valid dimensions")
+	{
+		window.SetSize(1024, 768);
+		REQUIRE(window.GetSize() == ScreenCoordinate(1024, 768));
+		REQUIRE(window.GetWidth() == 1024);
+		REQUIRE(window.GetHeight() == 768);
+
+		int32_t sdlW = 0;
+		int32_t sdlH = 0;
+		REQUIRE(SDL_GetWindowSize(window.GetSDLWindowPtr(), &sdlW, &sdlH));
+		REQUIRE(sdlW == 1024);
+		REQUIRE(sdlH == 768);
+
+		window.SetSize(ScreenCoordinate(640, 480));
+		REQUIRE(window.GetSize() == ScreenCoordinate(640, 480));
+	}
+
+	SECTION("Rejects non-positive dimensions without overwriting existing size")
+	{
+		std::vector<Logger::Severity> severities;
+		Logger::Init([&](Logger::Severity severity, const std::string&)
+		{
+			severities.push_back(severity);
+		});
+
+		window.SetSize(0, 500);
+		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
+
+		window.SetSize(ScreenCoordinate(500, -1));
+		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
+
+	#ifndef GADGET_BUILD_NO_LOGGING
+		REQUIRE(severities.size() == 2);
+		REQUIRE(severities.at(0) == Logger::Severity::Error);
+		REQUIRE(severities.at(1) == Logger::Severity::Error);
+	#else
+		REQUIRE(severities.empty());
+	#endif
+	}
+}
+
+TEST_CASE("Window::SetWindowTitle", "[window_set_window_title]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+	Window window(800, 600, RenderAPI::None, "Initial Title");
+
+	window.SetWindowTitle("Updated Title");
+	REQUIRE(std::string(SDL_GetWindowTitle(window.GetSDLWindowPtr())) == "Updated Title");
+
+	window.SetWindowTitle("");
+	REQUIRE(std::string(SDL_GetWindowTitle(window.GetSDLWindowPtr())).empty());
+}
+
+TEST_CASE("Window::GetSurfaceView", "[window_get_surface_view]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+	Window window(320, 240, RenderAPI::None);
+
+	const auto view = window.GetSurfaceView();
+	REQUIRE(view.Width() == 320);
+	REQUIRE(view.Height() == 240);
+}
+
+TEST_CASE("Window::UpdateWindowSurface", "[window_update_window_surface]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+	const ScopedLoggerReset loggerReset;
+
+	std::vector<std::string> errors;
+	Logger::Init([&](Logger::Severity severity, const std::string& message)
+	{
+		if (severity >= Logger::Severity::Error)
+		{
+			errors.push_back(message);
+		}
+	});
+
+	SECTION("Presents SDLRenderer windows without error")
+	{
+		Window window(320, 240, RenderAPI::SDLRenderer);
+		window.UpdateWindowSurface();
+		REQUIRE(errors.empty());
+	}
+
+	SECTION("Updates software surface for RenderAPI::None without error")
+	{
+		Window window(320, 240, RenderAPI::None);
+		auto view = window.GetSurfaceView();
+		view.Clear(Color::Blue());
+		window.UpdateWindowSurface();
+		REQUIRE(errors.empty());
+	}
+}
+
 TEST_CASE("Window::HandleEvents", "[window_handle_events]")
 {
-	SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
-	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-	
+	const ScopedDummyVideoDriver dummyVideo;
+
+	Window window(800, 600, RenderAPI::None);
+
+	double lastHatX = -99.0;
+	double lastHatY = -99.0;
+	double lastJoyAxis = -99.0;
+	double lastTouchDx = -99.0;
+	double lastTouchDy = -99.0;
+	double lastPointerX = -99.0;
+	double lastPointerY = -99.0;
+	int32_t resizedW = 0;
+	int32_t resizedH = 0;
+	int32_t movedX = 0;
+	int32_t movedY = 0;
+	bool quitRequested = false;
+
+	const auto axisHandle = window.EventHandler().OnAxisChange.Add([&](AxisId axis, double value)
 	{
-		auto window = Window(800, 600, RenderAPI::None);
-
-		double lastHatX = -99.0;
-		double lastHatY = -99.0;
-		double lastJoyAxis = -99.0;
-		double lastTouchDx = -99.0;
-		double lastTouchDy = -99.0;
-		double lastPointerX = -99.0;
-		double lastPointerY = -99.0;
-
-		const auto axisHandle = window.EventHandler().OnAxisChange.Add([&](AxisId axis, double value)
+		switch (axis)
 		{
-			switch (axis)
-			{
-				case AxisId::Joystick_Raw_Hat0_Horizontal:
-					lastHatX = value;
-					break;
-				case AxisId::Joystick_Raw_Hat0_Vertical:
-					lastHatY = value;
-					break;
-				case AxisId::Joystick_Raw_Axis0:
-					lastJoyAxis = value;
-					break;
-				case AxisId::Touch_Horizontal:
-					lastTouchDx = value;
-					break;
-				case AxisId::Touch_Vertical:
-					lastTouchDy = value;
-					break;
-				default:
-					break;
-			}
-		});
+			case AxisId::Joystick_Raw_Hat0_Horizontal:
+				lastHatX = value;
+				break;
+			case AxisId::Joystick_Raw_Hat0_Vertical:
+				lastHatY = value;
+				break;
+			case AxisId::Joystick_Raw_Axis0:
+				lastJoyAxis = value;
+				break;
+			case AxisId::Touch_Horizontal:
+				lastTouchDx = value;
+				break;
+			case AxisId::Touch_Vertical:
+				lastTouchDy = value;
+				break;
+			default:
+				break;
+		}
+	});
 
-		const auto pointerHandle = window.EventHandler().OnPointerMoved.Add([&](double x, double y)
-		{
-			lastPointerX = x;
-			lastPointerY = y;
-		});
+	const auto pointerHandle = window.EventHandler().OnPointerMoved.Add([&](double x, double y)
+	{
+		lastPointerX = x;
+		lastPointerY = y;
+	});
 
-		// Attach & open a virtual joystick
+	const auto resizedHandle = window.EventHandler().OnWindowResized.Add([&](int32_t width, int32_t height)
+	{
+		resizedW = width;
+		resizedH = height;
+	});
+
+	const auto movedHandle = window.EventHandler().OnWindowMoved.Add([&](int32_t x, int32_t y)
+	{
+		movedX = x;
+		movedY = y;
+	});
+
+	const auto quitHandle = window.EventHandler().OnQuitRequested.Add([&]()
+	{
+		quitRequested = true;
+	});
+
+	SECTION("Dispatches virtual joystick hat and axis events")
+	{
 		SDL_VirtualJoystickDesc desc{};
 		SDL_INIT_INTERFACE(&desc);
 		desc.type = SDL_JOYSTICK_TYPE_FLIGHT_STICK;
@@ -65,9 +266,8 @@ TEST_CASE("Window::HandleEvents", "[window_handle_events]")
 
 		SDL_Joystick* virtualJoy = SDL_OpenJoystick(joyId);
 		REQUIRE(virtualJoy != nullptr);
-		window.HandleEvents(); // processes SDL_EVENT_JOYSTICK_ADDED
+		window.HandleEvents();
 
-		// Hat: diagonal -> cardinal -> centered
 		REQUIRE(SDL_SetJoystickVirtualHat(virtualJoy, 0, SDL_HAT_RIGHTUP));
 		window.HandleEvents();
 		REQUIRE(lastHatX == 1.0);
@@ -83,16 +283,17 @@ TEST_CASE("Window::HandleEvents", "[window_handle_events]")
 		REQUIRE(lastHatX == 0.0);
 		REQUIRE(lastHatY == 0.0);
 
-		// Joystick axis min (-32768 -> -1.0)
 		REQUIRE(SDL_SetJoystickVirtualAxis(virtualJoy, 0, std::numeric_limits<Sint16>::lowest()));
 		window.HandleEvents();
 		REQUIRE(lastJoyAxis == -1.0);
 
 		SDL_CloseJoystick(virtualJoy);
 		REQUIRE(SDL_DetachVirtualJoystick(joyId));
-		window.HandleEvents(); // processes SDL_EVENT_JOYSTICK_REMOVED
+		window.HandleEvents();
+	}
 
-		// Touch motion with distinct dx/dy and x/y
+	SECTION("Dispatches touch motion, window resize, window move, and quit events")
+	{
 		SDL_Event finger{};
 		finger.type = SDL_EVENT_FINGER_MOTION;
 		finger.tfinger.x = 0.25f;
@@ -105,8 +306,32 @@ TEST_CASE("Window::HandleEvents", "[window_handle_events]")
 		REQUIRE(lastTouchDy == Approx(-0.375));
 		REQUIRE(lastPointerX == Approx(0.25));
 		REQUIRE(lastPointerY == Approx(0.75));
-	}
 
-	SDL_ResetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS);
-	SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+		SDL_Event resized{};
+		resized.type = SDL_EVENT_WINDOW_RESIZED;
+		resized.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
+		resized.window.data1 = 960;
+		resized.window.data2 = 540;
+		REQUIRE(SDL_PushEvent(&resized));
+		window.HandleEvents();
+		REQUIRE(window.GetSize() == ScreenCoordinate(960, 540));
+		REQUIRE(resizedW == 960);
+		REQUIRE(resizedH == 540);
+
+		SDL_Event moved{};
+		moved.type = SDL_EVENT_WINDOW_MOVED;
+		moved.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
+		moved.window.data1 = 150;
+		moved.window.data2 = 250;
+		REQUIRE(SDL_PushEvent(&moved));
+		window.HandleEvents();
+		REQUIRE(movedX == 150);
+		REQUIRE(movedY == 250);
+
+		SDL_Event quit{};
+		quit.type = SDL_EVENT_QUIT;
+		REQUIRE(SDL_PushEvent(&quit));
+		window.HandleEvents();
+		REQUIRE(quitRequested);
+	}
 }
