@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "GCore/Assert.hpp"
 #include "GCore/FatalError.hpp"
 #include "GCore/Logger.hpp"
 
@@ -61,6 +62,11 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 
 GpuCommandBuffer::~GpuCommandBuffer()
 {
+	if (commandBufferPtr == nullptr)
+	{
+		return;
+	}
+
 	if (renderPassPtr == nullptr)
 	{
 		const bool success = SDL_CancelGPUCommandBuffer(commandBufferPtr);
@@ -87,6 +93,30 @@ void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& buffer)
 		return;
 	}
 
+	if (pipeline.GetPipeline() == nullptr)
+	{
+		GADGET_LOG_ERROR("GpuCommandBuffer::Draw called with a null pipeline!");
+		return;
+	}
+
+	if (buffer.GetBuffer() == nullptr)
+	{
+		GADGET_LOG_WARNING("GpuCommandBuffer::Draw called with a null vertex buffer");
+		return;
+	}
+
+	if (buffer.GetVertexCount() == 0)
+	{
+		GADGET_LOG_WARNING("GpuCommandBuffer::Draw called with zero vertices");
+		return;
+	}
+
+	if (buffer.GetVertexCount() > std::numeric_limits<uint32_t>::max())
+	{
+		GADGET_LOG_ERROR("GpuCommandBuffer::Draw called with more than 2^32 vertices!");
+		return;
+	}
+
 	SDL_BindGPUGraphicsPipeline(renderPassPtr, pipeline.GetPipeline());
 
 	auto bufferBindings = std::to_array<SDL_GPUBufferBinding>(
@@ -97,13 +127,55 @@ void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& buffer)
 
 	SDL_BindGPUVertexBuffers(renderPassPtr, 0, bufferBindings.data(), bufferBindings.size());
 
-	SDL_DrawGPUPrimitives(renderPassPtr, buffer.GetVertexCount(), 1, 0, 0);
+	SDL_DrawGPUPrimitives(renderPassPtr, static_cast<Uint32>(buffer.GetVertexCount()), 1, 0, 0);
 }
 
 void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& vertexBuffer, GpuIndexBuffer& indexBuffer)
 {
 	if (renderPassPtr == nullptr)
 	{
+		return;
+	}
+
+	if (pipeline.GetPipeline() == nullptr)
+	{
+		GADGET_LOG_ERROR("GpuCommandBuffer::Draw called with a null pipeline!");
+		return;
+	}
+
+	if (vertexBuffer.GetBuffer() == nullptr)
+	{
+		GADGET_LOG_WARNING("GpuCommandBuffer::Draw called with a null vertex buffer");
+		return;
+	}
+
+	if (indexBuffer.GetBuffer() == nullptr)
+	{
+		GADGET_LOG_WARNING("GpuCommandBuffer::Draw called with a null index buffer");
+		return;
+	}
+
+	if (vertexBuffer.GetVertexCount() == 0)
+	{
+		GADGET_LOG_WARNING("GpuCommandBuffer::Draw called with zero vertices");
+		return;
+	}
+
+	if (vertexBuffer.GetVertexCount() > std::numeric_limits<uint32_t>::max())
+	{
+		GADGET_LOG_ERROR("GpuCommandBuffer::Draw called with more than 2^32 vertices!");
+		return;
+	}
+
+	if (indexBuffer.GetIndexCount() == 0)
+	{
+		GADGET_LOG_WARNING("GpuCommandBuffer::Draw called with zero indices");
+		return;
+	}
+
+	if (indexBuffer.GetIndexCount() > std::numeric_limits<uint32_t>::max())
+	{
+		GADGET_LOG_ERROR("GpuCommandBuffer::Draw called with more than 2^32 indices!");
 		return;
 	}
 
@@ -124,7 +196,7 @@ void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& vertexBuffer
 	SDL_BindGPUVertexBuffers(renderPassPtr, 0, &vertexBufferBinding, 1);
 	SDL_BindGPUIndexBuffer(renderPassPtr, &indexBufferBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
 
-	SDL_DrawGPUIndexedPrimitives(renderPassPtr, indexBuffer.GetIndexCount(), 1, 0, 0, 0);
+	SDL_DrawGPUIndexedPrimitives(renderPassPtr, static_cast<Uint32>(indexBuffer.GetIndexCount()), 1, 0, 0, 0);
 }
 
 void GpuCommandBuffer::BindVertexUniformInternal(uint32_t slot, std::span<const std::byte> data)
