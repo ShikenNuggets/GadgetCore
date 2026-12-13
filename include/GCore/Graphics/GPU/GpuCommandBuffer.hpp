@@ -27,27 +27,27 @@ namespace Gadget
 		void SetClearColor(const Color& newClearColor){ clearColor = newClearColor; }
 
 		template <typename T>
-		void BindVertexUniform(GpuPipeline& pipeline, uint32_t slot, const T& data)
+		void BindVertexUniform(uint32_t slot, const T& data)
 		{
-			BindVertexUniformInternal(pipeline, slot, std::as_bytes(std::span<const T>{ &data, 1 }));
+			BindVertexUniformInternal(slot, std::as_bytes(std::span<const T>{ &data, 1 }));
 		}
 
 		template <typename T>
-		void BindVertexUniform(GpuPipeline& pipeline, uint32_t slot, std::span<const T> data)
+		void BindVertexUniform(uint32_t slot, std::span<const T> data)
 		{
-			BindVertexUniformInternal(pipeline, slot, std::as_bytes(data));
+			BindVertexUniformInternal(slot, std::as_bytes(data));
 		}
 
 		template <typename T>
-		void BindFragmentUniform(GpuPipeline& pipeline, uint32_t slot, const T& data)
+		void BindFragmentUniform(uint32_t slot, const T& data)
 		{
-			BindFragmentUniformInternal(pipeline, slot, std::as_bytes(std::span<const T>{ &data, 1 }));
+			BindFragmentUniformInternal(slot, std::as_bytes(std::span<const T>{ &data, 1 }));
 		}
 
 		template <typename T>
-		void BindFragmentUniform(GpuPipeline& pipeline, uint32_t slot, std::span<const T> data)
+		void BindFragmentUniform(uint32_t slot, std::span<const T> data)
 		{
-			BindFragmentUniformInternal(pipeline, slot, std::as_bytes(data));
+			BindFragmentUniformInternal(slot, std::as_bytes(data));
 		}
 
 		void Draw(GpuPipeline& pipeline, GpuVertexBuffer& buffer);
@@ -59,7 +59,7 @@ namespace Gadget
 		SDL_GPURenderPass* renderPassPtr = nullptr;
 		Color clearColor = Color::Black();
 
-		void BindVertexUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const std::byte> data);
-		void BindFragmentUniformInternal(GpuPipeline& pipeline, uint32_t slot, std::span<const std::byte> data);
+		void BindVertexUniformInternal(uint32_t slot, std::span<const std::byte> data);
+		void BindFragmentUniformInternal(uint32_t slot, std::span<const std::byte> data);
 	};
 }

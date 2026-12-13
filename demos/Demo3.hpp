@@ -280,12 +280,12 @@ namespace GadgetCoreDemos
 			{
 				auto commandBuffer = Gadget::GpuCommandBuffer(*window.GetGpuDevice(), window.GetGpuDepthTexture(), Gadget::Color(0.02f, 0.02f, 0.02f));
 
-				commandBuffer.BindVertexUniform(graphicsPipeline, 0, binding);
-				commandBuffer.BindVertexUniform(graphicsPipeline, 1, modelBinding);
+				commandBuffer.BindVertexUniform(0, binding);
+				commandBuffer.BindVertexUniform(1, modelBinding);
 				
-				commandBuffer.BindFragmentUniform(graphicsPipeline, 0, materialBinding);
-				commandBuffer.BindFragmentUniform(graphicsPipeline, 1, lightsBinding);
-				commandBuffer.BindFragmentUniform(graphicsPipeline, 2, CameraViewBinding{ Gadget::Vector4F(cameraPosition, 1.0f) });
+				commandBuffer.BindFragmentUniform(0, materialBinding);
+				commandBuffer.BindFragmentUniform(1, lightsBinding);
+				commandBuffer.BindFragmentUniform(2, CameraViewBinding{ Gadget::Vector4F(cameraPosition, 1.0f) });
 
 				commandBuffer.Draw(graphicsPipeline, modelVertexBuffer, modelIndexBuffer);
 			}
