@@ -1,5 +1,8 @@
 #include "Graphics/GPU/GpuDevice.hpp"
 
+#include <array>
+#include <limits>
+
 #include "Assert.hpp"
 #include "FatalError.hpp"
 #include "Logger.hpp"

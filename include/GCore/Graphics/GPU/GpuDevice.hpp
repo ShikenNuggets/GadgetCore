@@ -21,8 +21,8 @@ namespace Gadget
 		GpuDevice& operator=(const GpuDevice&) = delete;
 		GpuDevice& operator=(GpuDevice&&) = delete;
 
-		SDL_GPUDevice* GetDevice(){ return device; }
-		SDL_Window* GetOwnerWindow(){ return ownerWindow; }
+		[[nodiscard]] SDL_GPUDevice* GetDevice() const noexcept{ return device; }
+		[[nodiscard]] SDL_Window* GetOwnerWindow() const noexcept{ return ownerWindow; }
 
 		SDL_GPUShader* CreateShader(const RawShader& rawShader);
 		SDL_GPUBuffer* CreateVertexBuffer(std::span<const std::byte> data);

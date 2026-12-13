@@ -18,7 +18,7 @@ namespace Gadget
 		GpuPipeline& operator=(const GpuPipeline&) = delete;
 		GpuPipeline& operator=(GpuPipeline&&) = delete;
 
-		SDL_GPUGraphicsPipeline* GetPipeline(){ return pipelinePtr; }
+		[[nodiscard]] SDL_GPUGraphicsPipeline* GetPipeline() const noexcept{ return pipelinePtr; }
 
 	private:
 		GpuDevice& ownerDevice;

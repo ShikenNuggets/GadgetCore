@@ -18,7 +18,7 @@ namespace Gadget
 		GpuShader& operator=(const GpuShader&) = delete;
 		GpuShader& operator=(GpuShader&&) = delete;
 
-		SDL_GPUShader* GetShader(){ return shader; }
+		[[nodiscard]] SDL_GPUShader* GetShader() const noexcept{ return shader; }
 
 	private:
 		GpuDevice& ownerDevice;
