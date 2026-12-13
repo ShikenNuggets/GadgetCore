@@ -78,9 +78,9 @@ SDL_GPUShader* GpuDevice::CreateShader(const RawShader& rawShader)
 
 SDL_GPUBuffer* GpuDevice::CreateBuffer(SDL_GPUBufferUsageFlags usage, size_t sizeBytes)
 {
-	GADGET_ASSERT(device != nullptr, "Tried to create an index buffer with an invalid device");
-	GADGET_ASSERT(sizeBytes > 0, "Tried to create an index buffer with no indices");
-	GADGET_ASSERT(sizeBytes <= std::numeric_limits<Uint32>::max(), "Tried to create vertex buffer with data size larger than Uint32 max");
+	GADGET_ASSERT(device != nullptr, "Tried to create a buffer with an invalid device");
+	GADGET_ASSERT(sizeBytes > 0, "Tried to create a buffer with no data");
+	GADGET_ASSERT(sizeBytes <= std::numeric_limits<Uint32>::max(), "Tried to create buffer with data size larger than Uint32 max");
 
 	if (device == nullptr || sizeBytes <= 0 || sizeBytes > std::numeric_limits<uint32_t>::max())
 	{
@@ -122,7 +122,7 @@ bool GpuDevice::CopyDataToBuffer(SDL_GPUBuffer* buffer, std::span<const std::byt
 
 	if (data.size_bytes() > std::numeric_limits<uint32_t>::max())
 	{
-		GADGET_LOG_ERROR("Tried to copy more that 4GB to a GPU buffer");
+		GADGET_LOG_ERROR("Tried to copy more than 4GB to a GPU buffer");
 		return false;
 	}
 
