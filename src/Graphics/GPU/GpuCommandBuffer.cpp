@@ -10,8 +10,8 @@ using namespace Gadget;
 
 GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTexture, const Color& clear)
 	: ownerDevice(gpuDevice)
-	, clearColor(clear)
 	, commandBufferPtr(SDL_AcquireGPUCommandBuffer(gpuDevice.GetDevice()))
+	, clearColor(clear)
 {
 	if (commandBufferPtr == nullptr)
 	{
