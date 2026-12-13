@@ -20,30 +20,13 @@ Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::strin
 		GADGET_FATAL_ERROR("Failed to initialize SDL! SDL Error: {}", SDL_GetError());
 	}
 
-	Uint32 windowFlags = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE;
-	if (renderAPI == RenderAPI::OpenGL)
-	{
-		windowFlags |= SDL_WINDOW_OPENGL;
-	}
-
 	if (position.x == 0 && position.y == 0)
 	{
 		position.x = SDL_WINDOWPOS_CENTERED;
 		position.y = SDL_WINDOWPOS_CENTERED;
 	}
 
-	const auto nameStr = std::string(name);
-	windowPtr = SDL_CreateWindow(nameStr.c_str(), size.x, size.y, windowFlags);
-	if (windowPtr == nullptr)
-	{
-		GADGET_FATAL_ERROR("Failed to create window! SDL Error: {}", SDL_GetError());
-	}
-
-	const bool success = SDL_SetWindowPosition(windowPtr, position.x, position.y);
-	if (!success)
-	{
-		GADGET_LOG_ERROR("Could not set window position! SDL Error: {}", SDL_GetError());
-	}
+	CreateWindowWithProperties(name);
 
 	if (renderAPI == RenderAPI::SDLRenderer)
 	{
@@ -51,6 +34,12 @@ Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::strin
 		if (sdlRenderer == nullptr)
 		{
 			GADGET_FATAL_ERROR("Failed to create SDL Renderer! SDL Error: {}", SDL_GetError());
+		}
+
+		const bool bSuccess = SDL_ShowWindow(windowPtr);
+		if (!bSuccess)
+		{
+			GADGET_FATAL_ERROR("Failed to show window after creating the SDL Renderer! SDL Error: {}", SDL_GetError());
 		}
 	}
 	else if (renderAPI == RenderAPI::SDLGPU)
@@ -157,6 +146,85 @@ Window::~Window()
 			SDL_Quit();
 		}
 	}
+}
+
+void Window::TrySetProperty(SDL_PropertiesID props, const char* name, const char* value)
+{
+	const bool success = SDL_SetStringProperty(props, name, value);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Could not set string property \"{}\" to \"{}\"! SDL Error: {}", name, value, SDL_GetError());
+	}
+}
+
+void Window::TrySetProperty(SDL_PropertiesID props, const char* name, bool value)
+{
+	const bool success = SDL_SetBooleanProperty(props, name, value);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Could not set bool property \"{}\" to {}! SDL Error: {}", name, value, SDL_GetError());
+	}
+}
+
+void Window::TrySetProperty(SDL_PropertiesID props, const char* name, int64_t value)
+{
+	const bool success = SDL_SetNumberProperty(props, name, value);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Could not set number property \"{}\" to {}! SDL Error: {}", name, value, SDL_GetError());
+	}
+}
+
+void Window::CreateWindowWithProperties(std::string_view name)
+{
+	const SDL_PropertiesID windowProps = SDL_CreateProperties();
+	if (windowProps == 0)
+	{
+		GADGET_FATAL_ERROR("Failed to create SDL_PropertiesID! SDL Error: {}", SDL_GetError());
+	}
+
+	const auto nameStr = std::string(name);
+	TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_TITLE_STRING, nameStr.c_str());
+	TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_BORDERLESS_BOOLEAN, false);
+	TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
+	TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
+	TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, static_cast<int64_t>(size.x));
+	TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, static_cast<int64_t>(size.y));
+	TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_X_NUMBER, static_cast<int64_t>(position.x));
+	TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_Y_NUMBER, static_cast<int64_t>(position.y));
+
+	switch (renderAPI)
+	{
+		case RenderAPI::DX11: [[fallthrough]];
+		case RenderAPI::DX12:
+			TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, true);
+			break;
+		case RenderAPI::OpenGL:
+			TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_OPENGL_BOOLEAN, true);
+			break;
+		case RenderAPI::Metal:
+			TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_METAL_BOOLEAN, true);
+			break;
+		case RenderAPI::Vulkan:
+			TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true);
+			break;
+		case RenderAPI::SDLRenderer:
+			TrySetProperty(windowProps, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
+		case RenderAPI::None: [[fallthrough]];
+		case RenderAPI::SDLGPU:
+			break;
+		default:
+			GADGET_ASSERT(false, "Unhandled RenderAPI in CreateWindowWithProperties (value: {})", static_cast<uint8_t>(renderAPI));
+			break;
+	}
+
+	windowPtr = SDL_CreateWindowWithProperties(windowProps);
+	if (windowPtr == nullptr)
+	{
+		GADGET_FATAL_ERROR("Failed to create window! SDL Error: {}", SDL_GetError());
+	}
+
+	SDL_DestroyProperties(windowProps);
 }
 
 void Window::HandleEvents()

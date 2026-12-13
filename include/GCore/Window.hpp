@@ -84,6 +84,11 @@ namespace Gadget
 		ScreenCoordinate gpuDepthTextureSize = ScreenCoordinate{ 0, 0 };
 		std::map<SDL_JoystickID, InputDeviceHandle> controllers;
 
+		static void TrySetProperty(SDL_PropertiesID props, const char* name, const char* value);
+		static void TrySetProperty(SDL_PropertiesID props, const char* name, bool value);
+		static void TrySetProperty(SDL_PropertiesID props, const char* name, int64_t value);
+
+		void CreateWindowWithProperties(std::string_view name);
 		void UpdateGPUDepthTexture();
 	};
 }
