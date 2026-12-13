@@ -3,7 +3,6 @@
 #include <array>
 #include <limits>
 
-#include "GCore/Assert.hpp"
 #include "GCore/FatalError.hpp"
 #include "GCore/Logger.hpp"
 
@@ -206,7 +205,13 @@ void GpuCommandBuffer::BindVertexUniformInternal(uint32_t slot, std::span<const 
 		return;
 	}
 
-	SDL_PushGPUVertexUniformData(commandBufferPtr, slot, data.data(), data.size_bytes());
+	if (data.size_bytes() > std::numeric_limits<uint32_t>::max())
+	{
+		GADGET_LOG_ERROR("Tried to bind more than 4GB of data to a vertex uniform!");
+		return;
+	}
+
+	SDL_PushGPUVertexUniformData(commandBufferPtr, slot, data.data(), static_cast<Uint32>(data.size_bytes()));
 }
 
 void GpuCommandBuffer::BindFragmentUniformInternal(uint32_t slot, std::span<const std::byte> data)
@@ -216,5 +221,11 @@ void GpuCommandBuffer::BindFragmentUniformInternal(uint32_t slot, std::span<cons
 		return;
 	}
 
-	SDL_PushGPUFragmentUniformData(commandBufferPtr, slot, data.data(), data.size_bytes());
+	if (data.size_bytes() > std::numeric_limits<uint32_t>::max())
+	{
+		GADGET_LOG_ERROR("Tried to bind more than 4GB of data to a fragment uniform!");
+		return;
+	}
+
+	SDL_PushGPUFragmentUniformData(commandBufferPtr, slot, data.data(), static_cast<Uint32>(data.size_bytes()));
 }
