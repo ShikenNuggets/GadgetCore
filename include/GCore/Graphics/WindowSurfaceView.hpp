@@ -27,6 +27,8 @@ namespace Gadget
 	private:
 		SDL_Surface* surface;
 
+		[[nodiscard]] bool IsValid4BppSurface() const noexcept;
+
 		[[nodiscard]] uint64_t GetPixelPitch() const;
 		[[nodiscard]] std::span<uint32_t> GetPixelRow(int32_t y) const;
 		[[nodiscard]] uint32_t& GetPixel(int32_t x, int32_t y);

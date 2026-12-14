@@ -16,6 +16,10 @@ WindowSurfaceView::WindowSurfaceView(SDL_Surface* surface_) : surface(surface_)
 void WindowSurfaceView::Lock()
 {
 	GADGET_BASIC_ASSERT(surface != nullptr);
+	if (surface == nullptr)
+	{
+		return;
+	}
 
 	const bool success = SDL_LockSurface(surface);
 	GADGET_ASSERT(success, "Failed to lock SDL Surface. SDL Error: {}", SDL_GetError());
@@ -24,6 +28,11 @@ void WindowSurfaceView::Lock()
 void WindowSurfaceView::Unlock()
 {
 	GADGET_BASIC_ASSERT(surface != nullptr);
+	if (surface == nullptr)
+	{
+		return;
+	}
+
 	SDL_UnlockSurface(surface);
 }
 
@@ -54,6 +63,12 @@ void WindowSurfaceView::AssignPixel(int32_t x, int32_t y, Uint32 color)
 	if (surface->pixels == nullptr)
 	{
 		Logger::Log(Logger::Severity::Warning, "SDL_Surface->pixels was null, cannot assign pixel");
+		return;
+	}
+
+	if (!IsValid4BppSurface())
+	{
+		GADGET_LOG_ERROR("Tried to assign a pixel for an invalid surface, or a surface with an invalid pixel format");
 		return;
 	}
 
@@ -111,6 +126,14 @@ int32_t WindowSurfaceView::Height() const
 	return surface->h;
 }
 
+bool WindowSurfaceView::IsValid4BppSurface() const noexcept
+{
+	return surface != nullptr && surface->pixels != nullptr
+		&& surface->w > 0 && surface->h > 0 && surface->pitch > 0
+		&& SDL_BYTESPERPIXEL(surface->format) == sizeof(uint32_t)
+		&& (static_cast<size_t>(surface->pitch) % sizeof(uint32_t)) == 0;
+}
+
 uint64_t WindowSurfaceView::GetPixelPitch() const
 {
 	GADGET_BASIC_ASSERT(surface->pitch > 0);
@@ -119,6 +142,12 @@ uint64_t WindowSurfaceView::GetPixelPitch() const
 
 std::span<uint32_t> WindowSurfaceView::GetPixels() const
 {
+	if (!IsValid4BppSurface())
+	{
+		GADGET_LOG_ERROR("Tried to get pixels from an invalid surface, or a surface with an invalid pixel format");
+		return {};
+	}
+
 	return std::span(static_cast<uint32_t*>(surface->pixels), GetPixelPitch() * surface->h);
 }
 
