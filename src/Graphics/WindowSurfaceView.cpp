@@ -35,21 +35,11 @@ void WindowSurfaceView::Clear(const Gadget::Color& color)
 		return;
 	}
 
-	if (surface->pixels == nullptr)
+	const Color sRGB = color.ToSRGB();
+	const bool success = SDL_ClearSurface(surface, sRGB.r, sRGB.g, sRGB.b, sRGB.a);
+	if (!success)
 	{
-		Logger::Log(Logger::Severity::Warning, "SDL_Surface->pixels was null, cannot clear the screen");
-		return;
-	}
-
-	const auto finalColor = SDL_MapSurfaceRGB(surface, static_cast<Uint8>(color.r * 255.0f), static_cast<Uint8>(color.g * 255.0f), static_cast<Uint8>(color.b * 255.0f));
-
-	for (int y = 0; y < surface->h; y++)
-	{
-		auto row = GetPixelRow(y);
-		for (auto& pixel : row)
-		{
-			pixel = finalColor;
-		}
+		GADGET_LOG_ERROR("SDL_ClearSurface failed! SDL Error: {}", SDL_GetError());
 	}
 }
 
