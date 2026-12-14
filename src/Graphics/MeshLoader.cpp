@@ -77,7 +77,7 @@ static inline void ProcessMesh(const aiMesh* mesh, std::vector<MeshData>& outMes
 		}
 	}
 
-	outMeshes.emplace_back(MeshData{ .vertices = verts, .indices = indices });
+	outMeshes.emplace_back(MeshData{ .vertices = std::move(verts), .indices = std::move(indices) });
 }
 
 static inline void ProcessNode(const aiNode* node, const aiScene* scene, std::vector<MeshData>& outMeshes)
