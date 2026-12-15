@@ -117,7 +117,7 @@ ModelData MeshLoader::LoadMeshFromFile(const std::string& filePath)
 	const aiScene* scene = importer.ReadFile(filePath, gLoadFlags);
 	if (scene == nullptr || static_cast<bool>(scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || scene->mRootNode == nullptr)
 	{
-		GADGET_LOG_INFO("Assimp could not load model! Assimp Error: {}", importer.GetErrorString());
+		GADGET_LOG_ERROR("Assimp could not load model! Assimp Error: {}", importer.GetErrorString());
 		return {};
 	}
 
