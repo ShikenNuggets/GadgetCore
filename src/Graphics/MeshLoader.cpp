@@ -7,6 +7,7 @@
 #include <assimp/scene.h>
 
 #include "Assert.hpp"
+#include "FileSystem.hpp"
 #include "Logger.hpp"
 
 using namespace Gadget;
@@ -106,7 +107,11 @@ static inline void ProcessNode(const aiNode* node, const aiScene* scene, std::ve
 ModelData MeshLoader::LoadMeshFromFile(const std::string& filePath)
 {
 	GADGET_BASIC_ASSERT(!filePath.empty());
-	GADGET_BASIC_ASSERT(std::filesystem::exists(filePath));
+	if (!FileSystem::FileExists(filePath))
+	{
+		GADGET_LOG_WARNING("Tried to load mesh from an invalid file path: {}", filePath);
+		return {};
+	}
 
 	Assimp::Importer importer;
 	const aiScene* scene = importer.ReadFile(filePath, gLoadFlags);
