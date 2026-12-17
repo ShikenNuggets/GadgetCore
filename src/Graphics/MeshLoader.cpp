@@ -32,7 +32,7 @@ static constexpr unsigned int gBaseFlags =
 	static constexpr unsigned int gLoadFlags = gBaseFlags;
 #endif // GADGET_BUILD_DEBUG
 
-static inline void ProcessMesh(const aiMesh* mesh, std::vector<MeshData>& outMeshes)
+static inline void ProcessMesh(const aiMesh* mesh, const aiMatrix4x4& transform, std::vector<MeshData>& outMeshes)
 {
 	GADGET_BASIC_ASSERT(mesh != nullptr);
 	if (mesh == nullptr || !mesh->HasPositions())
@@ -54,13 +54,33 @@ static inline void ProcessMesh(const aiMesh* mesh, std::vector<MeshData>& outMes
 	GADGET_BASIC_ASSERT(sourceNormals.empty() || sourceNormals.size() == sourceVerts.size());
 	GADGET_BASIC_ASSERT(sourceTexCoords.empty() || sourceTexCoords.size() == sourceVerts.size());
 
+	auto normalMatrix = aiMatrix3x3(transform);
+	const bool hasValidNormalMatrix = normalMatrix.Determinant() != 0.0f;
+	if (hasValidNormalMatrix)
+	{
+		normalMatrix.Inverse().Transpose();
+	}
+
 	for (size_t i = 0; i < sourceVerts.size(); i++)
 	{
-		const auto& vertex = sourceVerts[i];
-		const auto pos = Vector3(vertex.x, vertex.y, vertex.z);
+		const auto transformedPos = transform * sourceVerts[i];
+		const auto pos = Vector3(transformedPos.x, transformedPos.y, transformedPos.z);
 
-		const auto& normal = !sourceNormals.empty() && i < sourceNormals.size() ? sourceNormals[i] : aiVector3D(0.0f, 0.0f, 0.0f);
-		const auto norm = Vector3(normal.x, normal.y, normal.z);
+		auto norm = Vector3(0.0f, 0.0f, 0.0f);
+		if (!sourceNormals.empty() && i < sourceNormals.size())
+		{
+			aiVector3D transformedNorm = sourceNormals[i];
+			if (hasValidNormalMatrix)
+			{
+				transformedNorm = normalMatrix * transformedNorm;
+			}
+
+			transformedNorm.NormalizeSafe();
+			if (Math::IsValidNumber(transformedNorm.x) && Math::IsValidNumber(transformedNorm.y) && Math::IsValidNumber(transformedNorm.z))
+			{
+				norm = Vector3(transformedNorm.x, transformedNorm.y, transformedNorm.z);
+			}
+		}
 
 		const auto& texCoord = !sourceTexCoords.empty() && i < sourceTexCoords.size() ? sourceTexCoords[i] : aiVector3D(0.0f, 0.0f, 0.0f);
 		const auto tex = Vector2(texCoord.x, texCoord.y);
@@ -68,23 +88,40 @@ static inline void ProcessMesh(const aiMesh* mesh, std::vector<MeshData>& outMes
 		verts.emplace_back(pos, norm, tex);
 	}
 
+	const bool flipWinding = transform.Determinant() < 0.0f;
 	const auto sourceFaces = std::span(mesh->mFaces, mesh->mNumFaces);
 	for (const auto& face : sourceFaces)
 	{
 		const auto sourceIndices = std::span(face.mIndices, face.mNumIndices);
-		for (const auto& idx : sourceIndices)
+		if (flipWinding)
 		{
-			indices.push_back(idx);
+			for (size_t i = sourceIndices.size(); i > 0; i--)
+			{
+				indices.push_back(sourceIndices[i - 1]);
+			}
+		}
+		else
+		{
+			for (const auto& idx : sourceIndices)
+			{
+				indices.push_back(idx);
+			}
 		}
 	}
 
 	outMeshes.emplace_back(MeshData{ .vertices = std::move(verts), .indices = std::move(indices) });
 }
 
-static inline void ProcessNode(const aiNode* node, const aiScene* scene, std::vector<MeshData>& outMeshes)
+static inline void ProcessNode(const aiNode* node, const aiScene* scene, const aiMatrix4x4& parentTransform, std::vector<MeshData>& outMeshes)
 {
 	GADGET_BASIC_ASSERT(node != nullptr);
 	GADGET_BASIC_ASSERT(scene != nullptr);
+	if (node == nullptr || scene == nullptr)
+	{
+		return;
+	}
+
+	const aiMatrix4x4 worldTransform = parentTransform * node->mTransformation;
 
 	outMeshes.reserve(outMeshes.size() + node->mNumMeshes);
 
@@ -93,14 +130,19 @@ static inline void ProcessNode(const aiNode* node, const aiScene* scene, std::ve
 	for (const auto& meshIdx : sourceMeshIndices)
 	{
 		GADGET_BASIC_ASSERT(meshIdx < sourceMeshes.size());
-		ProcessMesh(sourceMeshes[meshIdx], outMeshes);
+		if (meshIdx >= sourceMeshes.size())
+		{
+			continue;
+		}
+
+		ProcessMesh(sourceMeshes[meshIdx], worldTransform, outMeshes);
 	}
 
 	const auto sourceChildren = std::span(node->mChildren, node->mNumChildren);
 	for (const auto& child : sourceChildren)
 	{
 		GADGET_BASIC_ASSERT(child != nullptr);
-		ProcessNode(child, scene, outMeshes);
+		ProcessNode(child, scene, worldTransform, outMeshes);
 	}
 }
 
@@ -122,6 +164,6 @@ ModelData MeshLoader::LoadMeshFromFile(const std::string& filePath)
 	}
 
 	ModelData model;
-	ProcessNode(scene->mRootNode, scene, model.meshes);
+	ProcessNode(scene->mRootNode, scene, aiMatrix4x4(), model.meshes);
 	return model;
 }
