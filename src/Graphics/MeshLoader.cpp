@@ -24,7 +24,8 @@ static constexpr unsigned int gBaseFlags =
 	| aiProcess_GenUVCoords
 	| aiProcess_OptimizeMeshes
 	| aiProcess_OptimizeGraph
-	| aiProcess_PopulateArmatureData;
+	| aiProcess_PopulateArmatureData
+	| aiProcess_SortByPType;
 
 #ifdef GADGET_BUILD_DEBUG
 	static constexpr unsigned int gLoadFlags = gBaseFlags | aiProcess_ValidateDataStructure;
@@ -35,13 +36,13 @@ static constexpr unsigned int gBaseFlags =
 static inline void ProcessMesh(const aiMesh* mesh, const aiMatrix4x4& transform, std::vector<MeshData>& outMeshes)
 {
 	GADGET_BASIC_ASSERT(mesh != nullptr);
-	if (mesh == nullptr || !mesh->HasPositions())
+	if (mesh == nullptr || !mesh->HasPositions() || !mesh->HasFaces())
 	{
 		return;
 	}
 
 	std::vector<Vertex> verts;
-	std::vector<unsigned int> indices;
+	std::vector<uint32_t> indices;
 
 	verts.reserve(mesh->mNumVertices);
 	indices.reserve(static_cast<size_t>(mesh->mNumFaces) * 3);
@@ -92,6 +93,11 @@ static inline void ProcessMesh(const aiMesh* mesh, const aiMatrix4x4& transform,
 	const auto sourceFaces = std::span(mesh->mFaces, mesh->mNumFaces);
 	for (const auto& face : sourceFaces)
 	{
+		if (face.mNumIndices != 3)
+		{
+			continue; // Skip non-triangular faces
+		}
+
 		const auto sourceIndices = std::span(face.mIndices, face.mNumIndices);
 		if (flipWinding)
 		{
@@ -156,6 +162,7 @@ ModelData MeshLoader::LoadMeshFromFile(const std::string& filePath)
 	}
 
 	Assimp::Importer importer;
+	importer.SetPropertyInteger(AI_CONFIG_PP_SBP_REMOVE, aiPrimitiveType_POINT | aiPrimitiveType_LINE);
 	const aiScene* scene = importer.ReadFile(filePath, gLoadFlags);
 	if (scene == nullptr || static_cast<bool>(scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || scene->mRootNode == nullptr)
 	{
