@@ -1,7 +1,6 @@
-#include <GCore/FileSystem.hpp>
 #include <GCore/Logger.hpp>
+#include <GCore/FatalError.hpp>
 #include <GCore/Window.hpp>
-
 #include <GCore/Graphics/MeshLoader.hpp>
 #include <GCore/Graphics/Vertex.hpp>
 #include <GCore/Graphics/GPU/GpuBuffer.hpp>
@@ -193,7 +192,12 @@ namespace GadgetCoreDemos
 			}
 		});
 
-		const auto modelData = Gadget::MeshLoader::LoadMeshFromFile("Assets/Models/Monkey.obj");
+		const auto pathStr = "Assets/Models/Monkey.obj";
+		const auto modelData = Gadget::MeshLoader::LoadMeshFromFile(pathStr);
+		if (modelData.meshes.empty())
+		{
+			GADGET_FATAL_ERROR("Model data from path \"{}\" had zero valid meshes", pathStr);
+		}
 
 		auto* gpuDevice = window.GetGpuDevice()->GetDevice();
 
