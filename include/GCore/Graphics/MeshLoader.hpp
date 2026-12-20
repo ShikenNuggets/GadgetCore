@@ -1,10 +1,10 @@
 #pragma once
 
-#include <string>
+#include <filesystem>
 
 #include "MeshData.hpp"
 
 namespace Gadget::MeshLoader
 {
-	ModelData LoadMeshFromFile(const std::string& filePath);
+	ModelData LoadMeshFromFile(const std::filesystem::path& filePath);
 }

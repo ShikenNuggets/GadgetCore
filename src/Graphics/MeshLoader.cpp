@@ -158,18 +158,20 @@ static inline void ProcessNode(const aiNode* node, const aiScene* scene, const a
 	}
 }
 
-ModelData MeshLoader::LoadMeshFromFile(const std::string& filePath)
+ModelData MeshLoader::LoadMeshFromFile(const std::filesystem::path& filePath)
 {
+	const auto filePathStr = filePath.string();
+
 	GADGET_BASIC_ASSERT(!filePath.empty());
 	if (!FileSystem::FileExists(filePath))
 	{
-		GADGET_LOG_WARNING("Tried to load mesh from an invalid file path: {}", filePath);
+		GADGET_LOG_WARNING("Tried to load mesh from an invalid file path: {}", filePathStr);
 		return {};
 	}
 
 	Assimp::Importer importer;
 	importer.SetPropertyInteger(AI_CONFIG_PP_SBP_REMOVE, aiPrimitiveType_POINT | aiPrimitiveType_LINE);
-	const aiScene* scene = importer.ReadFile(filePath, gLoadFlags);
+	const aiScene* scene = importer.ReadFile(filePathStr, gLoadFlags);
 	if (scene == nullptr || static_cast<bool>(scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || scene->mRootNode == nullptr)
 	{
 		GADGET_LOG_ERROR("Assimp could not load model! Assimp Error: {}", importer.GetErrorString());
