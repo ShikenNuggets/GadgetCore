@@ -67,7 +67,7 @@ static inline void ProcessMesh(const aiMesh* mesh, const aiMatrix4x4& transform,
 		const auto transformedPos = transform * sourceVerts[i];
 		const auto pos = Vector3(transformedPos.x, transformedPos.y, transformedPos.z);
 
-		auto norm = Vector3(0.0f, 0.0f, 0.0f);
+		auto norm = Vector3(0.0f, 0.0f, 1.0f);
 		if (!sourceNormals.empty() && i < sourceNormals.size())
 		{
 			aiVector3D transformedNorm = sourceNormals[i];
