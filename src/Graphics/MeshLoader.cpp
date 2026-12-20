@@ -115,6 +115,11 @@ static inline void ProcessMesh(const aiMesh* mesh, const aiMatrix4x4& transform,
 		}
 	}
 
+	if (indices.empty())
+	{
+		return;
+	}
+
 	outMeshes.emplace_back(MeshData{ .vertices = std::move(verts), .indices = std::move(indices) });
 }
 
