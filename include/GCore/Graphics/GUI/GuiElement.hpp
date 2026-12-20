@@ -59,8 +59,14 @@ namespace Gadget
 		template <std::derived_from<GuiElement> T = GuiElement>
 		T* AddSubElement(std::unique_ptr<T> element)
 		{
+			if (!element)
+			{
+				return nullptr;
+			}
+
 			auto* rawPtr = element.get();
 			subElements.push_back(std::move(element));
+			rawPtr->SetParent(this);
 			return rawPtr;
 		}
 
