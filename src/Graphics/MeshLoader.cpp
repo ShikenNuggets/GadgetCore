@@ -17,15 +17,14 @@ static constexpr unsigned int gBaseFlags =
 	| aiProcess_FlipUVs
 	| aiProcess_JoinIdenticalVertices
 	| aiProcess_GenSmoothNormals
-	| aiProcess_LimitBoneWeights
+	//| aiProcess_LimitBoneWeights // TODO: Re-add this for importing skeletal meshes
 	| aiProcess_ImproveCacheLocality
 	| aiProcess_RemoveRedundantMaterials
-	| aiProcess_FixInfacingNormals
 	| aiProcess_FindInvalidData
 	| aiProcess_GenUVCoords
 	| aiProcess_OptimizeMeshes
 	| aiProcess_OptimizeGraph
-	| aiProcess_PopulateArmatureData
+	//| aiProcess_PopulateArmatureData // TODO: Re-add this for importing skeletal meshes
 	| aiProcess_SortByPType;
 
 #ifdef GADGET_BUILD_DEBUG
