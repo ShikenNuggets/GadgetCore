@@ -9,6 +9,7 @@
 #include "Assert.hpp"
 #include "FileSystem.hpp"
 #include "Logger.hpp"
+#include "Math/Vector.hpp"
 
 using namespace Gadget;
 
@@ -65,9 +66,9 @@ static inline void ProcessMesh(const aiMesh* mesh, const aiMatrix4x4& transform,
 	for (size_t i = 0; i < sourceVerts.size(); i++)
 	{
 		const auto transformedPos = transform * sourceVerts[i];
-		const auto pos = Vector3(transformedPos.x, transformedPos.y, transformedPos.z);
+		const auto pos = Vector3F(transformedPos.x, transformedPos.y, transformedPos.z);
 
-		auto norm = Vector3(0.0f, 0.0f, 1.0f);
+		auto norm = Vector3F(0.0f, 0.0f, 1.0f);
 		if (!sourceNormals.empty() && i < sourceNormals.size())
 		{
 			aiVector3D transformedNorm = sourceNormals[i];
@@ -79,12 +80,12 @@ static inline void ProcessMesh(const aiMesh* mesh, const aiMatrix4x4& transform,
 			transformedNorm.NormalizeSafe();
 			if (Math::IsValidNumber(transformedNorm.x) && Math::IsValidNumber(transformedNorm.y) && Math::IsValidNumber(transformedNorm.z))
 			{
-				norm = Vector3(transformedNorm.x, transformedNorm.y, transformedNorm.z);
+				norm = Vector3F(transformedNorm.x, transformedNorm.y, transformedNorm.z);
 			}
 		}
 
 		const auto& texCoord = !sourceTexCoords.empty() && i < sourceTexCoords.size() ? sourceTexCoords[i] : aiVector3D(0.0f, 0.0f, 0.0f);
-		const auto tex = Vector2(texCoord.x, texCoord.y);
+		const auto tex = Vector2F(texCoord.x, texCoord.y);
 
 		verts.emplace_back(pos, norm, tex);
 	}
