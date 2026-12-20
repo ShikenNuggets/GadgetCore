@@ -173,10 +173,10 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 			severities.push_back(severity);
 		});
 
-		const ModelData missing = MeshLoader::LoadMeshFromFile((temp.path / "missing.obj").string());
+		const ModelData missing = MeshLoader::LoadMeshFromFile(temp.path / "missing.obj");
 		REQUIRE(missing.meshes.empty());
 
-		const ModelData directory = MeshLoader::LoadMeshFromFile(temp.path.string());
+		const ModelData directory = MeshLoader::LoadMeshFromFile(temp.path);
 		REQUIRE(directory.meshes.empty());
 
 	#ifndef GADGET_BUILD_NO_LOGGING
@@ -198,7 +198,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 		});
 
 		const auto badFile = WriteTextFile(temp.path / "broken.gltf", "{ not valid gltf json");
-		const ModelData model = MeshLoader::LoadMeshFromFile(badFile.string());
+		const ModelData model = MeshLoader::LoadMeshFromFile(badFile);
 		REQUIRE(model.meshes.empty());
 
 	#ifndef GADGET_BUILD_LOGGING_NONE
@@ -237,7 +237,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 			"f 1/1/1 2/2/1 3/3/1 4/4/1\n"
 		);
 
-		const ModelData model = MeshLoader::LoadMeshFromFile(objFile.string());
+		const ModelData model = MeshLoader::LoadMeshFromFile(objFile);
 		REQUIRE(model.meshes.size() == 1);
 
 		const MeshData& mesh = model.meshes.at(0);
@@ -283,7 +283,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 			"[0]"
 		);
 
-		const ModelData model = MeshLoader::LoadMeshFromFile(gltfFile.string());
+		const ModelData model = MeshLoader::LoadMeshFromFile(gltfFile);
 		REQUIRE(model.meshes.size() == 1);
 
 		const MeshData& mesh = model.meshes.at(0);
@@ -327,7 +327,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 			"[0]"
 		);
 
-		const ModelData model = MeshLoader::LoadMeshFromFile(gltfFile.string());
+		const ModelData model = MeshLoader::LoadMeshFromFile(gltfFile);
 		REQUIRE(model.meshes.size() == 1);
 
 		const MeshData& mesh = model.meshes.at(0);
@@ -347,7 +347,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 			"[0]"
 		);
 
-		const ModelData model = MeshLoader::LoadMeshFromFile(gltfFile.string());
+		const ModelData model = MeshLoader::LoadMeshFromFile(gltfFile);
 		REQUIRE(model.meshes.size() == 1);
 
 		const MeshData& mesh = model.meshes.at(0);
@@ -374,7 +374,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 			{ invSqrt2, invSqrt2, 0.0f }
 		);
 
-		const ModelData model = MeshLoader::LoadMeshFromFile(gltfFile.string());
+		const ModelData model = MeshLoader::LoadMeshFromFile(gltfFile);
 		REQUIRE(model.meshes.size() == 1);
 
 		const MeshData& mesh = model.meshes.at(0);
@@ -387,6 +387,110 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 			REQUIRE(vert.normal.x == Catch::Approx(expectedX).margin(1e-4));
 			REQUIRE(vert.normal.y == Catch::Approx(expectedY).margin(1e-4));
 			REQUIRE(vert.normal.z == Catch::Approx(0.0).margin(1e-5));
+		}
+	}
+
+	SECTION("Filters out point and line primitives while preserving triangles")
+	{
+		const auto objFile = WriteTextFile(
+			temp.path / "mixed_primitives.obj",
+			"v 0.0 0.0 0.0\n"
+			"v 1.0 0.0 0.0\n"
+			"v 0.0 1.0 0.0\n"
+			"v 5.0 0.0 0.0\n"
+			"v 6.0 0.0 0.0\n"
+			"p 4\n"
+			"l 4 5\n"
+			"f 1 2 3\n"
+		);
+
+		const ModelData model = MeshLoader::LoadMeshFromFile(objFile);
+		REQUIRE(model.meshes.size() == 1);
+
+		const MeshData& mesh = model.meshes.at(0);
+		REQUIRE(mesh.vertices.size() == 3);
+		REQUIRE(mesh.indices.size() == 3);
+		REQUIRE(mesh.indices.size() % 3 == 0);
+		for (const uint32_t idx : mesh.indices)
+		{
+			REQUIRE(idx < mesh.vertices.size());
+		}
+	}
+
+	SECTION("Returns empty model for meshes without triangle faces")
+	{
+		const auto lineAndPointFile = WriteTextFile(
+			temp.path / "lines_and_points.obj",
+			"v 0.0 0.0 0.0\n"
+			"v 1.0 0.0 0.0\n"
+			"p 1\n"
+			"l 1 2\n"
+		);
+
+		const ScopedLoggerReset loggerReset;
+		Logger::Init([](Logger::Severity, const std::string&) {});
+
+		REQUIRE(MeshLoader::LoadMeshFromFile(lineAndPointFile).meshes.empty());
+
+		const auto pointsOnlyFile = WriteTextFile(
+			temp.path / "points_only.obj",
+			"v 0.0 0.0 0.0\n"
+			"v 1.0 0.0 0.0\n"
+			"v 0.0 1.0 0.0\n"
+		);
+
+		REQUIRE(MeshLoader::LoadMeshFromFile(pointsOnlyFile).meshes.empty());
+	}
+
+	SECTION("Generates smooth unit normals when source mesh has none")
+	{
+		const auto objFile = WriteTextFile(
+			temp.path / "no_normals.obj",
+			"v 0.0 0.0 0.0\n"
+			"v 1.0 0.0 0.0\n"
+			"v 0.0 1.0 0.0\n"
+			"f 1 2 3\n"
+		);
+
+		const ModelData model = MeshLoader::LoadMeshFromFile(objFile);
+		REQUIRE(model.meshes.size() == 1);
+
+		const MeshData& mesh = model.meshes.at(0);
+		REQUIRE(mesh.vertices.size() == 3);
+		for (const auto& vert : mesh.vertices)
+		{
+			const float lenSq = (vert.normal.x * vert.normal.x)
+				+ (vert.normal.y * vert.normal.y)
+				+ (vert.normal.z * vert.normal.z);
+			REQUIRE(std::sqrt(lenSq) == Catch::Approx(1.0).margin(1e-5));
+			REQUIRE(vert.normal.x == Catch::Approx(0.0).margin(1e-5));
+			REQUIRE(vert.normal.y == Catch::Approx(0.0).margin(1e-5));
+			REQUIRE(vert.normal.z == Catch::Approx(1.0).margin(1e-5));
+		}
+	}
+
+	SECTION("Preserves authored normals on an open planar surface")
+	{
+		const auto objFile = WriteTextFile(
+			temp.path / "open_plane_neg_z.obj",
+			"v 0.0 0.0 0.0\n"
+			"v 1.0 0.0 0.0\n"
+			"v 1.0 1.0 0.0\n"
+			"v 0.0 1.0 0.0\n"
+			"vn 0.0 0.0 -1.0\n"
+			"f 1//1 2//1 3//1 4//1\n"
+		);
+
+		const ModelData model = MeshLoader::LoadMeshFromFile(objFile);
+		REQUIRE(model.meshes.size() == 1);
+
+		const MeshData& mesh = model.meshes.at(0);
+		REQUIRE(mesh.vertices.size() == 4);
+		for (const auto& vert : mesh.vertices)
+		{
+			REQUIRE(vert.normal.x == Catch::Approx(0.0).margin(1e-5));
+			REQUIRE(vert.normal.y == Catch::Approx(0.0).margin(1e-5));
+			REQUIRE(vert.normal.z == Catch::Approx(-1.0).margin(1e-5));
 		}
 	}
 }
