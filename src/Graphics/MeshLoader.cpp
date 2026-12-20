@@ -16,6 +16,7 @@ static constexpr unsigned int gBaseFlags =
 	aiProcess_Triangulate
 	| aiProcess_FlipUVs
 	| aiProcess_JoinIdenticalVertices
+	| aiProcess_GenSmoothNormals
 	| aiProcess_LimitBoneWeights
 	| aiProcess_ImproveCacheLocality
 	| aiProcess_RemoveRedundantMaterials
