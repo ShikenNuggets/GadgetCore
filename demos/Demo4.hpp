@@ -47,7 +47,7 @@ namespace GadgetCoreDemos
 			canvas.OnClickDown(button, guiX, guiY);
 		});
 
-		auto button = canvas.AddSubElement(new Gadget::GuiElement(Gadget::GuiAnchor::MiddleCenter, 0.5f, 0.5f, &canvas));
+		auto button = canvas.EmplaceSubElement(Gadget::GuiAnchor::MiddleCenter, 0.5f, 0.5f, &canvas);
 		button->SetOnClickDownCallback([](Gadget::ButtonId button, double x, double y) -> bool
 		{
 			GADGET_LOG_INFO("Clicked the button!");

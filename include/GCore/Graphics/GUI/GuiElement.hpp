@@ -56,8 +56,6 @@ namespace Gadget
 		[[nodiscard]] GuiBounds CalculateBounds() const;
 		[[nodiscard]] GuiBounds CalculatePixelBounds(const ScreenCoordinate& pixelSize) const;
 
-		GuiElement* AddSubElement(GuiElement* element);
-
 		template <std::derived_from<GuiElement> T = GuiElement>
 		T* AddSubElement(std::unique_ptr<T> element)
 		{

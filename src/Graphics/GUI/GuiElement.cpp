@@ -54,12 +54,6 @@ GuiBounds GuiElement::CalculatePixelBounds(const ScreenCoordinate& pixelSize) co
 	return CalculateBounds() * pixelSize;
 }
 
-GuiElement* GuiElement::AddSubElement(GuiElement* element)
-{
-	subElements.push_back(std::unique_ptr<GuiElement>(element));
-	return element;
-}
-
 void GuiElement::SetWidth(float w)
 {
 	GADGET_ASSERT(w >= 0.0f && w <= 1.0f, "GuiElement width must be between 0 and 1");
