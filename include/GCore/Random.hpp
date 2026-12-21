@@ -39,6 +39,8 @@ namespace Gadget::Random
 		template <std::integral T>
 		inline T Range(T min, T max)
 		{
+			GADGET_ASSERT(min <= max, "Random::Engine::Range min must be <= max");
+
 			if constexpr (std::same_as<std::remove_cv_t<T>, bool>)
 			{
 				return (min == max) ? min : std::bernoulli_distribution(0.5)(internalEngine);
@@ -56,7 +58,9 @@ namespace Gadget::Random
 		// min and max are both inclusive
 		template <std::floating_point T>
 		inline T Range(T min, T max)
-		{
+		{			
+			GADGET_ASSERT(min <= max, "Random::Engine::Range min must be <= max");
+
 			auto distribution = std::uniform_real_distribution<T>(min, max);
 			return distribution(internalEngine);
 		}
