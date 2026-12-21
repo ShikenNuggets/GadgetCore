@@ -90,6 +90,11 @@ void GuiElement::SetParent(GuiElement* newParent)
 
 bool GuiElement::OnClickDown(ButtonId button, double x, double y)
 {
+	if (!IsPointInBounds(static_cast<float>(x), static_cast<float>(y)))
+	{
+		return false;
+	}
+
 	for (const auto& subElement : std::views::reverse(subElements))
 	{
 		GADGET_BASIC_ASSERT(subElement != nullptr);
@@ -104,11 +109,6 @@ bool GuiElement::OnClickDown(ButtonId button, double x, double y)
 		}
 	}
 
-	if (!IsPointInBounds(static_cast<float>(x), static_cast<float>(y)))
-	{
-		return false;
-	}
-
 	if (!onClickDownCallback)
 	{
 		return false;
@@ -119,6 +119,11 @@ bool GuiElement::OnClickDown(ButtonId button, double x, double y)
 
 bool GuiElement::OnClickUp(ButtonId button, double x, double y)
 {
+	if (!IsPointInBounds(static_cast<float>(x), static_cast<float>(y)))
+	{
+		return false;
+	}
+
 	for (const auto& subElement : std::views::reverse(subElements))
 	{
 		GADGET_BASIC_ASSERT(subElement != nullptr);
@@ -131,11 +136,6 @@ bool GuiElement::OnClickUp(ButtonId button, double x, double y)
 		{
 			return true; // Sub-element received and handled the input
 		}
-	}
-
-	if (!IsPointInBounds(static_cast<float>(x), static_cast<float>(y)))
-	{
-		return false;
 	}
 
 	if (!onClickUpCallback)
