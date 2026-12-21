@@ -199,8 +199,6 @@ namespace GadgetCoreDemos
 			GADGET_FATAL_ERROR("Model data from path \"{}\" had zero valid meshes", pathStr);
 		}
 
-		auto* gpuDevice = window.GetGpuDevice()->GetDevice();
-
 		auto modelVertexBuffer = Gadget::GpuVertexBuffer(*window.GetGpuDevice(), modelData.meshes[0].vertices);
 		auto modelIndexBuffer = Gadget::GpuIndexBuffer(*window.GetGpuDevice(), modelData.meshes[0].indices);
 
