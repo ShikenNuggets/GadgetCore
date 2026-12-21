@@ -24,38 +24,48 @@ GuiBounds GuiElement::CalculateBounds() const
 {
 	const auto parentBounds = (parent != nullptr) ? parent->CalculateBounds() : GuiBounds{ .x = 0.0f, .y = 0.0f, .width = 1.0f, .height = 1.0f };
 
-	GuiBounds finalBounds;
+	auto finalBounds = GuiBounds{ .x = 0.0f, .y = 0.0f, .width = parentBounds.width * width, .height = parentBounds.height * height };
 
 	// X alignment
-	if (anchor == GuiAnchor::TopLeft || anchor == GuiAnchor::MiddleLeft || anchor == GuiAnchor::BottomLeft)
+	switch (anchor)
 	{
-		finalBounds.x = parentBounds.x;
-	}
-	else if(anchor == GuiAnchor::TopCenter || anchor == GuiAnchor::MiddleCenter || anchor == GuiAnchor::BottomCenter)
-	{
-		finalBounds.x = parentBounds.x + (parentBounds.width / 2.0f) - ((parentBounds.width * width) / 2.0f);
-	}
-	else if(anchor == GuiAnchor::TopRight || anchor == GuiAnchor::MiddleRight || anchor == GuiAnchor::BottomRight)
-	{
-		finalBounds.x = parentBounds.x + parentBounds.width - (parentBounds.width * width);
+		case GuiAnchor::TopLeft: [[fallthrough]];
+		case GuiAnchor::MiddleLeft: [[fallthrough]];
+		case GuiAnchor::BottomLeft:
+			finalBounds.x = parentBounds.x;
+			break;
+		case GuiAnchor::TopCenter: [[fallthrough]];
+		case GuiAnchor::MiddleCenter: [[fallthrough]];
+		case GuiAnchor::BottomCenter:
+			finalBounds.x = parentBounds.x + ((parentBounds.width - finalBounds.width) * 0.5f);
+			break;
+		case GuiAnchor::TopRight: [[fallthrough]];
+		case GuiAnchor::MiddleRight: [[fallthrough]];
+		case GuiAnchor::BottomRight:
+			finalBounds.x = parentBounds.x + parentBounds.width - finalBounds.width;
+			break;
 	}
 
 	// Y alignment
-	if (anchor == GuiAnchor::TopLeft || anchor == GuiAnchor::TopCenter || anchor == GuiAnchor::TopRight)
+	switch (anchor)
 	{
-		finalBounds.y = parentBounds.y;
-	}
-	else if(anchor == GuiAnchor::MiddleLeft || anchor == GuiAnchor::MiddleCenter || anchor == GuiAnchor::MiddleRight)
-	{
-		finalBounds.y = parentBounds.y + (parentBounds.height / 2.0f) - ((parentBounds.height * height) / 2.0f);
-	}
-	else if(anchor == GuiAnchor::BottomLeft || anchor == GuiAnchor::BottomCenter || anchor == GuiAnchor::BottomRight)
-	{
-		finalBounds.y = parentBounds.y + parentBounds.height - (parentBounds.height * height);
+		case GuiAnchor::TopLeft: [[fallthrough]];
+		case GuiAnchor::TopCenter: [[fallthrough]];
+		case GuiAnchor::TopRight:
+			finalBounds.y = parentBounds.y;
+			break;
+		case GuiAnchor::MiddleLeft: [[fallthrough]];
+		case GuiAnchor::MiddleCenter: [[fallthrough]];
+		case GuiAnchor::MiddleRight:
+			finalBounds.y = parentBounds.y + ((parentBounds.height - finalBounds.height) * 0.5f);
+			break;
+		case GuiAnchor::BottomLeft: [[fallthrough]];
+		case GuiAnchor::BottomCenter: [[fallthrough]];
+		case GuiAnchor::BottomRight:
+			finalBounds.y = parentBounds.y + parentBounds.height - finalBounds.height;
+			break;
 	}
 
-	finalBounds.width = parentBounds.width * width;
-	finalBounds.height = parentBounds.height * height;
 	return finalBounds;
 }
 
