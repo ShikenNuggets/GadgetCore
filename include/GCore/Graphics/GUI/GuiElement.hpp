@@ -29,8 +29,8 @@ namespace Gadget
 	{
 		float x = 0.0f;
 		float y = 0.0f;
-		float width = -1.0f;
-		float height = -1.0f;
+		float width = 0.0f;
+		float height = 0.0f;
 
 		constexpr GuiBounds operator*(const ScreenCoordinate& pixelSize) const
 		{
