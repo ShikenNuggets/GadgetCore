@@ -1,5 +1,8 @@
 #include "Random.hpp"
 
+#include <chrono>
+#include <exception>
+
 #include "Logger.hpp"
 
 using namespace Gadget;
