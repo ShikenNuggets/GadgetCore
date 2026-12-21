@@ -3,6 +3,7 @@
 #include <concepts>
 #include <cstdint>
 #include <random>
+#include <type_traits>
 
 #include "Assert.hpp"
 
@@ -26,12 +27,30 @@ namespace Gadget::Random
 	public:
 		explicit Engine(SeedT seed = TrueRandomValue()) : internalEngine(seed){}
 
+		// This looks complicated but basically use 32 bit int where possible and 64 bit where necessary
+		template <std::integral T>
+		using UniformIntDistT = std::conditional_t<
+			std::is_signed_v<T>,
+			std::conditional_t<sizeof(T) <= sizeof(int32_t), int32_t, int64_t>,
+			std::conditional_t<sizeof(T) <= sizeof(uint32_t), uint32_t, uint64_t>
+		>;
+
 		// min and max are both inclusive
 		template <std::integral T>
 		inline T Range(T min, T max)
 		{
-			auto distribution = std::uniform_int_distribution<T>(min, max);
-			return distribution(internalEngine);
+			if constexpr (std::same_as<std::remove_cv_t<T>, bool>)
+			{
+				return (min == max) ? min : std::bernoulli_distribution(0.5)(internalEngine);
+			}
+			else
+			{
+				using DistT = UniformIntDistT<T>;
+				static_assert(sizeof(T) <= sizeof(DistT), "Integral type is wider than supported distribution types"); // Sanity check
+
+				auto distribution = std::uniform_int_distribution<DistT>(static_cast<DistT>(min), static_cast<DistT>(max));
+				return static_cast<T>(distribution(internalEngine));
+			}
 		}
 
 		// min and max are both inclusive
