@@ -6,7 +6,7 @@
 
 using namespace Gadget;
 
-GuiElement::GuiElement(GuiAnchor anchor, float w, float h, GuiElement* parent) : anchor(anchor), width(w), height(h), parent(parent)
+GuiElement::GuiElement(GuiAnchor anchor, float w, float h, GuiElement* parent) : parent(parent), width(w), height(h), anchor(anchor)
 {
 	GADGET_ASSERT(width >= 0.0f && width <= 1.0f, "GuiElement width must be between 0 and 1");
 	GADGET_ASSERT(height >= 0.0f && height <= 1.0f, "GuiElement height must be between 0 and 1");
