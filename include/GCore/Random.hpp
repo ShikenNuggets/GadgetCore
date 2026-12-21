@@ -1,6 +1,7 @@
 #pragma once
 
 #include <concepts>
+#include <cmath>
 #include <cstdint>
 #include <random>
 #include <type_traits>
@@ -61,8 +62,14 @@ namespace Gadget::Random
 		{			
 			GADGET_ASSERT(min <= max, "Random::Engine::Range min must be <= max");
 
-			auto distribution = std::uniform_real_distribution<T>(min, max);
-			return distribution(internalEngine);
+			if (min == max)
+			{
+				return min;
+			}
+
+			const T upper = std::nextafter(max, std::numeric_limits<T>::max());
+			auto distribution = std::uniform_real_distribution<T>(min, upper);
+			return std::min(distribution(internalEngine), max);
 		}
 
 	private:
