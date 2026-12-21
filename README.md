@@ -80,6 +80,9 @@ We use:
 * [assimp](https://github.com/assimp/assimp)
 * [nlohmann/json](https://github.com/nlohmann/json.git)
 
+## AI Usage
+This project is primarily human-authored. AI tools are used to assist with research, review, debugging, writing tests, and updating build scripts. The core codebase is hand-written. All changes are carefully reviewed and fully understood by a human.
+
 ## License
 
 GadgetCore is licensed under the MIT License. See [LICENSE](LICENSE) for details.
