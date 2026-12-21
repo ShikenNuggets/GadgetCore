@@ -12,25 +12,12 @@
 
 #include <GCore/Logger.hpp>
 
+#include "TestUtils.hpp"
+
 using namespace Gadget;
 
 namespace
 {
-	struct ScopedLoggerCleanup
-	{
-		ScopedLoggerCleanup() = default;
-
-		~ScopedLoggerCleanup()
-		{
-			Logger::Init({});
-		}
-
-		ScopedLoggerCleanup(const ScopedLoggerCleanup&) = delete;
-		ScopedLoggerCleanup(ScopedLoggerCleanup&&) = delete;
-		ScopedLoggerCleanup& operator=(const ScopedLoggerCleanup&) = delete;
-		ScopedLoggerCleanup& operator=(ScopedLoggerCleanup&&) = delete;
-	};
-
 	void JoinThreads(std::vector<std::thread>& threads)
 	{
 		for (auto& thread : threads)
@@ -56,7 +43,7 @@ TEST_CASE("Logger::SeverityToString", "[logger_severity_to_string]")
 
 TEST_CASE("Logger::Init", "[logger_init]")
 {
-	const ScopedLoggerCleanup cleanup;
+	const TestUtils::ScopedLoggerReset cleanup;
 
 	SECTION("Registers, replaces, and clears callback")
 	{
@@ -170,70 +157,49 @@ TEST_CASE("Logger::Init", "[logger_init]")
 
 TEST_CASE("Logger::Log", "[logger_log]")
 {
-	const ScopedLoggerCleanup cleanup;
+	const TestUtils::ScopedLoggerReset cleanup;
 
 	SECTION("Formats severity, message, filename, and line")
 	{
-		struct CapturedLog
-		{
-			Logger::Severity severity;
-			std::string message;
-		};
-		std::vector<CapturedLog> captured;
-
-		Logger::Init([&](Logger::Severity severity, std::string message)
-		{
-			captured.push_back({ .severity = severity, .message = std::move(message) });
-		});
+		const TestUtils::ScopedLogCapture capture;
 
 		Logger::Log(Logger::Severity::Info, "plain message");
 		Logger::Log(Logger::Severity::Warning, "warning message");
 		Logger::Log(Logger::Severity::Error, "error message");
 
 	#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE(captured.size() == 3);
-		if (captured.size() < 3)
+		REQUIRE(capture.logs.size() == 3);
+		if (capture.logs.size() < 3)
 		{
 			return;
 		}
 
-		REQUIRE(captured.at(0).severity == Logger::Severity::Info);
-		REQUIRE(captured.at(0).message.find("[GCORE][INFO] plain message [LoggerTests.cpp:") == 0);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::Info);
+		REQUIRE(capture.logs.at(0).message.find("[GCORE][INFO] plain message [LoggerTests.cpp:") == 0);
 
-		REQUIRE(captured.at(1).severity == Logger::Severity::Warning);
-		REQUIRE(captured.at(1).message.find("[GCORE][WARNING] warning message [LoggerTests.cpp:") == 0);
+		REQUIRE(capture.logs.at(1).severity == Logger::Severity::Warning);
+		REQUIRE(capture.logs.at(1).message.find("[GCORE][WARNING] warning message [LoggerTests.cpp:") == 0);
 
-		REQUIRE(captured.at(2).severity == Logger::Severity::Error);
-		REQUIRE(captured.at(2).message.find("[GCORE][ERROR] error message [LoggerTests.cpp:") == 0);
+		REQUIRE(capture.logs.at(2).severity == Logger::Severity::Error);
+		REQUIRE(capture.logs.at(2).message.find("[GCORE][ERROR] error message [LoggerTests.cpp:") == 0);
 	#else
-		REQUIRE(captured.empty());
+		REQUIRE(capture.logs.empty());
 	#endif
 	}
 
 	SECTION("FatalError logs without throwing")
 	{
-		bool callbackInvoked = false;
-		Logger::Severity callbackSeverity = Logger::Severity::None;
-		std::string callbackMessage;
-
-		Logger::Init([&](Logger::Severity severity, std::string message)
-		{
-			callbackInvoked = true;
-			callbackSeverity = severity;
-			callbackMessage = std::move(message);
-		});
+		const TestUtils::ScopedLogCapture capture;
 
 		static_assert(noexcept(Logger::Log(Logger::Severity::FatalError, std::declval<std::string_view>(), std::declval<std::source_location>())));
 		REQUIRE_NOTHROW(Logger::Log(Logger::Severity::FatalError, "fatal failure"));
 
 	#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE(callbackInvoked);
-		REQUIRE(callbackSeverity == Logger::Severity::FatalError);
-		REQUIRE(callbackMessage.contains("fatal failure"));
+		REQUIRE(capture.logs.size() == 1);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::FatalError);
+		REQUIRE(capture.logs.at(0).message.contains("fatal failure"));
 	#else
-		REQUIRE_FALSE(callbackInvoked);
-		REQUIRE(callbackSeverity == Logger::Severity::None);
-		REQUIRE(callbackMessage.empty());
+		REQUIRE(capture.logs.empty());
 	#endif
 	}
 
@@ -251,62 +217,48 @@ TEST_CASE("Logger::Log", "[logger_log]")
 
 TEST_CASE("GADGET_LOG", "[gadget_log]")
 {
-	const ScopedLoggerCleanup cleanup;
+	const TestUtils::ScopedLoggerReset cleanup;
 
 	SECTION("Formats variadic and non-variadic macro messages")
 	{
-		struct CapturedLog
-		{
-			Logger::Severity severity;
-			std::string message;
-		};
-		std::vector<CapturedLog> captured;
-
-		Logger::Init([&](Logger::Severity severity, std::string message)
-		{
-			captured.push_back({ .severity = severity, .message = std::move(message) });
-		});
+		const TestUtils::ScopedLogCapture capture;
 
 		GADGET_LOG_INFO("plain message");
 		GADGET_LOG_WARNING("value {} and {}", 42, "text");
 		GADGET_LOG_ERROR("error detail: {}", 7);
 
 	#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE(captured.size() == 3);
-		if (captured.size() < 3)
+		REQUIRE(capture.logs.size() == 3);
+		if (capture.logs.size() < 3)
 		{
 			return;
 		}
 
-		REQUIRE(captured.at(0).severity == Logger::Severity::Info);
-		REQUIRE(captured.at(0).message.contains("[GCORE][INFO] plain message [LoggerTests.cpp:"));
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::Info);
+		REQUIRE(capture.logs.at(0).message.contains("[GCORE][INFO] plain message [LoggerTests.cpp:"));
 
-		REQUIRE(captured.at(1).severity == Logger::Severity::Warning);
-		REQUIRE(captured.at(1).message.contains("[GCORE][WARNING] value 42 and text [LoggerTests.cpp:"));
+		REQUIRE(capture.logs.at(1).severity == Logger::Severity::Warning);
+		REQUIRE(capture.logs.at(1).message.contains("[GCORE][WARNING] value 42 and text [LoggerTests.cpp:"));
 
-		REQUIRE(captured.at(2).severity == Logger::Severity::Error);
-		REQUIRE(captured.at(2).message.contains("[GCORE][ERROR] error detail: 7 [LoggerTests.cpp:"));
+		REQUIRE(capture.logs.at(2).severity == Logger::Severity::Error);
+		REQUIRE(capture.logs.at(2).message.contains("[GCORE][ERROR] error detail: 7 [LoggerTests.cpp:"));
 
 		static_assert(noexcept(Logger::LogFormatted<Logger::Severity::Error>(std::declval<std::source_location>(), std::declval<std::format_string<int>>(), 7)));
 		REQUIRE_NOTHROW(([&]() { GADGET_LOG_FATAL_ERROR("fatal failure {}", 99); }()));
-		REQUIRE(captured.size() == 4);
-		REQUIRE(captured.at(3).severity == Logger::Severity::FatalError);
-		REQUIRE(captured.at(3).message.contains("fatal failure 99"));
+		REQUIRE(capture.logs.size() == 4);
+		REQUIRE(capture.logs.at(3).severity == Logger::Severity::FatalError);
+		REQUIRE(capture.logs.at(3).message.contains("fatal failure 99"));
 	#else
-		REQUIRE(captured.empty());
+		REQUIRE(capture.logs.empty());
 
 		REQUIRE_NOTHROW(([&]() { GADGET_LOG_FATAL_ERROR("fatal failure {}", 99); }()));
-		REQUIRE(captured.empty());
+		REQUIRE(capture.logs.empty());
 	#endif
 	}
 
 	SECTION("Macros expand cleanly inside unbraced if/else branches")
 	{
-		std::vector<std::string> captured;
-		Logger::Init([&](Logger::Severity, std::string message)
-		{
-			captured.push_back(std::move(message));
-		});
+		const TestUtils::ScopedLogCapture capture;
 
 		const bool branch = false;
 		// NOLINTBEGIN(readability-braces-around-statements,google-readability-braces-around-statements)
@@ -318,10 +270,10 @@ TEST_CASE("GADGET_LOG", "[gadget_log]")
 		// NOLINTEND(readability-braces-around-statements,google-readability-braces-around-statements)
 
 	#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE(captured.size() == 1);
-		REQUIRE(captured.at(0).contains("fallback 1"));
+		REQUIRE(capture.logs.size() == 1);
+		REQUIRE(capture.logs.at(0).message.contains("fallback 1"));
 	#else
-		REQUIRE(captured.empty());
+		REQUIRE(capture.logs.empty());
 
 		const auto runUnbracedFatalElse = [&]()
 		{
@@ -333,14 +285,14 @@ TEST_CASE("GADGET_LOG", "[gadget_log]")
 			// NOLINTEND(readability-braces-around-statements,google-readability-braces-around-statements)
 		};
 		REQUIRE_NOTHROW(runUnbracedFatalElse());
-		REQUIRE(captured.empty());
+		REQUIRE(capture.logs.empty());
 	#endif
 	}
 }
 
 TEST_CASE("Logger::SimpleInit", "[logger_simple_init]")
 {
-	const ScopedLoggerCleanup cleanup;
+	const TestUtils::ScopedLoggerReset cleanup;
 
 	SECTION("Mode::None clears any previous logger callback")
 	{

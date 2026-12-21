@@ -3,32 +3,17 @@
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
-#include <string>
 
 #include <catch2/catch_all.hpp>
 
-#include <GCore/Logger.hpp>
 #include <GCore/Random.hpp>
+
+#include "TestUtils.hpp"
 
 using namespace Gadget;
 
 namespace
 {
-	struct ScopedLoggerReset
-	{
-		ScopedLoggerReset() = default;
-
-		~ScopedLoggerReset()
-		{
-			Logger::Init({});
-		}
-
-		ScopedLoggerReset(const ScopedLoggerReset&) = delete;
-		ScopedLoggerReset(ScopedLoggerReset&&) = delete;
-		ScopedLoggerReset& operator=(const ScopedLoggerReset&) = delete;
-		ScopedLoggerReset& operator=(ScopedLoggerReset&&) = delete;
-	};
-
 	template <typename T>
 	void VerifyIntegralRange(T minVal, T maxVal)
 	{
@@ -199,8 +184,7 @@ TEST_CASE("Random::Engine::Range integral types", "[random_engine_range_integral
 #ifdef GADGET_BUILD_NO_ASSERT
 	SECTION("Throws when min > max if assertions log and throw")
 	{
-		const ScopedLoggerReset loggerReset;
-		Logger::Init([](Logger::Severity, const std::string&) {});
+		const TestUtils::ScopedLogSilencer silencer;
 
 		Random::Engine engine(0);
 		REQUIRE_THROWS_AS(engine.Range(10, 5), std::runtime_error);
@@ -232,8 +216,7 @@ TEST_CASE("Random::Engine::Range floating-point types", "[random_engine_range_fl
 #ifdef GADGET_BUILD_NO_ASSERT
 	SECTION("Throws when min > max if assertions log and throw")
 	{
-		const ScopedLoggerReset loggerReset;
-		Logger::Init([](Logger::Severity, const std::string&) {});
+		const TestUtils::ScopedLogSilencer silencer;
 
 		Random::Engine engine(0);
 		REQUIRE_THROWS_AS(engine.Range(1.0f, 0.0f), std::runtime_error);

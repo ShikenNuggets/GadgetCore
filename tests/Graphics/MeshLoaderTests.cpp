@@ -1,7 +1,5 @@
 #include <array>
-#include <atomic>
 #include <bit>
-#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -10,71 +8,18 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <system_error>
-#include <vector>
 
 #include <catch2/catch_all.hpp>
 
 #include <GCore/Graphics/MeshLoader.hpp>
 #include <GCore/Logger.hpp>
 
+#include "TestUtils.hpp"
+
 using namespace Gadget;
 
 namespace
 {
-	struct ScopedTempDir
-	{
-		std::filesystem::path path;
-
-		ScopedTempDir()
-		{
-			static std::atomic<uint64_t> counter{ 0 };
-			const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-			const auto dirName = std::format("GadgetCore_MeshLoaderTests_{}_{}", stamp, counter.fetch_add(1));
-			path = std::filesystem::temp_directory_path() / dirName;
-			std::filesystem::create_directories(path);
-		}
-
-		~ScopedTempDir()
-		{
-			try
-			{
-				std::error_code ec;
-				std::filesystem::remove_all(path, ec);
-			}
-			catch (...) // NOLINT(bugprone-empty-catch)
-			{
-			}
-		}
-
-		ScopedTempDir(const ScopedTempDir&) = delete;
-		ScopedTempDir(ScopedTempDir&&) = delete;
-		ScopedTempDir& operator=(const ScopedTempDir&) = delete;
-		ScopedTempDir& operator=(ScopedTempDir&&) = delete;
-	};
-
-	struct ScopedLoggerReset
-	{
-		ScopedLoggerReset() = default;
-
-		~ScopedLoggerReset()
-		{
-			Logger::Init({});
-		}
-
-		ScopedLoggerReset(const ScopedLoggerReset&) = delete;
-		ScopedLoggerReset(ScopedLoggerReset&&) = delete;
-		ScopedLoggerReset& operator=(const ScopedLoggerReset&) = delete;
-		ScopedLoggerReset& operator=(ScopedLoggerReset&&) = delete;
-	};
-
-	std::filesystem::path WriteTextFile(const std::filesystem::path& filePath, std::string_view contents)
-	{
-		std::ofstream out(filePath, std::ios::binary);
-		out.write(contents.data(), static_cast<std::streamsize>(contents.size()));
-		return filePath;
-	}
-
 	std::filesystem::path WriteGltfTriangle(
 		const std::filesystem::path& dir,
 		std::string_view nodesJson,
@@ -142,7 +87,7 @@ namespace
 			sizeof(bin)
 		);
 
-		return WriteTextFile(dir / "scene.gltf", gltf);
+		return TestUtils::WriteTextFile(dir / "scene.gltf", gltf);
 	}
 
 	Vector3F ComputeTriangleCross(const MeshData& mesh)
@@ -162,16 +107,11 @@ namespace
 
 TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 {
-	const ScopedTempDir temp;
+	const TestUtils::ScopedTempDir temp("GadgetCore_MeshLoaderTests");
 
 	SECTION("Returns empty model and warns for missing paths or directories")
 	{
-		const ScopedLoggerReset loggerReset;
-		std::vector<Logger::Severity> severities;
-		Logger::Init([&](Logger::Severity severity, const std::string&)
-		{
-			severities.push_back(severity);
-		});
+		const TestUtils::ScopedLogCapture capture;
 
 		const ModelData missing = MeshLoader::LoadMeshFromFile(temp.path / "missing.obj");
 		REQUIRE(missing.meshes.empty());
@@ -180,33 +120,28 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 		REQUIRE(directory.meshes.empty());
 
 	#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE(severities.size() == 2);
-		REQUIRE(severities.at(0) == Logger::Severity::Warning);
-		REQUIRE(severities.at(1) == Logger::Severity::Warning);
+		REQUIRE(capture.logs.size() == 2);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::Warning);
+		REQUIRE(capture.logs.at(1).severity == Logger::Severity::Warning);
 	#else
-		REQUIRE(severities.empty());
+		REQUIRE(capture.logs.empty());
 	#endif
 	}
 
 	SECTION("Returns empty model and logs error when Assimp fails to parse")
 	{
-		const ScopedLoggerReset loggerReset;
-		std::vector<Logger::Severity> severities;
-		Logger::Init([&](Logger::Severity severity, const std::string&)
-		{
-			severities.push_back(severity);
-		});
+		const TestUtils::ScopedLogCapture capture;
 
-		const auto badFile = WriteTextFile(temp.path / "broken.gltf", "{ not valid gltf json");
+		const auto badFile = TestUtils::WriteTextFile(temp.path / "broken.gltf", "{ not valid gltf json");
 		const ModelData model = MeshLoader::LoadMeshFromFile(badFile);
 		REQUIRE(model.meshes.empty());
 
 	#ifndef GADGET_BUILD_LOGGING_NONE
 		#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE(severities.size() == 1);
-		REQUIRE(severities.at(0) == Logger::Severity::Error);
+		REQUIRE(capture.logs.size() == 1);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::Error);
 		#else
-		REQUIRE(severities.empty());
+		REQUIRE(capture.logs.empty());
 		#endif
 	#endif
 	}
@@ -214,8 +149,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 #ifdef GADGET_BUILD_NO_ASSERT
 	SECTION("Throws on empty path when assertions log and throw")
 	{
-		const ScopedLoggerReset loggerReset;
-		Logger::Init([](Logger::Severity, const std::string&) {});
+		const TestUtils::ScopedLogSilencer silencer;
 
 		REQUIRE_THROWS_AS(MeshLoader::LoadMeshFromFile(""), std::runtime_error);
 	}
@@ -223,7 +157,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 
 	SECTION("Loads and triangulates a quad OBJ with normals and flipped UVs")
 	{
-		const auto objFile = WriteTextFile(
+		const auto objFile = TestUtils::WriteTextFile(
 			temp.path / "quad.obj",
 			"v 0.0 0.0 0.0\n"
 			"v 2.0 0.0 0.0\n"
@@ -392,7 +326,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 
 	SECTION("Filters out point and line primitives while preserving triangles")
 	{
-		const auto objFile = WriteTextFile(
+		const auto objFile = TestUtils::WriteTextFile(
 			temp.path / "mixed_primitives.obj",
 			"v 0.0 0.0 0.0\n"
 			"v 1.0 0.0 0.0\n"
@@ -419,7 +353,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 
 	SECTION("Returns empty model for meshes without triangle faces")
 	{
-		const auto lineAndPointFile = WriteTextFile(
+		const auto lineAndPointFile = TestUtils::WriteTextFile(
 			temp.path / "lines_and_points.obj",
 			"v 0.0 0.0 0.0\n"
 			"v 1.0 0.0 0.0\n"
@@ -427,12 +361,11 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 			"l 1 2\n"
 		);
 
-		const ScopedLoggerReset loggerReset;
-		Logger::Init([](Logger::Severity, const std::string&) {});
+		const TestUtils::ScopedLogSilencer silencer;
 
 		REQUIRE(MeshLoader::LoadMeshFromFile(lineAndPointFile).meshes.empty());
 
-		const auto pointsOnlyFile = WriteTextFile(
+		const auto pointsOnlyFile = TestUtils::WriteTextFile(
 			temp.path / "points_only.obj",
 			"v 0.0 0.0 0.0\n"
 			"v 1.0 0.0 0.0\n"
@@ -444,7 +377,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 
 	SECTION("Generates smooth unit normals when source mesh has none")
 	{
-		const auto objFile = WriteTextFile(
+		const auto objFile = TestUtils::WriteTextFile(
 			temp.path / "no_normals.obj",
 			"v 0.0 0.0 0.0\n"
 			"v 1.0 0.0 0.0\n"
@@ -471,7 +404,7 @@ TEST_CASE("MeshLoader::LoadMeshFromFile", "[mesh_loader_load_mesh_from_file]")
 
 	SECTION("Preserves authored normals on an open planar surface")
 	{
-		const auto objFile = WriteTextFile(
+		const auto objFile = TestUtils::WriteTextFile(
 			temp.path / "open_plane_neg_z.obj",
 			"v 0.0 0.0 0.0\n"
 			"v 1.0 0.0 0.0\n"

@@ -8,26 +8,10 @@
 #include <GCore/Graphics/GUI/GuiElement.hpp>
 #include <GCore/Logger.hpp>
 
+#include "TestUtils.hpp"
+
 using namespace Gadget;
 using Catch::Approx;
-
-namespace
-{
-	struct ScopedLoggerReset
-	{
-		ScopedLoggerReset() = default;
-
-		~ScopedLoggerReset()
-		{
-			Logger::Init({});
-		}
-
-		ScopedLoggerReset(const ScopedLoggerReset&) = delete;
-		ScopedLoggerReset(ScopedLoggerReset&&) = delete;
-		ScopedLoggerReset& operator=(const ScopedLoggerReset&) = delete;
-		ScopedLoggerReset& operator=(ScopedLoggerReset&&) = delete;
-	};
-}
 
 TEST_CASE("GuiElement::GuiElement", "[gui_element_constructor]")
 {
@@ -49,8 +33,7 @@ TEST_CASE("GuiElement::GuiElement", "[gui_element_constructor]")
 #ifdef GADGET_BUILD_NO_ASSERT
 	SECTION("Rejects out-of-range and NaN dimensions when assertions log and throw")
 	{
-		const ScopedLoggerReset loggerReset;
-		Logger::Init([](Logger::Severity, const std::string&) {});
+		const TestUtils::ScopedLogSilencer silencer;
 
 		const float nan = std::numeric_limits<float>::quiet_NaN();
 		REQUIRE_THROWS_AS(GuiElement(GuiAnchor::TopLeft, -0.1f, 0.5f), std::runtime_error);
@@ -216,8 +199,7 @@ TEST_CASE("GuiElement::SetWidth", "[gui_element_set_width]")
 #ifdef GADGET_BUILD_NO_ASSERT
 	SECTION("Rejects out-of-range and NaN widths when assertions log and throw")
 	{
-		const ScopedLoggerReset loggerReset;
-		Logger::Init([](Logger::Severity, const std::string&) {});
+		const TestUtils::ScopedLogSilencer silencer;
 
 		REQUIRE_THROWS_AS(element.SetWidth(-0.1f), std::runtime_error);
 		REQUIRE_THROWS_AS(element.SetWidth(1.1f), std::runtime_error);
@@ -237,8 +219,7 @@ TEST_CASE("GuiElement::SetHeight", "[gui_element_set_height]")
 #ifdef GADGET_BUILD_NO_ASSERT
 	SECTION("Rejects out-of-range and NaN heights when assertions log and throw")
 	{
-		const ScopedLoggerReset loggerReset;
-		Logger::Init([](Logger::Severity, const std::string&) {});
+		const TestUtils::ScopedLogSilencer silencer;
 
 		REQUIRE_THROWS_AS(element.SetHeight(-0.1f), std::runtime_error);
 		REQUIRE_THROWS_AS(element.SetHeight(1.1f), std::runtime_error);
@@ -263,12 +244,7 @@ TEST_CASE("GuiElement::SetParent", "[gui_element_set_parent]")
 
 	SECTION("Rejects self-parenting and preserves existing parent")
 	{
-		const ScopedLoggerReset loggerReset;
-		std::vector<Logger::Severity> severities;
-		Logger::Init([&](Logger::Severity severity, const std::string&)
-		{
-			severities.push_back(severity);
-		});
+		const TestUtils::ScopedLogCapture capture;
 
 		auto parentElement = GuiElement(GuiAnchor::MiddleCenter, 0.5f, 0.5f);
 		auto childElement = GuiElement(GuiAnchor::TopLeft, 0.3f, 0.3f, &parentElement);
@@ -276,21 +252,16 @@ TEST_CASE("GuiElement::SetParent", "[gui_element_set_parent]")
 		REQUIRE(childElement.GetParent() == &parentElement);
 
 	#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE(severities.size() == 1);
-		REQUIRE(severities.at(0) == Logger::Severity::Error);
+		REQUIRE(capture.logs.size() == 1);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::Error);
 	#else
-		REQUIRE(severities.empty());
+		REQUIRE(capture.logs.empty());
 	#endif
 	}
 
 	SECTION("Rejects direct and transitive descendant cycles")
 	{
-		const ScopedLoggerReset loggerReset;
-		std::vector<Logger::Severity> severities;
-		Logger::Init([&](Logger::Severity severity, const std::string&)
-		{
-			severities.push_back(severity);
-		});
+		const TestUtils::ScopedLogCapture capture;
 
 		auto root = GuiElement(GuiAnchor::MiddleCenter, 1.0f, 1.0f);
 		auto grandparent = GuiElement(GuiAnchor::TopLeft, 0.8f, 0.8f, &root);
@@ -304,11 +275,11 @@ TEST_CASE("GuiElement::SetParent", "[gui_element_set_parent]")
 		REQUIRE(grandparent.GetParent() == &root);
 
 	#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE(severities.size() == 2);
-		REQUIRE(severities.at(0) == Logger::Severity::Error);
-		REQUIRE(severities.at(1) == Logger::Severity::Error);
+		REQUIRE(capture.logs.size() == 2);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::Error);
+		REQUIRE(capture.logs.at(1).severity == Logger::Severity::Error);
 	#else
-		REQUIRE(severities.empty());
+		REQUIRE(capture.logs.empty());
 	#endif
 	}
 }

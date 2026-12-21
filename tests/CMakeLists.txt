@@ -14,6 +14,10 @@ set_target_properties(GadgetCoreTests PROPERTIES
 )
 GadgetCore_EnableIPO(GadgetCoreTests)
 
+target_include_directories(GadgetCoreTests PRIVATE
+	"${CMAKE_CURRENT_SOURCE_DIR}"
+)
+
 target_include_directories(GadgetCoreTests SYSTEM PRIVATE
 	$<TARGET_PROPERTY:Catch2::Catch2WithMain,INTERFACE_INCLUDE_DIRECTORIES>
 )

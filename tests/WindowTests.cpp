@@ -9,6 +9,8 @@
 #include <GCore/Logger.hpp>
 #include <GCore/Window.hpp>
 
+#include "TestUtils.hpp"
+
 using namespace Gadget;
 using Catch::Approx;
 
@@ -32,21 +34,6 @@ namespace
 		ScopedDummyVideoDriver(ScopedDummyVideoDriver&&) = delete;
 		ScopedDummyVideoDriver& operator=(const ScopedDummyVideoDriver&) = delete;
 		ScopedDummyVideoDriver& operator=(ScopedDummyVideoDriver&&) = delete;
-	};
-
-	struct ScopedLoggerReset
-	{
-		ScopedLoggerReset() = default;
-
-		~ScopedLoggerReset()
-		{
-			Logger::Init({});
-		}
-
-		ScopedLoggerReset(const ScopedLoggerReset&) = delete;
-		ScopedLoggerReset(ScopedLoggerReset&&) = delete;
-		ScopedLoggerReset& operator=(const ScopedLoggerReset&) = delete;
-		ScopedLoggerReset& operator=(ScopedLoggerReset&&) = delete;
 	};
 }
 
@@ -127,7 +114,7 @@ TEST_CASE("Window::Window", "[window_constructor]")
 TEST_CASE("Window::SetSize", "[window_set_size]")
 {
 	const ScopedDummyVideoDriver dummyVideo;
-	const ScopedLoggerReset loggerReset;
+	const TestUtils::ScopedLoggerReset loggerReset;
 
 	Window window(800, 600, RenderAPI::None);
 
@@ -150,11 +137,7 @@ TEST_CASE("Window::SetSize", "[window_set_size]")
 
 	SECTION("Rejects non-positive dimensions without overwriting existing size")
 	{
-		std::vector<Logger::Severity> severities;
-		Logger::Init([&](Logger::Severity severity, const std::string&)
-		{
-			severities.push_back(severity);
-		});
+		const TestUtils::ScopedLogCapture capture;
 
 		window.SetSize(0, 500);
 		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
@@ -163,11 +146,11 @@ TEST_CASE("Window::SetSize", "[window_set_size]")
 		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
 
 	#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE(severities.size() == 2);
-		REQUIRE(severities.at(0) == Logger::Severity::Error);
-		REQUIRE(severities.at(1) == Logger::Severity::Error);
+		REQUIRE(capture.logs.size() == 2);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::Error);
+		REQUIRE(capture.logs.at(1).severity == Logger::Severity::Error);
 	#else
-		REQUIRE(severities.empty());
+		REQUIRE(capture.logs.empty());
 	#endif
 	}
 }
@@ -197,7 +180,7 @@ TEST_CASE("Window::GetSurfaceView", "[window_get_surface_view]")
 TEST_CASE("Window::UpdateWindowSurface", "[window_update_window_surface]")
 {
 	const ScopedDummyVideoDriver dummyVideo;
-	const ScopedLoggerReset loggerReset;
+	const TestUtils::ScopedLoggerReset loggerReset;
 
 	std::vector<std::string> errors;
 	Logger::Init([&](Logger::Severity severity, const std::string& message)

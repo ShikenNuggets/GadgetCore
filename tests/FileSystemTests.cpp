@@ -1,63 +1,20 @@
-#include <atomic>
-#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <fstream>
-#include <iterator>
 #include <string>
-#include <system_error>
 #include <vector>
 
 #include <catch2/catch_all.hpp>
 
 #include <GCore/FileSystem.hpp>
 
+#include "TestUtils.hpp"
+
 using namespace Gadget;
-
-namespace
-{
-	struct ScopedTempDir
-	{
-		std::filesystem::path path;
-
-		ScopedTempDir()
-		{
-			static std::atomic<uint64_t> counter{ 0 };
-			const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-			const auto dirName = std::format("GadgetCore_FileSystemTests_{}_{}", stamp, counter.fetch_add(1));
-			path = std::filesystem::temp_directory_path() / dirName;
-			std::filesystem::create_directories(path);
-		}
-
-		~ScopedTempDir()
-		{
-			try
-			{
-				std::error_code ec;
-				std::filesystem::remove_all(path, ec);
-			}
-			catch (...) // NOLINT(bugprone-empty-catch)
-			{
-			}
-		}
-
-		ScopedTempDir(const ScopedTempDir&) = delete;
-		ScopedTempDir(ScopedTempDir&&) = delete;
-		ScopedTempDir& operator=(const ScopedTempDir&) = delete;
-		ScopedTempDir& operator=(ScopedTempDir&&) = delete;
-	};
-
-	std::string ReadStreamContents(const std::filesystem::path& filePath)
-	{
-		std::ifstream in(filePath);
-		return { std::istreambuf_iterator<char>(in), {} };
-	}
-}
 
 TEST_CASE("FileSystem::FileExists", "[filesystem_file_exists]")
 {
-	const ScopedTempDir temp;
+	const TestUtils::ScopedTempDir temp("GadgetCore_FileSystemTests");
 
 	SECTION("Returns false for missing paths, empty paths, and directories")
 	{
@@ -69,10 +26,7 @@ TEST_CASE("FileSystem::FileExists", "[filesystem_file_exists]")
 	SECTION("Returns true for an existing regular file")
 	{
 		const auto file = temp.path / "present.txt";
-		{
-			std::ofstream out(file);
-			out << "ok";
-		}
+		TestUtils::WriteTextFile(file, "ok");
 
 		REQUIRE(FileSystem::FileExists(file));
 	}
@@ -80,15 +34,12 @@ TEST_CASE("FileSystem::FileExists", "[filesystem_file_exists]")
 
 TEST_CASE("FileSystem::DirExists", "[filesystem_dir_exists]")
 {
-	const ScopedTempDir temp;
+	const TestUtils::ScopedTempDir temp("GadgetCore_FileSystemTests");
 
 	SECTION("Returns false for missing paths, empty paths, and regular files")
 	{
 		const auto file = temp.path / "file.txt";
-		{
-			std::ofstream out(file);
-			out << "ok";
-		}
+		TestUtils::WriteTextFile(file, "ok");
 
 		REQUIRE_FALSE(FileSystem::DirExists({}));
 		REQUIRE_FALSE(FileSystem::DirExists(temp.path / "missing_dir"));
@@ -103,7 +54,7 @@ TEST_CASE("FileSystem::DirExists", "[filesystem_dir_exists]")
 
 TEST_CASE("FileSystem::CreateDirectory", "[filesystem_create_directory]")
 {
-	const ScopedTempDir temp;
+	const TestUtils::ScopedTempDir temp("GadgetCore_FileSystemTests");
 
 	SECTION("Creates a single directory")
 	{
@@ -135,10 +86,7 @@ TEST_CASE("FileSystem::CreateDirectory", "[filesystem_create_directory]")
 	SECTION("Returns FileIO when blocked by an existing file")
 	{
 		const auto blockingFile = temp.path / "file.txt";
-		{
-			std::ofstream out(blockingFile);
-			out << "data";
-		}
+		TestUtils::WriteTextFile(blockingFile, "data");
 
 		REQUIRE(FileSystem::CreateDirectory(blockingFile) == ErrorCode::FileIO);
 		REQUIRE(FileSystem::CreateDirectory(blockingFile / "child") == ErrorCode::FileIO);
@@ -147,7 +95,7 @@ TEST_CASE("FileSystem::CreateDirectory", "[filesystem_create_directory]")
 
 TEST_CASE("FileSystem::CreateFile", "[filesystem]")
 {
-	const ScopedTempDir temp;
+	const TestUtils::ScopedTempDir temp("GadgetCore_FileSystemTests");
 
 	SECTION("Creates a file in an existing directory")
 	{
@@ -167,17 +115,10 @@ TEST_CASE("FileSystem::CreateFile", "[filesystem]")
 	SECTION("Leaves existing file contents untouched")
 	{
 		const auto file = temp.path / "existing.txt";
-		{
-			std::ofstream out(file);
-			out << "keep me";
-		}
+		TestUtils::WriteTextFile(file, "keep me");
 
 		REQUIRE(FileSystem::CreateFile(file) == ErrorCode::OK);
-
-		std::ifstream in(file);
-		std::string contents;
-		std::getline(in, contents);
-		REQUIRE(contents == "keep me");
+		REQUIRE(TestUtils::ReadTextFile(file) == "keep me");
 	}
 
 	SECTION("Returns FileIO for empty paths or existing directories")
@@ -192,14 +133,14 @@ TEST_CASE("FileSystem::CreateFile", "[filesystem]")
 
 TEST_CASE("FileSystem::WriteToFile", "[filesystem_write_to_file]")
 {
-	const ScopedTempDir temp;
+	const TestUtils::ScopedTempDir temp("GadgetCore_FileSystemTests");
 
 	SECTION("Append creates missing nested file and appends without adding a newline")
 	{
 		const auto file = temp.path / "logs" / "append.txt";
 		REQUIRE(FileSystem::WriteToFile(file, "hello") == ErrorCode::OK);
 		REQUIRE(FileSystem::WriteToFile(file, " world", FileSystem::WriteType::Append) == ErrorCode::OK);
-		REQUIRE(ReadStreamContents(file) == "hello world");
+		REQUIRE(TestUtils::ReadTextFile(file) == "hello world");
 	}
 
 	SECTION("AppendNewLine appends content followed by a newline")
@@ -207,7 +148,7 @@ TEST_CASE("FileSystem::WriteToFile", "[filesystem_write_to_file]")
 		const auto file = temp.path / "logs" / "lines.txt";
 		REQUIRE(FileSystem::WriteToFile(file, "first", FileSystem::WriteType::AppendNewLine) == ErrorCode::OK);
 		REQUIRE(FileSystem::WriteToFile(file, "second", FileSystem::WriteType::AppendNewLine) == ErrorCode::OK);
-		REQUIRE(ReadStreamContents(file) == "first\nsecond\n");
+		REQUIRE(TestUtils::ReadTextFile(file) == "first\nsecond\n");
 	}
 
 	SECTION("Clear erases all existing contents before writing new content")
@@ -215,10 +156,10 @@ TEST_CASE("FileSystem::WriteToFile", "[filesystem_write_to_file]")
 		const auto file = temp.path / "clear.txt";
 		REQUIRE(FileSystem::WriteToFile(file, "the quick brown fox", FileSystem::WriteType::Overwrite) == ErrorCode::OK);
 		REQUIRE(FileSystem::WriteToFile(file, "the rapid", FileSystem::WriteType::Clear) == ErrorCode::OK);
-		REQUIRE(ReadStreamContents(file) == "the rapid");
+		REQUIRE(TestUtils::ReadTextFile(file) == "the rapid");
 
 		REQUIRE(FileSystem::WriteToFile(file, "", FileSystem::WriteType::Clear) == ErrorCode::OK);
-		REQUIRE(ReadStreamContents(file).empty());
+		REQUIRE(TestUtils::ReadTextFile(file).empty());
 	}
 
 	SECTION("Overwrite writes from the start without truncating trailing existing contents")
@@ -226,17 +167,17 @@ TEST_CASE("FileSystem::WriteToFile", "[filesystem_write_to_file]")
 		const auto file = temp.path / "overwrite.txt";
 		REQUIRE(FileSystem::WriteToFile(file, "the quick brown fox", FileSystem::WriteType::Clear) == ErrorCode::OK);
 		REQUIRE(FileSystem::WriteToFile(file, "the rapid", FileSystem::WriteType::Overwrite) == ErrorCode::OK);
-		REQUIRE(ReadStreamContents(file) == "the rapid brown fox");
+		REQUIRE(TestUtils::ReadTextFile(file) == "the rapid brown fox");
 
 		REQUIRE(FileSystem::WriteToFile(file, "the rapid brown fox jumped", FileSystem::WriteType::Overwrite) == ErrorCode::OK);
-		REQUIRE(ReadStreamContents(file) == "the rapid brown fox jumped");
+		REQUIRE(TestUtils::ReadTextFile(file) == "the rapid brown fox jumped");
 	}
 
 	SECTION("Overwrite creates a new file cleanly when it does not exist yet")
 	{
 		const auto file = temp.path / "new_overwrite.txt";
 		REQUIRE(FileSystem::WriteToFile(file, "fresh", FileSystem::WriteType::Overwrite) == ErrorCode::OK);
-		REQUIRE(ReadStreamContents(file) == "fresh");
+		REQUIRE(TestUtils::ReadTextFile(file) == "fresh");
 	}
 
 	SECTION("Returns FileIO for empty paths or existing directories")
@@ -315,7 +256,7 @@ TEST_CASE("FileSystem::WriteToFile", "[filesystem_write_to_file]")
 
 TEST_CASE("FileSystem::ReadFileToString", "[filesystem_read_file_to_string]")
 {
-	const ScopedTempDir temp;
+	const TestUtils::ScopedTempDir temp("GadgetCore_FileSystemTests");
 
 	SECTION("Reads an empty file as an empty string")
 	{
@@ -375,7 +316,7 @@ TEST_CASE("FileSystem::ReadFileToString", "[filesystem_read_file_to_string]")
 
 TEST_CASE("FileSystem::ReadFileLines", "[filesystem_read_file_lines]")
 {
-	const ScopedTempDir temp;
+	const TestUtils::ScopedTempDir temp("GadgetCore_FileSystemTests");
 
 	SECTION("Reads an empty file as zero lines")
 	{
@@ -423,7 +364,7 @@ TEST_CASE("FileSystem::ReadFileLines", "[filesystem_read_file_lines]")
 
 TEST_CASE("FileSystem::ReadFileRaw", "[filesystem_read_file_raw]")
 {
-	const ScopedTempDir temp;
+	const TestUtils::ScopedTempDir temp("GadgetCore_FileSystemTests");
 
 	SECTION("Reads an empty file as an empty byte vector")
 	{
@@ -439,10 +380,7 @@ TEST_CASE("FileSystem::ReadFileRaw", "[filesystem_read_file_raw]")
 	{
 		const auto file = temp.path / "binary.bin";
 		const std::string bytes{ '\x00', '\x01', '\x0A', '\x0D', '\x0A', '\x7F', static_cast<char>(0x80), static_cast<char>(0xFF) };
-		{
-			std::ofstream out(file, std::ios::binary);
-			out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-		}
+		TestUtils::WriteTextFile(file, bytes);
 
 		const std::vector<uint8_t> expected{ 0x00, 0x01, 0x0A, 0x0D, 0x0A, 0x7F, 0x80, 0xFF };
 		const auto result = FileSystem::ReadFileRaw(file);

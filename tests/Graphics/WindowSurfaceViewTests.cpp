@@ -1,12 +1,12 @@
 #include <cstdint>
 #include <stdexcept>
-#include <string>
-#include <vector>
 
 #include <catch2/catch_all.hpp>
 
 #include <GCore/Graphics/WindowSurfaceView.hpp>
 #include <GCore/Logger.hpp>
+
+#include "TestUtils.hpp"
 
 using namespace Gadget;
 
@@ -33,21 +33,6 @@ namespace
 		ScopedSurface(ScopedSurface&&) = delete;
 		ScopedSurface& operator=(const ScopedSurface&) = delete;
 		ScopedSurface& operator=(ScopedSurface&&) = delete;
-	};
-
-	struct ScopedLoggerReset
-	{
-		ScopedLoggerReset() = default;
-
-		~ScopedLoggerReset()
-		{
-			Logger::Init({});
-		}
-
-		ScopedLoggerReset(const ScopedLoggerReset&) = delete;
-		ScopedLoggerReset(ScopedLoggerReset&&) = delete;
-		ScopedLoggerReset& operator=(const ScopedLoggerReset&) = delete;
-		ScopedLoggerReset& operator=(ScopedLoggerReset&&) = delete;
 	};
 }
 
@@ -188,8 +173,7 @@ TEST_CASE("WindowSurfaceView::AssignPixel", "[window_surface_view_assign_pixel]"
 #ifdef GADGET_BUILD_NO_ASSERT
 	SECTION("Throws on out-of-bounds coordinates when assertions log/throw")
 	{
-		const ScopedLoggerReset loggerReset;
-		Logger::Init([](Logger::Severity, const std::string&) {});
+		const TestUtils::ScopedLogSilencer silencer;
 
 		REQUIRE_THROWS_AS(view.AssignPixel(-1, 0, Color::White()), std::runtime_error);
 		REQUIRE_THROWS_AS(view.AssignPixel(6, 0, Color::White()), std::runtime_error);
@@ -216,22 +200,17 @@ TEST_CASE("WindowSurfaceView::GetPixels", "[window_surface_view_get_pixels]")
 		const ScopedSurface rgb24(4, 4, SDL_PIXELFORMAT_RGB24);
 		REQUIRE(rgb24.surface != nullptr);
 
-		const ScopedLoggerReset loggerReset;
-		std::vector<Logger::Severity> severities;
-		Logger::Init([&](Logger::Severity severity, const std::string&)
-		{
-			severities.push_back(severity);
-		});
+		const TestUtils::ScopedLogCapture capture;
 
 		const WindowSurfaceView view(rgb24.surface);
 		const auto pixels = view.GetPixels();
 		REQUIRE(pixels.empty());
 
 	#ifndef GADGET_BUILD_NO_LOGGING
-		REQUIRE(severities.size() == 1);
-		REQUIRE(severities.at(0) == Logger::Severity::Error);
+		REQUIRE(capture.logs.size() == 1);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::Error);
 	#else
-		REQUIRE(severities.empty());
+		REQUIRE(capture.logs.empty());
 	#endif
 	}
 }
