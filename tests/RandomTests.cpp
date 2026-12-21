@@ -1,15 +1,34 @@
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
+#include <string>
 
 #include <catch2/catch_all.hpp>
 
+#include <GCore/Logger.hpp>
 #include <GCore/Random.hpp>
 
 using namespace Gadget;
 
 namespace
 {
+	struct ScopedLoggerReset
+	{
+		ScopedLoggerReset() = default;
+
+		~ScopedLoggerReset()
+		{
+			Logger::Init({});
+		}
+
+		ScopedLoggerReset(const ScopedLoggerReset&) = delete;
+		ScopedLoggerReset(ScopedLoggerReset&&) = delete;
+		ScopedLoggerReset& operator=(const ScopedLoggerReset&) = delete;
+		ScopedLoggerReset& operator=(ScopedLoggerReset&&) = delete;
+	};
+
 	template <typename T>
 	void VerifyIntegralRange(T minVal, T maxVal)
 	{
@@ -20,6 +39,27 @@ namespace
 		{
 			const T a = engineA.Range(minVal, maxVal);
 			const T b = engineB.Range(minVal, maxVal);
+			REQUIRE(a == b);
+			REQUIRE(a >= minVal);
+			REQUIRE(a <= maxVal);
+		}
+
+		Random::Engine singleEngine(42);
+		REQUIRE(singleEngine.Range(minVal, minVal) == minVal);
+		REQUIRE(singleEngine.Range(maxVal, maxVal) == maxVal);
+	}
+
+	template <typename T>
+	void VerifyFloatingRange(T minVal, T maxVal)
+	{
+		Random::Engine engineA(42);
+		Random::Engine engineB(42);
+
+		for (size_t i = 0; i < 64; ++i)
+		{
+			const T a = engineA.Range(minVal, maxVal);
+			const T b = engineB.Range(minVal, maxVal);
+			REQUIRE(std::isfinite(a));
 			REQUIRE(a == b);
 			REQUIRE(a >= minVal);
 			REQUIRE(a <= maxVal);
@@ -60,21 +100,21 @@ TEST_CASE("RandomEngine::Range<int>", "[random_engine_range<int>]")
 		REQUIRE(seedZero_1.at(i) <= 100);
 	}
 
-	for (size_t i = 1; i < 1024; i++)
+	for (Random::SeedT seed = 1; seed < 1024; seed++)
 	{
-		const auto seedN_1 = CreateArrayOfRandomValues<int>(i, 1, 100);
+		const auto seedN_1 = CreateArrayOfRandomValues<int>(seed, 1, 100);
 
 		size_t differenceCount = 0;
 		static_assert(seedZero_1.size() == seedN_1.size());
-		for (size_t i = 0; i < seedN_1.size(); i++)
+		for (size_t j = 0; j < seedN_1.size(); j++)
 		{
-			if(seedZero_1.at(i) != seedN_1.at(i))
+			if (seedZero_1.at(j) != seedN_1.at(j))
 			{
 				differenceCount++;
 			}
 		}
 
-		INFO("Seed " << i);
+		INFO("Seed " << seed);
 		REQUIRE(differenceCount / static_cast<double>(seedN_1.size()) >= 0.9);
 	}
 }
@@ -93,21 +133,21 @@ TEST_CASE("RandomEngine::Range<float>", "[random_engine_range<float>]")
 		REQUIRE(seedZero_1.at(i) <= 1.0f);
 	}
 
-	for (size_t i = 1; i < 1024; i++)
+	for (Random::SeedT seed = 1; seed < 1024; seed++)
 	{
-		const auto seedN_1 = CreateArrayOfRandomValues<float>(i, 0.0f, 1.0f);
+		const auto seedN_1 = CreateArrayOfRandomValues<float>(seed, 0.0f, 1.0f);
 
 		size_t differenceCount = 0;
 		static_assert(seedZero_1.size() == seedN_1.size());
-		for (size_t i = 0; i < seedN_1.size(); i++)
+		for (size_t j = 0; j < seedN_1.size(); j++)
 		{
-			if (seedZero_1.at(i) != Catch::Approx(seedN_1.at(i)))
+			if (seedZero_1.at(j) != Catch::Approx(seedN_1.at(j)))
 			{
 				differenceCount++;
 			}
 		}
 
-		INFO("Seed " << i);
+		INFO("Seed " << seed);
 		REQUIRE(differenceCount / static_cast<double>(seedN_1.size()) >= 0.9);
 	}
 }
@@ -155,4 +195,81 @@ TEST_CASE("Random::Engine::Range integral types", "[random_engine_range_integral
 		REQUIRE(sawFalse);
 		REQUIRE(sawTrue);
 	}
+
+#ifdef GADGET_BUILD_NO_ASSERT
+	SECTION("Throws when min > max if assertions log and throw")
+	{
+		const ScopedLoggerReset loggerReset;
+		Logger::Init([](Logger::Severity, const std::string&) {});
+
+		Random::Engine engine(0);
+		REQUIRE_THROWS_AS(engine.Range(10, 5), std::runtime_error);
+		REQUIRE_THROWS_AS(engine.Range(true, false), std::runtime_error);
+	}
+#endif
+}
+
+TEST_CASE("Random::Engine::Range floating-point types", "[random_engine_range_floating_types]")
+{
+	SECTION("Supports float, double, and long double including min == max")
+	{
+		VerifyFloatingRange<float>(-10.0f, 10.0f);
+		VerifyFloatingRange<float>(0.0f, 1.0f);
+		VerifyFloatingRange<double>(-100.0, 100.0);
+		VerifyFloatingRange<long double>(-100.0L, 100.0L);
+	}
+
+	SECTION("Handles max == numeric_limits::max() without overflowing to infinity")
+	{
+		Random::Engine engine(7);
+		const float maxFloat = std::numeric_limits<float>::max();
+		const float sample = engine.Range(maxFloat * 0.5f, maxFloat);
+		REQUIRE(std::isfinite(sample));
+		REQUIRE(sample >= maxFloat * 0.5f);
+		REQUIRE(sample <= maxFloat);
+	}
+
+#ifdef GADGET_BUILD_NO_ASSERT
+	SECTION("Throws when min > max if assertions log and throw")
+	{
+		const ScopedLoggerReset loggerReset;
+		Logger::Init([](Logger::Severity, const std::string&) {});
+
+		Random::Engine engine(0);
+		REQUIRE_THROWS_AS(engine.Range(1.0f, 0.0f), std::runtime_error);
+		REQUIRE_THROWS_AS(engine.Range(2.0, -2.0), std::runtime_error);
+	}
+#endif
+}
+
+TEST_CASE("Random::TrueRandomValue", "[random_true_random_value]")
+{
+	const auto first = Random::TrueRandomValue();
+	bool sawDifferent = false;
+	for (size_t i = 0; i < 8; ++i)
+	{
+		if (Random::TrueRandomValue() != first)
+		{
+			sawDifferent = true;
+			break;
+		}
+	}
+
+	REQUIRE(sawDifferent);
+}
+
+TEST_CASE("Random::TrueRandomValue64", "[random_true_random_value_64]")
+{
+	const auto first = Random::TrueRandomValue64();
+	bool sawDifferent = false;
+	for (size_t i = 0; i < 8; ++i)
+	{
+		if (Random::TrueRandomValue64() != first)
+		{
+			sawDifferent = true;
+			break;
+		}
+	}
+
+	REQUIRE(sawDifferent);
 }
