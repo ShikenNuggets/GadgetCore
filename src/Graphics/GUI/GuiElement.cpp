@@ -1,5 +1,7 @@
 #include "GCore/Graphics/GUI/GuiElement.hpp"
 
+#include <ranges>
+
 #include "GCore/Assert.hpp"
 
 using namespace Gadget;
@@ -88,7 +90,7 @@ void GuiElement::SetParent(GuiElement* newParent)
 
 bool GuiElement::OnClickDown(ButtonId button, double x, double y)
 {
-	for (const auto& subElement : subElements)
+	for (const auto& subElement : std::views::reverse(subElements))
 	{
 		GADGET_BASIC_ASSERT(subElement != nullptr);
 		if (subElement == nullptr)
@@ -117,7 +119,7 @@ bool GuiElement::OnClickDown(ButtonId button, double x, double y)
 
 bool GuiElement::OnClickUp(ButtonId button, double x, double y)
 {
-	for (const auto& subElement : subElements)
+	for (const auto& subElement : std::views::reverse(subElements))
 	{
 		GADGET_BASIC_ASSERT(subElement != nullptr);
 		if (subElement == nullptr)
