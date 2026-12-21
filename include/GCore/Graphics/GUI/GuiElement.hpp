@@ -87,7 +87,7 @@ namespace Gadget
 		void SetAnchor(GuiAnchor a){ anchor = a; }
 		void SetWidth(float w);
 		void SetHeight(float h);
-		void SetParent(GuiElement* p){ parent = p; }
+		void SetParent(GuiElement* newParent);
 
 		virtual bool OnClickDown(ButtonId button, double x, double y);
 		virtual bool OnClickUp(ButtonId button, double x, double y);

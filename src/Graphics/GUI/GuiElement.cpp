@@ -66,6 +66,26 @@ void GuiElement::SetHeight(float h)
 	height = h;
 }
 
+void GuiElement::SetParent(GuiElement* newParent)
+{
+	if (newParent == this)
+	{
+		GADGET_LOG_ERROR("Tried to set a GuiElement's parent to itself!");
+		return;
+	}
+
+	for (const auto* ancestor = newParent; ancestor != nullptr; ancestor = ancestor->parent)
+	{
+		if (ancestor == this)
+		{
+			GADGET_LOG_ERROR("Tried to set a GuiElement's parent to one of its descendants, which would create a cycle!");
+			return;
+		}
+	}
+
+	parent = newParent;
+}
+
 bool GuiElement::OnClickDown(ButtonId button, double x, double y)
 {
 	for (const auto& subElement : subElements)
