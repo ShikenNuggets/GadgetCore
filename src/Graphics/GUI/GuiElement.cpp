@@ -3,13 +3,21 @@
 #include <ranges>
 
 #include "GCore/Assert.hpp"
+#include "GCore/Math/Math.hpp"
 
 using namespace Gadget;
 
-GuiElement::GuiElement(GuiAnchor anchor, float w, float h, GuiElement* parent) : parent(parent), width(w), height(h), anchor(anchor)
+GuiElement::GuiElement(GuiAnchor anchor, float w, float h, GuiElement* parent)
+	: parent(parent)
+	, width(Math::Clamp(0.0f, 1.0f, w))
+	, height(Math::Clamp(0.0f, 1.0f, h))
+	, anchor(anchor)
 {
-	GADGET_ASSERT(width >= 0.0f && width <= 1.0f, "GuiElement width must be between 0 and 1");
-	GADGET_ASSERT(height >= 0.0f && height <= 1.0f, "GuiElement height must be between 0 and 1");
+	GADGET_ASSERT(Math::IsValidNumber(w), "GuiElement width must be a valid number");
+	GADGET_ASSERT(w >= 0.0f && w <= 1.0f, "GuiElement width must be between 0 and 1");
+
+	GADGET_ASSERT(Math::IsValidNumber(h), "GuiElement height must be a valid number");
+	GADGET_ASSERT(h >= 0.0f && h <= 1.0f, "GuiElement height must be between 0 and 1");
 }
 
 GuiBounds GuiElement::CalculateBounds() const
@@ -58,14 +66,16 @@ GuiBounds GuiElement::CalculatePixelBounds(const ScreenCoordinate& pixelSize) co
 
 void GuiElement::SetWidth(float w)
 {
+	GADGET_ASSERT(Math::IsValidNumber(w), "GuiElement width must be a valid number");
 	GADGET_ASSERT(w >= 0.0f && w <= 1.0f, "GuiElement width must be between 0 and 1");
-	width = w;
+	width = Math::Clamp(0.0f, 1.0f, w);
 }
 
 void GuiElement::SetHeight(float h)
 {
+	GADGET_ASSERT(Math::IsValidNumber(h), "GuiElement height must be a valid number");
 	GADGET_ASSERT(h >= 0.0f && h <= 1.0f, "GuiElement height must be between 0 and 1");
-	height = h;
+	height = Math::Clamp(0.0f, 1.0f, h);
 }
 
 void GuiElement::SetParent(GuiElement* newParent)
