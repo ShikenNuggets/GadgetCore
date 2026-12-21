@@ -144,6 +144,8 @@ TEMPLATE_LIST_TEST_CASE("Math::Clamp", "[math_clamp]", NumericTypes)
 	if constexpr (Math::FloatLike<TestType>)
 	{
 		REQUIRE(Math::IsNear(Math::Clamp(static_cast<TestType>(0.0), static_cast<TestType>(1.0), static_cast<TestType>(0.5)), static_cast<TestType>(0.5)));
+		REQUIRE(Math::IsNear(Math::Clamp(static_cast<TestType>(0.0), static_cast<TestType>(1.0), std::numeric_limits<TestType>::quiet_NaN()), static_cast<TestType>(0.0)));
+		REQUIRE(Math::IsNear(Math::Clamp(static_cast<TestType>(0.0), static_cast<TestType>(1.0), std::numeric_limits<TestType>::infinity()), static_cast<TestType>(1.0)));
 	}
 }
 

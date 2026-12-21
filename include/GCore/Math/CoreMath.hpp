@@ -114,6 +114,18 @@ namespace Gadget::Math
 	template <Numeric T>
 	[[nodiscard]] static inline constexpr T Clamp(T min, T max, T value) noexcept
 	{
+		try
+		{
+			if (std::isnan(value))
+			{
+				return min;
+			}
+		}
+		catch(...)
+		{
+			return min; // For lack of a better option, treat a thrown exception as min
+		}
+
 		if (value < min)
 		{
 			return min;
