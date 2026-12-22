@@ -12,6 +12,30 @@ namespace Gadget
 	public:
 		static_assert(Size > 0, "RingBuffer size must be > 0");
 
+		template <bool IsConst>
+		struct Iterator
+		{
+			using BufferPtr = std::conditional_t<IsConst, const RingBuffer*, RingBuffer*>;
+			using Ref = std::conditional_t<IsConst, const T&, T&>;
+
+			BufferPtr buffer;
+			size_t offset;
+
+			Ref operator*() const
+			{
+				const auto idx = (buffer->oldestIdx + offset) % buffer->data.size();
+				return buffer->data[idx];
+			}
+
+			Iterator& operator++()
+			{
+				++offset;
+				return *this;
+			}
+
+			bool operator==(const Iterator& other) const = default;
+		};
+
 		RingBuffer()
 		{
 			data.reserve(Size);
@@ -59,10 +83,10 @@ namespace Gadget
 		[[nodiscard]] bool IsFull() const{ return data.size() >= Size; }
 		[[nodiscard]] bool IsEmpty() const{ return data.empty(); }
 
-		[[nodiscard]] std::vector<T>::iterator begin(){ return data.begin(); }
-		[[nodiscard]] std::vector<T>::const_iterator begin() const{ return data.begin(); }
-		[[nodiscard]] std::vector<T>::iterator end(){ return data.end(); }
-		[[nodiscard]] std::vector<T>::const_iterator end() const{ return data.end(); }
+		[[nodiscard]] Iterator<false> begin(){ return Iterator<false>{ this, 0 }; }
+		[[nodiscard]] Iterator<true> begin() const{ return Iterator<true>{ this, 0 }; }
+		[[nodiscard]] Iterator<false> end(){ return Iterator<false>{ this, data.size() }; }
+		[[nodiscard]] Iterator<true> end() const{ return Iterator<true>{ this, data.size() }; }
 
 	private:
 		std::vector<T> data;

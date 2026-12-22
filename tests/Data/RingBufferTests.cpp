@@ -1,5 +1,6 @@
 #include <iostream>
 #include <stdexcept>
+#include <vector>
 
 #include <catch2/catch_all.hpp>
 
@@ -54,13 +55,13 @@ TEST_CASE("RingBuffer::Iteration", "[ring_buffer_iteration]")
 	ringBuffer.Add(3);
 	ringBuffer.Add(4);
 
-	int total = 0;
+	std::vector<int> values;
 	for (const auto& i : ringBuffer)
 	{
-		total += i;
+		values.push_back(i);
 	}
 
-	REQUIRE(total == 9);
+	REQUIRE(values == std::vector<int>{ 2, 3, 4 });
 }
 
 TEST_CASE("RingBuffer::GetOldest", "[ring_buffer_get_oldest]")
