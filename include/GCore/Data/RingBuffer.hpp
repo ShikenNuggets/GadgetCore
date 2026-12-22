@@ -1,8 +1,11 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
+#include <optional>
 #include <stdexcept>
-#include <vector>
+#include <type_traits>
+#include <utility>
 
 namespace Gadget
 {
@@ -23,8 +26,8 @@ namespace Gadget
 
 			Ref operator*() const
 			{
-				const auto idx = (buffer->oldestIdx + offset) % buffer->data.size();
-				return buffer->data[idx];
+				const auto idx = (buffer->oldestIdx + offset) % buffer->count;
+				return *buffer->data[idx];
 			}
 
 			Iterator& operator++()
@@ -36,23 +39,20 @@ namespace Gadget
 			bool operator==(const Iterator& other) const = default;
 		};
 
-		RingBuffer()
-		{
-			data.reserve(Size);
-		}
+		RingBuffer() = default;
 
 		void Add(T value)
 		{
 			if (!IsFull())
 			{
-				data.push_back(value);
-				oldestIdx = 0;
+				data[count].emplace(std::move(value));
+				++count;
 				return;
 			}
 
-			data[oldestIdx] = value;
+			data[oldestIdx].emplace(std::move(value));
 			oldestIdx++;
-			if (oldestIdx >= data.size())
+			if (oldestIdx >= Size)
 			{
 				oldestIdx = 0;
 			}
@@ -65,7 +65,7 @@ namespace Gadget
 				throw std::out_of_range("RingBuffer is empty");
 			}
 			
-			return data[oldestIdx];
+			return *data[oldestIdx];
 		}
 
 		[[nodiscard]] const T& GetNewest() const
@@ -75,21 +75,22 @@ namespace Gadget
 				throw std::out_of_range("RingBuffer is empty");
 			}
 
-			const auto end = (oldestIdx == 0) ? data.size() : oldestIdx;
+			const auto end = (oldestIdx == 0) ? count : oldestIdx;
 			const auto newestIdx = end - 1;
-			return data[newestIdx];
+			return *data[newestIdx];
 		}
 
-		[[nodiscard]] bool IsFull() const{ return data.size() >= Size; }
-		[[nodiscard]] bool IsEmpty() const{ return data.empty(); }
+		[[nodiscard]] bool IsFull() const{ return count >= Size; }
+		[[nodiscard]] bool IsEmpty() const{ return count == 0; }
 
 		[[nodiscard]] Iterator<false> begin(){ return Iterator<false>{ this, 0 }; }
 		[[nodiscard]] Iterator<true> begin() const{ return Iterator<true>{ this, 0 }; }
-		[[nodiscard]] Iterator<false> end(){ return Iterator<false>{ this, data.size() }; }
-		[[nodiscard]] Iterator<true> end() const{ return Iterator<true>{ this, data.size() }; }
+		[[nodiscard]] Iterator<false> end(){ return Iterator<false>{ this, count }; }
+		[[nodiscard]] Iterator<true> end() const{ return Iterator<true>{ this, count }; }
 
 	private:
-		std::vector<T> data;
+		std::array<std::optional<T>, Size> data{}; // TODO: Replace with std::inplace_vector in C++26
+		size_t count = 0;
 		size_t oldestIdx = 0;
 	};
 }
