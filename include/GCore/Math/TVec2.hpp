@@ -22,10 +22,29 @@ namespace Gadget
 
 		[[nodiscard]] friend inline constexpr TVec2 operator *(T s, const TVec2& v){ return v * s; }
 
-		inline constexpr void operator +=(const TVec2& v) noexcept{ *this = *this + v; }
-		inline constexpr void operator -=(const TVec2& v) noexcept{ *this = *this - v; }
-		inline constexpr void operator *=(T v) noexcept{ *this = *this * v; }
-		inline constexpr void operator /=(T v) noexcept{ *this = *this / v; }
+		inline constexpr TVec2& operator +=(const TVec2& v) noexcept
+		{
+			*this = *this + v;
+			return *this;
+		}
+
+		inline constexpr TVec2& operator -=(const TVec2& v) noexcept
+		{
+			*this = *this - v;
+			return *this;
+		}
+
+		inline constexpr TVec2& operator *=(T v) noexcept
+		{
+			*this = *this * v;
+			return *this;
+		}
+
+		inline constexpr TVec2& operator /=(T v) noexcept
+		{
+			*this = *this / v;
+			return *this;
+		}
 
 		[[nodiscard]] inline constexpr T SquaredMagnitude() const noexcept{ return (x * x) + (y * y); }
 		[[nodiscard]] inline T Magnitude() const{ return Math::Sqrt(SquaredMagnitude()); }

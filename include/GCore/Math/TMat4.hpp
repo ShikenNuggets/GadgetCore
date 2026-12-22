@@ -102,7 +102,11 @@ namespace Gadget
 			);
 		}
 
-		inline constexpr void operator*=(const TMat4& m_){ *this = *this * m_; }
+		inline constexpr TMat4& operator*=(const TMat4& m_)
+		{
+			*this = *this * m_;
+			return *this;
+		}
 
 		[[nodiscard]] static inline constexpr TMat4 Identity()
 		{

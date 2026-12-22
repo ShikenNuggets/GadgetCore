@@ -17,9 +17,23 @@ namespace Gadget
 		[[nodiscard]] inline constexpr TEuler operator-(const TEuler& e) const noexcept{ return TEuler(x - e.x, y - e.y, z - e.z); }
 		[[nodiscard]] inline constexpr TEuler operator*(T value) const noexcept{ return TEuler(x * value, y * value, z * value); }
 
-		inline constexpr void operator+=(const TEuler& v) noexcept{ *this = *this + v; }
-		inline constexpr void operator-=(const TEuler& v) noexcept{ *this = *this - v; }
-		inline constexpr void operator*=(T value) noexcept{ *this = *this * value; }
+		inline constexpr TEuler& operator+=(const TEuler& v) noexcept
+		{
+			*this = *this + v;
+			return *this;
+		}
+
+		inline constexpr TEuler& operator-=(const TEuler& v) noexcept
+		{
+			*this = *this - v;
+			return *this;
+		}
+
+		inline constexpr TEuler& operator*=(T value) noexcept
+		{
+			*this = *this * value;
+			return *this;
+		}
 
 		[[nodiscard]] inline friend constexpr TEuler operator*(T value, const TEuler& e) noexcept{ return e * value; }
 
