@@ -19,11 +19,23 @@ TEST_CASE("Color::Color", "[color_constructor]")
 
 TEST_CASE("Color::operator+(Color)", "[color_operator_+_color]")
 {
-	const auto color = Color(0.1, 0.2, 0.3, 1.0) + Color(0.2, 0.3, 0.4, 1.0);
-	REQUIRE(color.r == Approx(0.3));
-	REQUIRE(color.g == Approx(0.5));
-	REQUIRE(color.b == Approx(0.7));
-	// TODO - Adding alpha doesn't seem right...
+	SECTION("Component-wise addition")
+	{
+		const auto color = Color(0.1f, 0.2f, 0.3f, 0.2f) + Color(0.2f, 0.3f, 0.4f, 0.3f);
+		REQUIRE(color.r == Approx(0.3f));
+		REQUIRE(color.g == Approx(0.5f));
+		REQUIRE(color.b == Approx(0.7f));
+		REQUIRE(color.a == Approx(0.5f));
+	}
+
+	SECTION("Clamps alpha to 1.0f")
+	{
+		const auto color = Color(0.1f, 0.2f, 0.3f, 0.8f) + Color(0.2f, 0.3f, 0.4f, 0.5f);
+		REQUIRE(color.r == Approx(0.3f));
+		REQUIRE(color.g == Approx(0.5f));
+		REQUIRE(color.b == Approx(0.7f));
+		REQUIRE(color.a == Approx(1.0f));
+	}
 }
 
 TEST_CASE("Color::operator*(float)", "[color_operator_*_float]")
