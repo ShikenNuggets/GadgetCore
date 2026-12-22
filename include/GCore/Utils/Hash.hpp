@@ -79,9 +79,9 @@ namespace Gadget::Hash
 
 			explicit constexpr SipState(const SipKey& key)
 				: v0(0x736f6d6570736575ULL ^ key.k0)
-				, v1(0x646f6d616e646f62ULL ^ key.k1)
-				, v2(0x6c65746574656462ULL ^ key.k0)
-				, v3(0x7465737464726976ULL ^ key.k1)
+				, v1(0x646f72616e646f6dULL ^ key.k1)
+				, v2(0x6c7967656e657261ULL ^ key.k0)
+				, v3(0x7465646279746573ULL ^ key.k1)
 			{
 			}
 

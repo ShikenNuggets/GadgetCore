@@ -1,3 +1,5 @@
+#include <string_view>
+
 #include <catch2/catch_all.hpp>
 
 #include <GCore/Utils/Hash.hpp>
@@ -87,4 +89,15 @@ TEST_CASE("Hash::SafeHash64", "[hash_safe_hash_64]")
 	static constexpr Hash::SipKey key2 = { .k0 = 0xFEDCBA0987654321ULL, .k1 = 0x1234567890ABCDEFULL };
 	const auto testA_key2 = Hash::SafeHash64("hello", key2);
 	REQUIRE(testA != testA_key2);
+
+	// Official SipHash-2-4 (64-bit output) test vectors from veorq/SipHash
+	// Key bytes: 0x00..0x0f (little-endian k0, k1)
+	// Message bytes: 0x00, 0x01, ..., len - 1
+	static constexpr Hash::SipKey vectorKey = { .k0 = 0x0706050403020100ULL, .k1 = 0x0f0e0d0c0b0a0908ULL };
+	static constexpr char vectorInput[] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+		                                    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e };
+
+	REQUIRE(Hash::SafeHash64(std::string_view(vectorInput, 0), vectorKey) == 0x726fdb47dd0e0e31ULL);
+	REQUIRE(Hash::SafeHash64(std::string_view(vectorInput, 8), vectorKey) == 0x93f5f5799a932462ULL);
+	REQUIRE(Hash::SafeHash64(std::string_view(vectorInput, 15), vectorKey) == 0xa129ca6149be45e5ULL);
 }
