@@ -1,5 +1,6 @@
 #pragma once
 
+#include <bit>
 #include <cstdint>
 #include <string_view>
 
@@ -65,11 +66,6 @@ namespace Gadget::Hash
 
 	namespace Internal
 	{
-		[[nodiscard]] constexpr uint64_t RotateLeft(uint64_t x, int b) noexcept
-		{
-			return (x << b) | (x >> (64 - b));
-		}
-
 		struct SipState
 		{
 			uint64_t v0;
@@ -88,22 +84,22 @@ namespace Gadget::Hash
 			constexpr void SipRound()
 			{
 				v0 += v1;
-				v1 = RotateLeft(v1, 13);
+				v1 = std::rotl(v1, 13);
 				v1 ^= v0;
-				v0 = RotateLeft(v0, 32);
+				v0 = std::rotl(v0, 32);
 
 				v2 += v3;
-				v3 = RotateLeft(v3, 16);
+				v3 = std::rotl(v3, 16);
 				v3 ^= v2;
 
 				v0 += v3;
-				v3 = RotateLeft(v3, 21);
+				v3 = std::rotl(v3, 21);
 				v3 ^= v0;
 
 				v2 += v1;
-				v1 = RotateLeft(v1, 17);
+				v1 = std::rotl(v1, 17);
 				v1 ^= v2;
-				v2 = RotateLeft(v2, 32);
+				v2 = std::rotl(v2, 32);
 			}
 		};
 	}
