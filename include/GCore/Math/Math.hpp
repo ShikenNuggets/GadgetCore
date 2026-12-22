@@ -5,6 +5,7 @@
 #include "CoreMath.hpp"
 #include "Euler.hpp"
 #include "Matrix.hpp"
+#include "Prime.hpp"
 #include "Quaternion.hpp"
 #include "Rect.hpp"
 #include "Vector.hpp"
