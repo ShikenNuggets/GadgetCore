@@ -57,7 +57,7 @@ namespace Gadget
 			return m.at(i);
 		}
 
-		[[nodiscard]] TMat4 operator*(const TMat4& m_) const
+		[[nodiscard]] inline constexpr TMat4 operator*(const TMat4& m_) const
 		{
 			return TMat4(
 				//COLUMN 1
