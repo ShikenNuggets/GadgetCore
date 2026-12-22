@@ -94,12 +94,14 @@ namespace Gadget::Math
 	template <Numeric T>
 	[[nodiscard]] static inline constexpr T Abs(T value) noexcept
 	{
-		if (value < 0.0)
+		if constexpr (std::is_unsigned_v<T>)
 		{
-			return value * -1.0;
+			return value;
 		}
-
-		return value;
+		else
+		{
+			return value < static_cast<T>(0) ? static_cast<T>(-value) : value;
+		}
 	}
 
 	template <FloatLike T>
@@ -277,7 +279,7 @@ namespace Gadget::Math
 		{
 			return false;
 		}
-		
+
 		return IsNear(std::round(value), value);
 	}
 

@@ -106,10 +106,23 @@ TEMPLATE_LIST_TEST_CASE("Math::Abs", "[math_abs]", NumericTypes)
 		REQUIRE(Math::Abs(static_cast<TestType>(254)) == static_cast<TestType>(254));
 	}
 
+	if constexpr (std::is_same_v<TestType, int64_t>)
+	{
+		constexpr int64_t beyondDoublePrecision = -9007199254740993LL;
+		REQUIRE(Math::Abs(beyondDoublePrecision) == 9007199254740993LL);
+		REQUIRE(Math::Abs(-std::numeric_limits<int64_t>::max()) == std::numeric_limits<int64_t>::max());
+	}
+
+	if constexpr (std::is_same_v<TestType, uint64_t>)
+	{
+		REQUIRE(Math::Abs(std::numeric_limits<uint64_t>::max()) == std::numeric_limits<uint64_t>::max());
+	}
+
 	if constexpr (Math::FloatLike<TestType>)
 	{
 		REQUIRE(Math::Abs(Math::TInfinity<TestType>) == Math::TInfinity<TestType>);
 		REQUIRE(Math::Abs(-Math::TInfinity<TestType>) == Math::TInfinity<TestType>);
+		REQUIRE(Math::Abs(static_cast<TestType>(-0.0)) == static_cast<TestType>(0.0));
 	}
 }
 
