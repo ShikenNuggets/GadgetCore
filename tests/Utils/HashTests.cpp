@@ -33,6 +33,11 @@ TEST_CASE("Hash::FastHash32", "[hash_fast_hash_32]")
 
 	const auto testEmpty = Hash::FastHash32("");
 	REQUIRE(testEmpty == Hash::Internal::fnv1a_32_basis);
+
+	// Official FNV-1a 32-bit test vectors
+	REQUIRE(Hash::FastHash32("") == 0x811c9dc5u);
+	REQUIRE(Hash::FastHash32("a") == 0xe40c292cu);
+	REQUIRE(Hash::FastHash32("foobar") == 0xbf9cf968u);
 }
 
 TEST_CASE("Hash::FastHash64", "[hash_fast_hash_64]")
@@ -59,6 +64,11 @@ TEST_CASE("Hash::FastHash64", "[hash_fast_hash_64]")
 
 	const auto testEmpty = Hash::FastHash64("");
 	REQUIRE(testEmpty == Hash::Internal::fnv1a_64_basis);
+
+	// Official FNV-1a 64-bit test vectors
+	REQUIRE(Hash::FastHash64("") == 0xcbf29ce484222325ULL);
+	REQUIRE(Hash::FastHash64("a") == 0xaf63dc4c8601ec8cULL);
+	REQUIRE(Hash::FastHash64("foobar") == 0x85944171f73967e8ULL);
 }
 
 TEST_CASE("Hash::SafeHash64", "[hash_safe_hash_64]")
@@ -95,9 +105,10 @@ TEST_CASE("Hash::SafeHash64", "[hash_safe_hash_64]")
 	// Message bytes: 0x00, 0x01, ..., len - 1
 	static constexpr Hash::SipKey vectorKey = { .k0 = 0x0706050403020100ULL, .k1 = 0x0f0e0d0c0b0a0908ULL };
 	static constexpr char vectorInput[] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
-		                                    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e };
+		                                    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f };
 
 	REQUIRE(Hash::SafeHash64(std::string_view(vectorInput, 0), vectorKey) == 0x726fdb47dd0e0e31ULL);
 	REQUIRE(Hash::SafeHash64(std::string_view(vectorInput, 8), vectorKey) == 0x93f5f5799a932462ULL);
 	REQUIRE(Hash::SafeHash64(std::string_view(vectorInput, 15), vectorKey) == 0xa129ca6149be45e5ULL);
+	REQUIRE(Hash::SafeHash64(std::string_view(vectorInput, 16), vectorKey) == 0x3f2acc7f57c29bdbULL);
 }
