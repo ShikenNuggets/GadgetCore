@@ -56,7 +56,7 @@ namespace Gadget
 			return Math::Dot4D(/*A*/ a.w, a.x, a.y, a.z, /*B*/ b.w, b.x, b.y, b.z);
 		}
 
-		[[nodiscard]] static inline constexpr TQuat Lerp(const TQuat& q1, const TQuat& q2, T t) noexcept
+		[[nodiscard]] static inline TQuat Lerp(const TQuat& q1, const TQuat& q2, T t) noexcept // TODO: Normal() (sqrt) is constexpr in C++26
 		{
 			if (Dot(q1, q2) < 0.0)
 			{

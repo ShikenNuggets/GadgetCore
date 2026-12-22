@@ -13,7 +13,7 @@
 namespace Gadget::Math
 {
 	template <FloatLike T>
-	[[nodiscard]] inline constexpr TEuler<T> ToEuler(const TQuat<T>& quat) noexcept
+	[[nodiscard]] inline TEuler<T> ToEuler(const TQuat<T>& quat) noexcept // TODO: trig is constexpr in C++26
 	{
 		T heading = 0.0;
 		T attitude = 0.0;
@@ -51,7 +51,7 @@ namespace Gadget::Math
 	}
 
 	template <FloatLike T>
-	[[nodiscard]] inline constexpr TQuat<T> ToQuaternion(const TEuler<T>& euler) noexcept
+	[[nodiscard]] inline TQuat<T> ToQuaternion(const TEuler<T>& euler) noexcept // TODO: trig/sqrt are constexpr in C++26
 	{
 		const auto bank = DegreesToRadians(euler.x);
 		const auto heading = DegreesToRadians(euler.y);
@@ -94,7 +94,7 @@ namespace Gadget::Math
 	}
 
 	template <FloatLike T>
-	[[nodiscard]] inline constexpr TMat4<T> ToMatrix4(const TQuat<T>& quat)
+	[[nodiscard]] inline TMat4<T> ToMatrix4(const TQuat<T>& quat) // TODO: Normal() (sqrt) is constexpr in C++26
 	{
 		const auto q = quat.Normal();
 		const auto x2 = q.x * q.x;
@@ -117,7 +117,7 @@ namespace Gadget::Math
 	}
 
 	template <FloatLike T>
-	[[nodiscard]] inline constexpr TMat4<T> ToMatrix4(const TEuler<T>& euler)
+	[[nodiscard]] inline TMat4<T> ToMatrix4(const TEuler<T>& euler) // TODO: ToQuaternion is constexpr in C++26
 	{
 		return ToMatrix4(ToQuaternion(euler));
 	}
@@ -140,7 +140,7 @@ namespace Gadget::Math
 	}
 
 	template <FloatLike T>
-	[[nodiscard]] inline constexpr TMat4<T> Rotate(T angle, const TVec3<T>& vec)
+	[[nodiscard]] inline TMat4<T> Rotate(T angle, const TVec3<T>& vec) // TODO: trig/sqrt are constexpr in C++26
 	{
 		const TVec3<T> rotAxis = vec.Normal();
 		const auto radAngle = Math::DegreesToRadians(angle);
@@ -180,7 +180,7 @@ namespace Gadget::Math
 	}
 
 	template <FloatLike T>
-	[[nodiscard]] inline constexpr TMat4<T> ViewMatrix(const TVec3<T> position, const TQuat<T> rotation)
+	[[nodiscard]] inline TMat4<T> ViewMatrix(const TVec3<T> position, const TQuat<T> rotation) // TODO: ToMatrix4 is constexpr in C++26
 	{
 		auto view = TMat4<T>::Identity();
 		view *= ToMatrix4(rotation).Inverse();

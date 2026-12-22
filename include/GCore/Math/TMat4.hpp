@@ -171,7 +171,7 @@ namespace Gadget
 		}
 
 		// -1 to 1 Z space, Y is Up
-		[[nodiscard]] static inline constexpr TMat4 PerspectiveGL(T fov, T aspect, T nearPlane, T farPlane)
+		[[nodiscard]] static inline TMat4 PerspectiveGL(T fov, T aspect, T nearPlane, T farPlane) // TODO: Tan is constexpr in C++26
 		{
 			const auto cot = 1.0 / Math::Tan(fov * 0.5);
 			return TMat4(cot / aspect, 0.0, 0.0, 0.0,
@@ -182,7 +182,7 @@ namespace Gadget
 		}
 
 		// 0 to 1 Z space, Y is Down
-		[[nodiscard]] static inline constexpr TMat4 PerspectiveVK(T fov, T aspect, T nearPlane, T farPlane)
+		[[nodiscard]] static inline TMat4 PerspectiveVK(T fov, T aspect, T nearPlane, T farPlane) // TODO: Tan is constexpr in C++26
 		{
 			const auto cot = 1.0 / Math::Tan(fov * 0.5);
 			return TMat4(cot / aspect, 0.0, 0.0, 0.0,
@@ -193,7 +193,7 @@ namespace Gadget
 		}
 
 		// 0 to 1 Z space, Y is Up
-		[[nodiscard]] static inline constexpr TMat4 PerspectiveGPU(T fov, T aspect, T nearPlane, T farPlane)
+		[[nodiscard]] static inline TMat4 PerspectiveGPU(T fov, T aspect, T nearPlane, T farPlane) // TODO: Tan is constexpr in C++26
 		{
 			const auto cot = 1.0 / Math::Tan(fov * 0.5);
 			return TMat4(cot / aspect, 0.0, 0.0, 0.0,

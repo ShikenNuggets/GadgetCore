@@ -30,32 +30,32 @@ namespace Gadget
 
 		[[nodiscard]] friend inline constexpr Color operator*(float s, const Color& c){ return c * s; }
 
-		[[nodiscard]] static inline constexpr float ToSRGBValue(float linearValue)
+		[[nodiscard]] static inline float ToSRGBValue(float linearValue)
 		{
 			if (linearValue < 0.00313066844250063f)
 			{
 				return linearValue * 12.92f;
 			}
 
-			return 1.055f * (std::pow(linearValue, 1.0f / 2.4f)) - 0.055f;
+			return 1.055f * (std::pow(linearValue, 1.0f / 2.4f)) - 0.055f; // TODO: pow is constexpr in C++26
 		}
 
-		[[nodiscard]] static inline constexpr float ToLinearValue(float srgbValue)
+		[[nodiscard]] static inline float ToLinearValue(float srgbValue)
 		{
 			if (srgbValue < 0.0404482362771082f)
 			{
 				return srgbValue / 12.92f;
 			}
 
-			return std::pow(((srgbValue + 0.055f) / 1.055f), 2.4f);
+			return std::pow(((srgbValue + 0.055f) / 1.055f), 2.4f); // TODO: pow is constexpr in C++26
 		}
 
-		[[nodiscard]] inline constexpr auto ToSRGB() const
+		[[nodiscard]] inline auto ToSRGB() const
 		{
 			return Color(ToSRGBValue(r), ToSRGBValue(g), ToSRGBValue(b), a);
 		}
 
-		[[nodiscard]] inline constexpr auto ToLinear() const
+		[[nodiscard]] inline auto ToLinear() const
 		{
 			return Color(ToLinearValue(r), ToLinearValue(g), ToLinearValue(b), a);
 		}
