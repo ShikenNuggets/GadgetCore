@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <stdexcept>
 #include <vector>
 
 namespace Gadget
@@ -37,9 +38,9 @@ namespace Gadget
 		{
 			if (IsEmpty())
 			{
-				throw -1; // TODO - Proper exception type for this
+				throw std::out_of_range("RingBuffer is empty");
 			}
-
+			
 			return data[oldestIdx];
 		}
 
@@ -47,7 +48,7 @@ namespace Gadget
 		{
 			if (IsEmpty())
 			{
-				throw - 1; // TODO - Proper exception type for this
+				throw std::out_of_range("RingBuffer is empty");
 			}
 
 			const auto end = (oldestIdx == 0) ? data.size() : oldestIdx;

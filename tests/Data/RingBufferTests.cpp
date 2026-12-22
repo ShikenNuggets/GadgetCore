@@ -1,4 +1,5 @@
 #include <iostream>
+#include <stdexcept>
 
 #include <catch2/catch_all.hpp>
 
@@ -60,4 +61,18 @@ TEST_CASE("RingBuffer::Iteration", "[ring_buffer_iteration]")
 	}
 
 	REQUIRE(total == 9);
+}
+
+TEST_CASE("RingBuffer::GetOldest", "[ring_buffer_get_oldest]")
+{
+	const RingBuffer<int, 2> ringBuffer;
+	REQUIRE(ringBuffer.IsEmpty()); // Sanity check
+	REQUIRE_THROWS_AS(ringBuffer.GetOldest(), std::out_of_range);
+}
+
+TEST_CASE("RingBuffer::GetNewest", "[ring_buffer_get_newest]")
+{
+	const RingBuffer<int, 2> ringBuffer;
+	REQUIRE(ringBuffer.IsEmpty()); // Sanity check
+	REQUIRE_THROWS_AS(ringBuffer.GetNewest(), std::out_of_range);
 }
