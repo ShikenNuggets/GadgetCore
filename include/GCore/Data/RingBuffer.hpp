@@ -1,11 +1,11 @@
 #pragma once
 
-#include <cstdint>
+#include <cstddef>
 #include <vector>
 
 namespace Gadget
 {
-	template <typename T, int64_t Size>
+	template <typename T, size_t Size>
 	class RingBuffer
 	{
 	public:
@@ -27,7 +27,7 @@ namespace Gadget
 
 			data[oldestIdx] = value;
 			oldestIdx++;
-			if (oldestIdx >= data.size() || oldestIdx < 0)
+			if (oldestIdx >= data.size())
 			{
 				oldestIdx = 0;
 			}
@@ -50,12 +50,8 @@ namespace Gadget
 				throw - 1; // TODO - Proper exception type for this
 			}
 
-			auto newestIdx = oldestIdx - 1;
-			if (newestIdx < 0)
-			{
-				newestIdx = data.size() - 1;
-			}
-
+			const auto end = (oldestIdx == 0) ? data.size() : oldestIdx;
+			const auto newestIdx = end - 1;
 			return data[newestIdx];
 		}
 
@@ -69,6 +65,6 @@ namespace Gadget
 
 	private:
 		std::vector<T> data;
-		int64_t oldestIdx = 0;
+		size_t oldestIdx = 0;
 	};
 }

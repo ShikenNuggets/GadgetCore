@@ -36,6 +36,12 @@ TEST_CASE("RingBuffer::Add", "[ring_buffer_add]")
 	REQUIRE(ringBuffer.IsFull());
 	REQUIRE(ringBuffer.GetOldest() == 1);
 	REQUIRE(ringBuffer.GetNewest() == 2);
+
+	ringBuffer.Add(3);
+	REQUIRE(!ringBuffer.IsEmpty());
+	REQUIRE(ringBuffer.IsFull());
+	REQUIRE(ringBuffer.GetOldest() == 2);
+	REQUIRE(ringBuffer.GetNewest() == 3);
 }
 
 TEST_CASE("RingBuffer::Iteration", "[ring_buffer_iteration]")
