@@ -273,8 +273,12 @@ namespace Gadget::Math
 	template <FloatLike T>
 	[[nodiscard]] static inline constexpr bool IsInteger(T value)
 	{
-		const auto floor = static_cast<int64_t>(std::floor(value));
-		return IsNear(static_cast<T>(floor), value);
+		if (!IsValidNumber(value))
+		{
+			return false;
+		}
+		
+		return IsNear(std::round(value), value);
 	}
 
 	template <FloatLike T>

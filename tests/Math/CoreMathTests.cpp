@@ -307,11 +307,25 @@ TEST_CASE("Math::NextPrime", "[math_next_prime]")
 
 TEMPLATE_LIST_TEST_CASE("Math::IsInteger", "[math_is_integer]", FloatTypes)
 {
+	REQUIRE(Math::IsInteger(static_cast<TestType>(0.0)));
 	REQUIRE(Math::IsInteger(static_cast<TestType>(1.0)));
 	REQUIRE(Math::IsInteger(static_cast<TestType>(2.0)));
 	REQUIRE(!Math::IsInteger(static_cast<TestType>(2.01)));
 	REQUIRE(Math::IsInteger(static_cast<TestType>(-3.0)));
 	REQUIRE(!Math::IsInteger(static_cast<TestType>(-3.9)));
+
+	const auto epsilon = Math::TNearZero<TestType> / static_cast<TestType>(10.0);
+	REQUIRE(Math::IsInteger(static_cast<TestType>(2.0) - epsilon));
+	REQUIRE(Math::IsInteger(static_cast<TestType>(2.0) + epsilon));
+
+	REQUIRE(!Math::IsInteger(std::numeric_limits<TestType>::quiet_NaN()));
+	REQUIRE(!Math::IsInteger(Math::TInfinity<TestType>));
+	REQUIRE(!Math::IsInteger(-Math::TInfinity<TestType>));
+
+	REQUIRE(Math::IsInteger(static_cast<TestType>(1e20)));
+	REQUIRE(Math::IsInteger(static_cast<TestType>(-1e20)));
+	REQUIRE(Math::IsInteger(std::numeric_limits<TestType>::max()));
+	REQUIRE(Math::IsInteger(std::numeric_limits<TestType>::lowest()));
 }
 
 TEMPLATE_LIST_TEST_CASE("Math::RemapRange", "[math_remap_range]", FloatTypes)
