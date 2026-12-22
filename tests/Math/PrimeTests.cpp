@@ -37,6 +37,7 @@ TEST_CASE("Math::IsPrime", "[math_is_prime]")
 		REQUIRE(Math::IsPrime(Math::LargestPrime));
 		REQUIRE(!Math::IsPrime(Math::LargestPrime - 1));
 		REQUIRE(!Math::IsPrime(Math::LargestPrime - 2));
+		REQUIRE(!Math::IsPrime(4294967291ULL * 4294967291ULL));
 		REQUIRE(!Math::IsPrime(std::numeric_limits<uint64_t>::max()));
 		static_assert(Math::IsPrime(Math::LargestPrime));
 	}

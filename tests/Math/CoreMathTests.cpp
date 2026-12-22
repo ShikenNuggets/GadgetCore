@@ -302,6 +302,7 @@ TEMPLATE_LIST_TEST_CASE("Math::IsInteger", "[math_is_integer]", FloatTypes)
 	REQUIRE(!Math::IsInteger(static_cast<TestType>(-3.9)));
 
 	const auto epsilon = Math::TNearZero<TestType> / static_cast<TestType>(10.0);
+	REQUIRE(Math::IsInteger(-epsilon));
 	REQUIRE(Math::IsInteger(static_cast<TestType>(2.0) - epsilon));
 	REQUIRE(Math::IsInteger(static_cast<TestType>(2.0) + epsilon));
 
