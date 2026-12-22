@@ -12,7 +12,7 @@ namespace Gadget
 	{
 		float r, g, b, a;
 
-		constexpr Color(float r_, float g_, float b_, float a_ = 1.0) noexcept :
+		constexpr Color(float r_, float g_, float b_, float a_ = 1.0f) noexcept :
 			r(Math::Clamp(0.0f, 1.0f, r_)),
 			g(Math::Clamp(0.0f, 1.0f, g_)),
 			b(Math::Clamp(0.0f, 1.0f, b_)),
@@ -74,8 +74,8 @@ namespace Gadget
 			return Color(ToLinearValue(r), ToLinearValue(g), ToLinearValue(b), a);
 		}
 
-		[[nodiscard]] static inline constexpr auto Black()		{ return Color(0.0, 0.0, 0.0, 1.0); }
-		[[nodiscard]] static inline constexpr auto White()		{ return Color(1.0, 1.0, 1.0, 1.0); }
+		[[nodiscard]] static inline constexpr auto Black()		{ return Color(0.0f, 0.0f, 0.0f, 1.0f); }
+		[[nodiscard]] static inline constexpr auto White()		{ return Color(1.0f, 1.0f, 1.0f, 1.0f); }
 		[[nodiscard]] static inline constexpr auto Red()		{ return Color(1.0f, 0.0f, 0.0f, 1.0f); }
 		[[nodiscard]] static inline constexpr auto Green()		{ return Color(0.0f, 1.0f, 0.0f, 1.0f); }
 		[[nodiscard]] static inline constexpr auto Blue()		{ return Color(0.0f, 0.0f, 1.0f, 1.0f); }
