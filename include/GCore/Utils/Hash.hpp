@@ -25,7 +25,7 @@ namespace Gadget::Hash
 		uint32_t hash = Internal::fnv1a_32_basis;
 		for(const auto& c : str)
 		{
-			hash ^= static_cast<uint64_t>(static_cast<uint8_t>(c));
+			hash ^= static_cast<uint32_t>(static_cast<uint8_t>(c));
 			hash *= Internal::fnv1a_32_prime;
 		}
 
