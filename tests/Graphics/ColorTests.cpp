@@ -1,3 +1,6 @@
+#include <cmath>
+#include <limits>
+
 #include <catch2/catch_all.hpp>
 
 #include <GCore/Graphics/Color.hpp>
@@ -81,32 +84,124 @@ TEST_CASE("Color::operator*=(Vector4)", "[color_operator_*=_vector4]")
 	REQUIRE(color.a == Approx(baseCase.a));
 }
 
+TEST_CASE("Color::ToSRGBValue", "[color_to_srgb_value]")
+{
+	SECTION("Negative and zero clamping")
+	{
+		REQUIRE(Color::ToSRGBValue(-0.5f) == 0.0f);
+		REQUIRE(Color::ToSRGBValue(-0.0f) == 0.0f);
+		REQUIRE(Color::ToSRGBValue(0.0f) == 0.0f);
+	}
+
+	SECTION("Linear dark segment")
+	{
+		REQUIRE(Color::ToSRGBValue(0.001f) == Approx(0.0129200f));
+		REQUIRE(Color::ToSRGBValue(0.003f) == Approx(0.0387600f));
+	}
+
+	SECTION("Gamma curve segment")
+	{
+		REQUIRE(Color::ToSRGBValue(0.5f) == Approx(0.7353570f));
+		REQUIRE(Color::ToSRGBValue(1.0f) == Approx(1.0f));
+	}
+
+	SECTION("HDR values pass through unclamped")
+	{
+		REQUIRE(Color::ToSRGBValue(2.0f) == Approx(1.3532560f));
+	}
+
+	SECTION("NaN propagation")
+	{
+		REQUIRE(std::isnan(Color::ToSRGBValue(std::numeric_limits<float>::quiet_NaN())));
+	}
+}
+
+TEST_CASE("Color::ToLinearValue", "[color_to_linear_value]")
+{
+	SECTION("Negative and zero clamping")
+	{
+		REQUIRE(Color::ToLinearValue(-0.5f) == 0.0f);
+		REQUIRE(Color::ToLinearValue(-0.0f) == 0.0f);
+		REQUIRE(Color::ToLinearValue(0.0f) == 0.0f);
+	}
+
+	SECTION("Linear dark segment")
+	{
+		REQUIRE(Color::ToLinearValue(0.02f) == Approx(0.0015480f));
+		REQUIRE(Color::ToLinearValue(0.04f) == Approx(0.0030960f));
+	}
+
+	SECTION("Gamma curve segment")
+	{
+		REQUIRE(Color::ToLinearValue(0.5f) == Approx(0.2140411f));
+		REQUIRE(Color::ToLinearValue(1.0f) == Approx(1.0f));
+	}
+
+	SECTION("HDR values pass through unclamped")
+	{
+		REQUIRE(Color::ToLinearValue(2.0f) == Approx(4.9538458f));
+	}
+
+	SECTION("NaN propagation")
+	{
+		REQUIRE(std::isnan(Color::ToLinearValue(std::numeric_limits<float>::quiet_NaN())));
+	}
+}
+
 TEST_CASE("Color::ToLinear", "[color_to_linear]")
 {
-	const auto color = Color(0.3f, 0.6f, 0.9f, 1.0f);
-	const auto linear = color.ToLinear();
-	const auto srgb = linear.ToSRGB();
+	SECTION("Reference values and round-trip")
+	{
+		const auto color = Color(0.3f, 0.6f, 0.9f, 1.0f);
+		const auto linear = color.ToLinear();
+		REQUIRE(linear.r == Approx(0.0732390f));
+		REQUIRE(linear.g == Approx(0.3185468f));
+		REQUIRE(linear.b == Approx(0.7874123f));
+		REQUIRE(linear.a == Approx(1.0f));
 
-	REQUIRE(srgb.r == Approx(color.r));
-	REQUIRE(srgb.g == Approx(color.g));
-	REQUIRE(srgb.b == Approx(color.b));
-	REQUIRE(srgb.a == Approx(color.a));
+		const auto srgb = linear.ToSRGB();
+		REQUIRE(srgb.r == Approx(color.r));
+		REQUIRE(srgb.g == Approx(color.g));
+		REQUIRE(srgb.b == Approx(color.b));
+		REQUIRE(srgb.a == Approx(color.a));
+	}
 
-	// TODO - Validate the actual math here
+	SECTION("Linear dark segment and boundaries")
+	{
+		const auto dark = Color(0.0f, 0.02f, 1.0f, 0.5f).ToLinear();
+		REQUIRE(dark.r == 0.0f);
+		REQUIRE(dark.g == Approx(0.0015480f));
+		REQUIRE(dark.b == Approx(1.0f));
+		REQUIRE(dark.a == Approx(0.5f));
+	}
 }
 
 TEST_CASE("Color::ToSRGB", "[color_to_srgb]")
 {
-	const auto color = Color(0.3f, 0.6f, 0.9f, 1.0f);
-	const auto srgb = color.ToSRGB();
-	const auto linear = srgb.ToLinear();
+	SECTION("Reference values and round-trip")
+	{
+		const auto color = Color(0.3f, 0.6f, 0.9f, 1.0f);
+		const auto srgb = color.ToSRGB();
+		REQUIRE(srgb.r == Approx(0.5838315f));
+		REQUIRE(srgb.g == Approx(0.7977377f));
+		REQUIRE(srgb.b == Approx(0.9546872f));
+		REQUIRE(srgb.a == Approx(1.0f));
 
-	REQUIRE(linear.r == Approx(color.r));
-	REQUIRE(linear.g == Approx(color.g));
-	REQUIRE(linear.b == Approx(color.b));
-	REQUIRE(linear.a == Approx(color.a));
+		const auto linear = srgb.ToLinear();
+		REQUIRE(linear.r == Approx(color.r));
+		REQUIRE(linear.g == Approx(color.g));
+		REQUIRE(linear.b == Approx(color.b));
+		REQUIRE(linear.a == Approx(color.a));
+	}
 
-	// TODO - Validate the actual math here
+	SECTION("Linear dark segment and boundaries")
+	{
+		const auto dark = Color(0.0f, 0.001f, 1.0f, 0.5f).ToSRGB();
+		REQUIRE(dark.r == 0.0f);
+		REQUIRE(dark.g == Approx(0.0129200f));
+		REQUIRE(dark.b == Approx(1.0f));
+		REQUIRE(dark.a == Approx(0.5f));
+	}
 }
 
 TEST_CASE("Color::IsValid", "[color_is_valid]")

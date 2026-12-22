@@ -46,6 +46,11 @@ namespace Gadget
 
 		[[nodiscard]] static inline float ToSRGBValue(float linearValue)
 		{
+			if (linearValue <= 0.0f)
+			{
+				return 0.0f;
+			}
+
 			if (linearValue < 0.00313066844250063f)
 			{
 				return linearValue * 12.92f;
@@ -56,6 +61,11 @@ namespace Gadget
 
 		[[nodiscard]] static inline float ToLinearValue(float srgbValue)
 		{
+			if (srgbValue <= 0.0f)
+			{
+				return 0.0f;
+			}
+
 			if (srgbValue < 0.0404482362771082f)
 			{
 				return srgbValue / 12.92f;
