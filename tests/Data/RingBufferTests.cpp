@@ -1,4 +1,3 @@
-#include <iostream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -20,45 +19,80 @@ TEST_CASE("RingBuffer::RingBuffer", "[ring_buffer_constructor]")
 
 TEST_CASE("RingBuffer::Add", "[ring_buffer_add]")
 {
-	RingBuffer<int, 2> ringBuffer;
-	REQUIRE(ringBuffer.IsEmpty());
-	REQUIRE(!ringBuffer.IsFull());
+	SECTION("Wraps around and overwrites oldest")
+	{
+		RingBuffer<int, 2> ringBuffer;
+		REQUIRE(ringBuffer.IsEmpty());
+		REQUIRE(!ringBuffer.IsFull());
 
-	ringBuffer.Add(0);
-	REQUIRE(!ringBuffer.IsEmpty());
-	REQUIRE(!ringBuffer.IsFull());
-	REQUIRE(ringBuffer.GetOldest() == 0);
-	REQUIRE(ringBuffer.GetNewest() == 0);
+		ringBuffer.Add(0);
+		REQUIRE(!ringBuffer.IsEmpty());
+		REQUIRE(!ringBuffer.IsFull());
+		REQUIRE(ringBuffer.GetOldest() == 0);
+		REQUIRE(ringBuffer.GetNewest() == 0);
 
-	ringBuffer.Add(1);
-	REQUIRE(!ringBuffer.IsEmpty());
-	REQUIRE(ringBuffer.IsFull());
-	REQUIRE(ringBuffer.GetOldest() == 0);
-	REQUIRE(ringBuffer.GetNewest() == 1);
+		ringBuffer.Add(1);
+		REQUIRE(!ringBuffer.IsEmpty());
+		REQUIRE(ringBuffer.IsFull());
+		REQUIRE(ringBuffer.GetOldest() == 0);
+		REQUIRE(ringBuffer.GetNewest() == 1);
 
-	ringBuffer.Add(2);
-	REQUIRE(!ringBuffer.IsEmpty());
-	REQUIRE(ringBuffer.IsFull());
-	REQUIRE(ringBuffer.GetOldest() == 1);
-	REQUIRE(ringBuffer.GetNewest() == 2);
+		ringBuffer.Add(2);
+		REQUIRE(!ringBuffer.IsEmpty());
+		REQUIRE(ringBuffer.IsFull());
+		REQUIRE(ringBuffer.GetOldest() == 1);
+		REQUIRE(ringBuffer.GetNewest() == 2);
 
-	ringBuffer.Add(3);
-	REQUIRE(!ringBuffer.IsEmpty());
-	REQUIRE(ringBuffer.IsFull());
-	REQUIRE(ringBuffer.GetOldest() == 2);
-	REQUIRE(ringBuffer.GetNewest() == 3);
+		ringBuffer.Add(3);
+		REQUIRE(!ringBuffer.IsEmpty());
+		REQUIRE(ringBuffer.IsFull());
+		REQUIRE(ringBuffer.GetOldest() == 2);
+		REQUIRE(ringBuffer.GetNewest() == 3);
+	}
 
-	RingBuffer<TestUtils::MoveOnly, 2> moveOnlyBuffer;
-	moveOnlyBuffer.Add(TestUtils::MoveOnly{ 1 });
+	SECTION("Multiple full wrap-arounds")
+	{
+		RingBuffer<int, 3> ringBuffer;
+		for (int i = 0; i < 9; ++i)
+		{
+			ringBuffer.Add(i);
+			REQUIRE(ringBuffer.GetNewest() == i);
+			const int expectedOldest = (i < 3) ? 0 : (i - 2);
+			REQUIRE(ringBuffer.GetOldest() == expectedOldest);
+			REQUIRE(ringBuffer.IsFull() == (i >= 2));
+		}
+	}
 
-	TestUtils::MoveOnly moved{ 2 };
-	moveOnlyBuffer.Add(std::move(moved));
-	REQUIRE(moveOnlyBuffer.GetOldest().value == 1);
-	REQUIRE(moveOnlyBuffer.GetNewest().value == 2);
+	SECTION("Size == 1")
+	{
+		RingBuffer<int, 1> ringBuffer;
+		REQUIRE(ringBuffer.IsEmpty());
+		REQUIRE(!ringBuffer.IsFull());
 
-	moveOnlyBuffer.Add(TestUtils::MoveOnly{ 3 });
-	REQUIRE(moveOnlyBuffer.GetOldest().value == 2);
-	REQUIRE(moveOnlyBuffer.GetNewest().value == 3);
+		for (int i = 1; i <= 3; ++i)
+		{
+			ringBuffer.Add(i);
+			REQUIRE(!ringBuffer.IsEmpty());
+			REQUIRE(ringBuffer.IsFull());
+			REQUIRE(ringBuffer.GetOldest() == i);
+			REQUIRE(ringBuffer.GetNewest() == i);
+		}
+	}
+
+	SECTION("Move-only type")
+	{
+		RingBuffer<TestUtils::MoveOnly, 2> moveOnlyBuffer;
+		moveOnlyBuffer.Add(TestUtils::MoveOnly{ 1 });
+
+		TestUtils::MoveOnly moved{ 2 };
+		moveOnlyBuffer.Add(std::move(moved));
+		REQUIRE(moveOnlyBuffer.GetOldest().value == 1);
+		REQUIRE(moveOnlyBuffer.GetNewest().value == 2);
+
+		moveOnlyBuffer.Add(TestUtils::MoveOnly{ 3 });
+		REQUIRE(moveOnlyBuffer.GetOldest().value == 2);
+		REQUIRE(moveOnlyBuffer.GetNewest().value == 3);
+	}
 }
 
 TEST_CASE("RingBuffer::Emplace", "[ring_buffer_emplace]")
@@ -146,20 +180,90 @@ TEST_CASE("RingBuffer::Emplace", "[ring_buffer_emplace]")
 
 TEST_CASE("RingBuffer::Iteration", "[ring_buffer_iteration]")
 {
-	RingBuffer<int, 3> ringBuffer;
-
-	ringBuffer.Add(1);
-	ringBuffer.Add(2);
-	ringBuffer.Add(3);
-	ringBuffer.Add(4);
-
-	std::vector<int> values;
-	for (const auto& i : ringBuffer)
+	SECTION("Empty buffer")
 	{
-		values.push_back(i);
+		const RingBuffer<int, 3> ringBuffer;
+		std::vector<int> values;
+		for (const auto& i : ringBuffer)
+		{
+			values.push_back(i);
+		}
+
+		REQUIRE(values.empty());
 	}
 
-	REQUIRE(values == std::vector<int>{ 2, 3, 4 });
+	SECTION("Partial fill")
+	{
+		RingBuffer<int, 3> ringBuffer;
+		ringBuffer.Add(1);
+		ringBuffer.Add(2);
+
+		std::vector<int> values;
+		for (const auto& i : ringBuffer)
+		{
+			values.push_back(i);
+		}
+
+		REQUIRE(values == std::vector<int>{ 1, 2 });
+	}
+
+	SECTION("After wrap-around")
+	{
+		RingBuffer<int, 3> ringBuffer;
+
+		ringBuffer.Add(1);
+		ringBuffer.Add(2);
+		ringBuffer.Add(3);
+		ringBuffer.Add(4);
+
+		std::vector<int> values;
+		for (const auto& i : ringBuffer)
+		{
+			values.push_back(i);
+		}
+
+		REQUIRE(values == std::vector<int>{ 2, 3, 4 });
+	}
+
+	SECTION("After multiple full wrap-arounds")
+	{
+		RingBuffer<int, 3> ringBuffer;
+		for (int i = 1; i <= 8; ++i)
+		{
+			ringBuffer.Add(i);
+		}
+
+		const auto& constBuffer = ringBuffer;
+		std::vector<int> values;
+		for (const auto& i : constBuffer)
+		{
+			values.push_back(i);
+		}
+
+		REQUIRE(values == std::vector<int>{ 6, 7, 8 });
+	}
+
+	SECTION("Size == 1")
+	{
+		RingBuffer<int, 1> ringBuffer;
+		std::vector<int> values;
+		for (const auto& i : ringBuffer)
+		{
+			values.push_back(i);
+		}
+		REQUIRE(values.empty());
+
+		ringBuffer.Add(1);
+		ringBuffer.Add(2);
+		ringBuffer.Add(3);
+
+		values.clear();
+		for (const auto& i : ringBuffer)
+		{
+			values.push_back(i);
+		}
+		REQUIRE(values == std::vector<int>{ 3 });
+	}
 }
 
 TEST_CASE("RingBuffer::GetOldest", "[ring_buffer_get_oldest]")
