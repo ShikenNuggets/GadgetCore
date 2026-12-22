@@ -189,7 +189,7 @@ namespace Gadget::Math
 	}
 
 	template <FloatLike T>
-	[[nodiscard]] inline constexpr TRect<T> CalculateBounds(std::span<TVec2<T>> verts)
+	[[nodiscard]] inline constexpr TRect<T> CalculateBounds(std::span<const TVec2<T>> verts)
 	{
 		TRect<T> result;
 		for (const auto& v : verts)

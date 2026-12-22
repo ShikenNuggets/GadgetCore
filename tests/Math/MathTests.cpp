@@ -415,9 +415,22 @@ TEMPLATE_LIST_TEST_CASE("Math::CalculateBounds", "[math_calculate_bounds]", Floa
 	vecs.emplace_back(static_cast<TestType>(3.0), static_cast<TestType>(4.0));
 	vecs.emplace_back(static_cast<TestType>(5.0), static_cast<TestType>(6.0));
 
-	const auto bounds = Math::CalculateBounds<TestType>(vecs);
-	REQUIRE(bounds.min.x == static_cast<TestType>(1.0));
-	REQUIRE(bounds.min.y == static_cast<TestType>(2.0));
-	REQUIRE(bounds.max.x == static_cast<TestType>(5.0));
-	REQUIRE(bounds.max.y == static_cast<TestType>(6.0));
+	SECTION("Non-const container")
+	{
+		const auto bounds = Math::CalculateBounds<TestType>(vecs);
+		REQUIRE(bounds.min.x == static_cast<TestType>(1.0));
+		REQUIRE(bounds.min.y == static_cast<TestType>(2.0));
+		REQUIRE(bounds.max.x == static_cast<TestType>(5.0));
+		REQUIRE(bounds.max.y == static_cast<TestType>(6.0));
+	}
+
+	SECTION("Const container")
+	{
+		const auto& constVecs = vecs;
+		const auto bounds = Math::CalculateBounds<TestType>(constVecs);
+		REQUIRE(bounds.min.x == static_cast<TestType>(1.0));
+		REQUIRE(bounds.min.y == static_cast<TestType>(2.0));
+		REQUIRE(bounds.max.x == static_cast<TestType>(5.0));
+		REQUIRE(bounds.max.y == static_cast<TestType>(6.0));
+	}
 }
