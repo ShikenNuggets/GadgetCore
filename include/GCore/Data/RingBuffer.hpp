@@ -41,21 +41,32 @@ namespace Gadget
 
 		RingBuffer() = default;
 
-		void Add(T value)
+		template <typename... Args>
+		void Emplace(Args&&... args)
 		{
 			if (!IsFull())
 			{
-				data[count].emplace(std::move(value));
+				data[count].emplace(std::forward<Args>(args)...);
 				++count;
 				return;
 			}
 
-			data[oldestIdx].emplace(std::move(value));
+			data[oldestIdx].emplace(std::forward<Args>(args)...);
 			oldestIdx++;
 			if (oldestIdx >= Size)
 			{
 				oldestIdx = 0;
 			}
+		}
+
+		void Add(const T& value)
+		{
+			Emplace(value);
+		}
+
+		void Add(T&& value)
+		{
+			Emplace(std::move(value));
 		}
 
 		[[nodiscard]] const T& GetOldest() const

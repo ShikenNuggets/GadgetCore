@@ -23,6 +23,42 @@ namespace Gadget::TestUtils
 		std::string message;
 	};
 
+	struct MoveOnly
+	{
+		int value = 0;
+
+		explicit MoveOnly(int val = 0) : value(val){}
+
+		~MoveOnly() = default;
+		MoveOnly(const MoveOnly&) = delete;
+		MoveOnly& operator=(const MoveOnly&) = delete;
+		MoveOnly(MoveOnly&& other) noexcept : value(std::exchange(other.value, -1)){}
+
+		MoveOnly& operator=(MoveOnly&& other) noexcept
+		{
+			if (this != &other)
+			{
+				value = std::exchange(other.value, -1);
+			}
+			
+			return *this;
+		}
+	};
+
+	struct Immovable
+	{
+		int a;
+		int b;
+
+		Immovable(int inA, int inB) : a(inA), b(inB){}
+
+		~Immovable() = default;
+		Immovable(const Immovable&) = delete;
+		Immovable(Immovable&&) = delete;
+		Immovable& operator=(const Immovable&) = delete;
+		Immovable& operator=(Immovable&&) = delete;
+	};
+
 	struct ScopedLoggerReset
 	{
 		ScopedLoggerReset() = default;
