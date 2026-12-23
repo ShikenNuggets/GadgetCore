@@ -2,7 +2,7 @@
 
 #include <catch2/catch_all.hpp>
 
-using namespace GCore::MemoryUDLs;
+using namespace Gadget::MemoryUDLs;
 
 TEST_CASE("MemoryUDLs::kb", "[memory_udls_kb]")
 {

@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace GCore::MemoryUDLs
+namespace Gadget::MemoryUDLs
 {
 	constexpr size_t operator""_kb(unsigned long long val) noexcept
 	{
