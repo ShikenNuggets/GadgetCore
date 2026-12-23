@@ -215,12 +215,11 @@ void Window::CreateWindowWithProperties(std::string_view name)
 	}
 
 	windowPtr = SDL_CreateWindowWithProperties(windowProps);
+	SDL_DestroyProperties(windowProps);
 	if (windowPtr == nullptr)
 	{
 		GADGET_FATAL_ERROR("Failed to create window! SDL Error: {}", SDL_GetError());
 	}
-
-	SDL_DestroyProperties(windowProps);
 }
 
 void Window::HandleEvents()
