@@ -110,7 +110,7 @@ TEMPLATE_LIST_TEST_CASE("TQuat::*T", "[tquat_operator_*t]", FloatTypes)
 	REQUIRE(multTest.z == multTest2.z);
 }
 
-TEMPLATE_LIST_TEST_CASE("TVec4::/T", "[tvec4_operator_/t]", FloatTypes)
+TEMPLATE_LIST_TEST_CASE("TQuat::/T", "[tquat_operator_/t]", FloatTypes)
 {
 	const auto divTest = TQuat<TestType>(static_cast<TestType>(3.0), static_cast<TestType>(6.0), static_cast<TestType>(9.0), static_cast<TestType>(12.0)) / static_cast<TestType>(3.0);
 	REQUIRE(divTest.w == static_cast<TestType>(1.0));
@@ -171,7 +171,7 @@ TEMPLATE_LIST_TEST_CASE("TQuat::*=T", "[tquat_operator_*=t]", FloatTypes)
 	REQUIRE(multEqualTest.z == static_cast<TestType>(20.0));
 }
 
-TEMPLATE_LIST_TEST_CASE("TVec4::/=T", "[tvec4_operator_/=t]", FloatTypes)
+TEMPLATE_LIST_TEST_CASE("TQuat::/=T", "[tquat_operator_/=t]", FloatTypes)
 {
 	auto divTest = TQuat<TestType>(static_cast<TestType>(3.0), static_cast<TestType>(6.0), static_cast<TestType>(9.0), static_cast<TestType>(12.0));
 	divTest /= static_cast<TestType>(3.0);

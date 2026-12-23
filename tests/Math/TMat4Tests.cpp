@@ -1,4 +1,4 @@
-﻿#include <tuple>
+#include <tuple>
 #include <type_traits>
 
 #include <catch2/catch_all.hpp>
