@@ -1,6 +1,7 @@
 #include "Random.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <exception>
 #include <span>
@@ -66,4 +67,12 @@ Random::Seed64T Random::TrueRandomValue64() noexcept
 	Random::Seed64T value{};
 	FillTrueRandomBytes(std::as_writable_bytes(std::span(&value, 1)));
 	return value;
+}
+
+std::mt19937 Random::CreateSeededEngine()
+{
+	std::array<Random::SeedT, 8> seedData{};
+	Random::FillTrueRandomBytes(std::as_writable_bytes(std::span(seedData)));
+	auto seedSeq = std::seed_seq(seedData.begin(), seedData.end());
+	return std::mt19937(seedSeq);
 }

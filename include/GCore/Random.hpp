@@ -29,10 +29,13 @@ namespace Gadget::Random
 	// Falls back to a time-based seed if hardware entropy fails or is not supported
 	Seed64T TrueRandomValue64() noexcept;
 
+	std::mt19937 CreateSeededEngine();
+
 	class Engine
 	{
 	public:
-		explicit Engine(SeedT seed = TrueRandomValue()) : internalEngine(seed){}
+		Engine() : internalEngine(CreateSeededEngine()){}
+		explicit Engine(SeedT seed) : internalEngine(seed){}
 
 		// This looks complicated but basically use 32 bit int where possible and 64 bit where necessary
 		template <std::integral T>
