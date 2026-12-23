@@ -69,7 +69,7 @@ void Gadget::Internal::PopupDebugErrorMessage(const std::string& title, const st
 			Gadget::DebugBreak();
 			break;
 		case 2:
-			std::quick_exit(-1);
+			std::abort();
 			break;
 		default:
 			break;
