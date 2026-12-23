@@ -26,8 +26,8 @@ namespace Gadget
 
 	private:
 		GpuDevice& ownerDevice;
-		SDL_GPUBuffer* bufferPtr;
-		size_t vertexCount;
+		SDL_GPUBuffer* bufferPtr = nullptr;
+		size_t vertexCount = 0;
 	};
 
 	class GpuIndexBuffer

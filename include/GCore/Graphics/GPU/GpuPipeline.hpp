@@ -24,7 +24,7 @@ namespace Gadget
 
 	private:
 		GpuDevice& ownerDevice;
-		SDL_GPUGraphicsPipeline* pipelinePtr;
+		SDL_GPUGraphicsPipeline* pipelinePtr = nullptr;
 		bool hasDepthTarget = true;
 	};
 }
