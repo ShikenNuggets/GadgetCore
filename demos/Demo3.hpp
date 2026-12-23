@@ -291,8 +291,6 @@ namespace GadgetCoreDemos
 
 				commandBuffer.Draw(graphicsPipeline, modelVertexBuffer, modelIndexBuffer);
 			}
-
-			window.UpdateWindowSurface();
 		}
 
 		return 0;
