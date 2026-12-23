@@ -8,7 +8,9 @@
 
 using namespace Gadget;
 
-InputDeviceHandle::InputDeviceHandle(SDL_JoystickID id) : internalId(id), joystick(SDL_OpenJoystick(id))
+InputDeviceHandle::InputDeviceHandle(SDL_JoystickID id)
+	: joystick(SDL_OpenJoystick(id))
+	, internalId(id)
 {
 	if (joystick == nullptr)
 	{

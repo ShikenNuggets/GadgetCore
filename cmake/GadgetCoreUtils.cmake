@@ -39,6 +39,13 @@ function(GadgetCore_NoDiscardAsError target)
 	)
 endfunction()
 
+function(GadgetCore_EnableWarnings target)
+	target_compile_options(${target} PRIVATE
+		$<$<CXX_COMPILER_ID:MSVC>:/W3>
+		$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-Wall -Wextra -Wpedantic>
+	)
+endfunction()
+
 function(GadgetCore_EnableIPO)
 	get_property(_ipoChecked GLOBAL PROPERTY _GADGETCORE_IPO_CHECKED)
 	if (NOT _ipoChecked)

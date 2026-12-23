@@ -183,6 +183,9 @@ target_link_libraries(GadgetCore
 # Treat discarding a [[nodiscard]] as an error
 GadgetCore_NoDiscardAsError(GadgetCore)
 
+# Enable standard compiler warnings
+GadgetCore_EnableWarnings(GadgetCore)
+
 # Enable standard-conforming preprocessor on MSVC for C++20 __VA_OPT__
 target_compile_options(GadgetCore PUBLIC
 	$<$<CXX_COMPILER_ID:MSVC>:/Zc:preprocessor>
