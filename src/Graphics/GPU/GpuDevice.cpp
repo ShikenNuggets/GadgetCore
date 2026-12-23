@@ -20,7 +20,8 @@ GpuDevice::GpuDevice(SDL_Window* window) : ownerWindow(window)
 	isDebug = true;
 	#endif // GADGET_BUILD_DEBUG
 
-	device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, isDebug, nullptr);
+	constexpr SDL_GPUShaderFormat shaderFormats = SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_MSL;
+	device = SDL_CreateGPUDevice(shaderFormats, isDebug, nullptr);
 	if (device == nullptr)
 	{
 		GADGET_FATAL_ERROR("Unable to create GPU device! SDL Error: {}", SDL_GetError());
@@ -48,12 +49,21 @@ SDL_GPUShader* GpuDevice::CreateShader(const RawShader& rawShader)
 			return nullptr;
 	}
 
-	const SDL_GPUShaderFormat shaderFormat = SDL_GPU_SHADERFORMAT_SPIRV;
-	if (rawShader.GetShaderFormat() != ShaderFormat::SPIRV)
+	SDL_GPUShaderFormat shaderFormat{};
+	switch (rawShader.GetShaderFormat())
 	{
-		// TODO - Support other formats
-		GADGET_ASSERT(false, "Tried to construct shader of unsupported format {}", static_cast<uint8_t>(rawShader.GetShaderFormat())); // TODO - enum to string
-		return nullptr;
+		case ShaderFormat::SPIRV:
+			shaderFormat = SDL_GPU_SHADERFORMAT_SPIRV;
+			break;
+		case ShaderFormat::DXIL:
+			shaderFormat = SDL_GPU_SHADERFORMAT_DXIL;
+			break;
+		case ShaderFormat::MSL:
+			shaderFormat = SDL_GPU_SHADERFORMAT_MSL;
+			break;
+		default:
+			GADGET_ASSERT(false, "Tried to construct shader of unsupported format {}", static_cast<uint8_t>(rawShader.GetShaderFormat())); // TODO - enum to string
+			return nullptr;
 	}
 
 	const SDL_GPUShaderCreateInfo vertexInfo
