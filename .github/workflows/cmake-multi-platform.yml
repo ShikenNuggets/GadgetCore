@@ -157,6 +157,61 @@ jobs:
       working-directory: ./build/tests
       run: ctest --build-config ${{ matrix.build_type }} --output-on-failure
 
+  build-linux-sanitizers:
+    runs-on: ubuntu-latest
+    container:
+      image: shikennuggets/arch-build-env:latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: asan-ubsan
+            flags: '-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all'
+          - name: tsan
+            flags: '-fsanitize=thread -fno-omit-frame-pointer'
+
+    env:
+      ASAN_OPTIONS: halt_on_error=1:abort_on_error=0:detect_leaks=0
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+      TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Get compiler version
+      id: compiler
+      run: echo "ver=$(clang++ --version | head -n1 | tr -s ' ' '-' | tr -cd 'A-Za-z0-9._-')" >> "$GITHUB_OUTPUT"
+
+    - name: Cache CMake build
+      uses: actions/cache@v6
+      with:
+        path: build
+        key: cmake-linux-sanitizers-${{ matrix.name }}-clang++-${{ steps.compiler.outputs.ver }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
+
+    - name: Configure CMake
+      run: >
+        cmake -B build
+        -G Ninja
+        -DCMAKE_CXX_COMPILER=clang++
+        -DCMAKE_C_COMPILER=clang
+        -DCMAKE_BUILD_TYPE=Debug
+        -DCMAKE_C_FLAGS="${{ matrix.flags }}"
+        -DCMAKE_CXX_FLAGS="${{ matrix.flags }}"
+        -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.flags }}"
+        -DSDL_UNIX_CONSOLE_BUILD=ON
+        -DGADGETCORE_BUILD_TESTS=ON
+        -DGADGETCORE_BUILD_DEMOS=OFF
+        -DGADGETCORE_ENABLE_CLANG_TIDY=OFF
+        -S .
+
+    - name: Build
+      run: cmake --build build --config Debug --parallel
+
+    - name: Test
+      working-directory: ./build/tests
+      run: ctest --build-config Debug --output-on-failure
+
   build-android:
     runs-on: ubuntu-latest
 
