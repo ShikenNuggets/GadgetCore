@@ -27,7 +27,7 @@ namespace Gadget
 		SDL_GPUShader* CreateShader(const RawShader& rawShader);
 		SDL_GPUBuffer* CreateVertexBuffer(std::span<const std::byte> data);
 		SDL_GPUBuffer* CreateIndexBuffer(std::span<const uint32_t> indices);
-		SDL_GPUGraphicsPipeline* CreateGraphicsPipeline(const RawShader& rawVertexShader, const RawShader& rawFragmentShader);
+		SDL_GPUGraphicsPipeline* CreateGraphicsPipeline(const RawShader& rawVertexShader, const RawShader& rawFragmentShader, bool hasDepthTarget = true);
 
 	private:
 		SDL_Window* ownerWindow = nullptr;

@@ -3,6 +3,7 @@
 #include <array>
 #include <limits>
 
+#include "GCore/Assert.hpp"
 #include "GCore/FatalError.hpp"
 #include "GCore/Logger.hpp"
 
@@ -40,6 +41,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 		.store_op = SDL_GPU_STOREOP_STORE
 	};
 
+	hasDepthTargetInfo = (depthTexture != nullptr);
 	SDL_GPUDepthStencilTargetInfo depthTargetInfo
 	{
 		.texture = depthTexture,
@@ -50,7 +52,7 @@ GpuCommandBuffer::GpuCommandBuffer(GpuDevice& gpuDevice, SDL_GPUTexture* depthTe
 		.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE
 	};
 
-	const SDL_GPUDepthStencilTargetInfo* depthTargetInfoPtr = (depthTexture != nullptr) ? &depthTargetInfo : nullptr;
+	const SDL_GPUDepthStencilTargetInfo* depthTargetInfoPtr = hasDepthTargetInfo ? &depthTargetInfo : nullptr;
 	renderPassPtr = SDL_BeginGPURenderPass(commandBufferPtr, &colorTargetInfo, 1, depthTargetInfoPtr);
 	if (renderPassPtr == nullptr)
 	{
@@ -98,6 +100,8 @@ void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& buffer)
 		return;
 	}
 
+	GADGET_ASSERT(pipeline.HasDepthTarget() == hasDepthTargetInfo, "GpuCommandBuffer::Draw called with a pipeline that has a different depth target state than the command buffer!");
+
 	if (buffer.GetBuffer() == nullptr)
 	{
 		GADGET_LOG_WARNING("GpuCommandBuffer::Draw called with a null vertex buffer");
@@ -141,6 +145,8 @@ void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& vertexBuffer
 		GADGET_LOG_ERROR("GpuCommandBuffer::Draw called with a null pipeline!");
 		return;
 	}
+
+	GADGET_ASSERT(pipeline.HasDepthTarget() == hasDepthTargetInfo, "GpuCommandBuffer::Draw called with a pipeline that has a different depth target state than the command buffer!");
 
 	if (vertexBuffer.GetBuffer() == nullptr)
 	{
