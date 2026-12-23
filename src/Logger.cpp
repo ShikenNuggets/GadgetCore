@@ -24,7 +24,7 @@ namespace
 	}
 }
 
-void Logger::Init(CallbackFunc callback_) noexcept
+void Logger::Init([[maybe_unused]] CallbackFunc callback_) noexcept
 {
 #ifndef GADGET_BUILD_NO_LOGGING
 	auto& state = GetLoggerState();
@@ -33,7 +33,7 @@ void Logger::Init(CallbackFunc callback_) noexcept
 #endif // !GADGET_BUILD_NO_LOGGING
 }
 
-void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem::path& path_)
+void Logger::SimpleInit([[maybe_unused]] Mode mode_, [[maybe_unused]] Severity minSeverity_, [[maybe_unused]] const std::filesystem::path& path_)
 {
 #ifndef GADGET_BUILD_NO_LOGGING
 	CallbackFunc newFunc{};
