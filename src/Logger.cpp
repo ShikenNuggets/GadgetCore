@@ -35,6 +35,7 @@ void Logger::Init(CallbackFunc callback_) noexcept
 
 void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem::path& path_)
 {
+#ifndef GADGET_BUILD_NO_LOGGING
 	CallbackFunc newFunc{};
 
 	switch (mode_)
@@ -88,6 +89,7 @@ void Logger::SimpleInit(Mode mode_, Severity minSeverity_, const std::filesystem
 	}
 
 	Init(std::move(newFunc));
+#endif // !GADGET_BUILD_NO_LOGGING
 }
 
 void Logger::OnProcessLogMessage_Internal([[maybe_unused]] Severity severity_, [[maybe_unused]] const std::string& message_) noexcept
