@@ -35,31 +35,38 @@ GpuDevice::~GpuDevice()
 
 SDL_GPUShader* GpuDevice::CreateShader(const RawShader& rawShader)
 {
+	std::string_view stageName{};
 	SDL_GPUShaderStage shaderStage{};
 	switch (rawShader.GetShaderType())
 	{
 		case ShaderType::Vertex:
 			shaderStage = SDL_GPU_SHADERSTAGE_VERTEX;
+			stageName = "vertex";
 			break;
 		case ShaderType::Fragment:
 			shaderStage = SDL_GPU_SHADERSTAGE_FRAGMENT;
+			stageName = "fragment";
 			break;
 		default:
 			GADGET_ASSERT(false, "Tried to construct shader of unsupported type {}", static_cast<uint8_t>(rawShader.GetShaderType())); // TODO - enum to string
 			return nullptr;
 	}
 
+	std::string_view formatName{};
 	SDL_GPUShaderFormat shaderFormat{};
 	switch (rawShader.GetShaderFormat())
 	{
 		case ShaderFormat::SPIRV:
 			shaderFormat = SDL_GPU_SHADERFORMAT_SPIRV;
+			formatName = "SPIR-V";
 			break;
 		case ShaderFormat::DXIL:
 			shaderFormat = SDL_GPU_SHADERFORMAT_DXIL;
+			formatName = "DXIL";
 			break;
 		case ShaderFormat::MSL:
 			shaderFormat = SDL_GPU_SHADERFORMAT_MSL;
+			formatName = "MSL";
 			break;
 		default:
 			GADGET_ASSERT(false, "Tried to construct shader of unsupported format {}", static_cast<uint8_t>(rawShader.GetShaderFormat())); // TODO - enum to string
@@ -82,7 +89,7 @@ SDL_GPUShader* GpuDevice::CreateShader(const RawShader& rawShader)
 	SDL_GPUShader* shader = SDL_CreateGPUShader(device, &vertexInfo);
 	if (shader == nullptr)
 	{
-		GADGET_LOG_ERROR("Failed to create vertex shader: {}", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to create {} {} shader: {}", formatName, stageName, SDL_GetError());
 		return nullptr;
 	}
 
@@ -272,7 +279,7 @@ SDL_GPUGraphicsPipeline* GpuDevice::CreateGraphicsPipeline(const RawShader& rawV
 	auto* fragmentShader = CreateShader(rawFragmentShader);
 	if (fragmentShader == nullptr)
 	{
-		GADGET_LOG_ERROR("Could not create graphics pipeline because the vertex shader was not created!");
+		GADGET_LOG_ERROR("Could not create graphics pipeline because the fragment shader was not created!");
 		SDL_ReleaseGPUShader(device, vertexShader);
 		return nullptr;
 	}
