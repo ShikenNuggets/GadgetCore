@@ -41,6 +41,11 @@ if (GADGETCORE_BUILD_TESTS)
 	set(CATCH_INSTALL_DOCS OFF)
 	set(CATCH_INSTALL_EXTRAS OFF)
 	FetchContent_MakeAvailable(catch2)
+	if (TARGET Catch2)
+		# Match GadgetCore's C++ standard so C++17+ StringMaker specializations (e.g. std::string_view)
+		# are compiled into Catch2 on MSVC/ClangCL, which otherwise default to C++14.
+		target_compile_features(Catch2 PUBLIC cxx_std_23)
+	endif()
 endif()
 
 FetchContent_Declare(
