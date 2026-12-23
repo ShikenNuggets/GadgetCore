@@ -1,0 +1,31 @@
+name: macOS
+
+on:
+  workflow_dispatch:
+  # Uncomment to run automatically (e.g. nightly at 06:00 UTC)
+  # schedule:
+  #   - cron: '0 6 * * *'
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Configure CMake
+      run: >
+        cmake -B build
+        -G Ninja
+        -DCMAKE_CXX_COMPILER=clang++
+        -DCMAKE_C_COMPILER=clang
+        -DCMAKE_BUILD_TYPE=Release
+        -DGADGETCORE_ENABLE_CLANG_TIDY=OFF
+        -S .
+
+    - name: Build
+      run: cmake --build build --config Release --parallel
+
+    - name: Test
+      working-directory: ./build/tests
+      run: ctest --build-config Release --output-on-failure

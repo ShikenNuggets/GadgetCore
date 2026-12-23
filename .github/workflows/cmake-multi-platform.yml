@@ -16,7 +16,8 @@ jobs:
         config:
           - { os: windows-latest, c: cl, cpp: cl }
           - { os: windows-latest, toolset: '-T ClangCL' }
-          - { os: macos-latest, c: clang, cpp: clang++, generator: '-G Ninja' }
+          # Temporarily moved to .github/workflows/macos.yml (manual dispatch) due to GitHub arm64 runner capacity timeouts
+          # - { os: macos-latest, c: clang, cpp: clang++, generator: '-G Ninja' }
         include:
           - build_type: Debug
             config: { os: windows-latest, c: cl, cpp: cl }
