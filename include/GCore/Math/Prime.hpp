@@ -32,7 +32,7 @@ namespace Gadget::Math
 
 		[[nodiscard]] static inline constexpr uint64_t MulMod(uint64_t a, uint64_t b, uint64_t mod) noexcept
 		{
-#if defined(__SIZEOF_INT128__)
+#if defined(__SIZEOF_INT128__) && !defined(_MSC_VER)
 			__extension__ using uint128_t = unsigned __int128;
 			return static_cast<uint64_t>((static_cast<uint128_t>(a) * static_cast<uint128_t>(b)) % static_cast<uint128_t>(mod));
 #else
