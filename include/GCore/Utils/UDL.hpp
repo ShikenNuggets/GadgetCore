@@ -5,17 +5,17 @@
 
 namespace Gadget::MemoryUDLs
 {
-	consteval size_t operator""_kb(unsigned long long val) noexcept
+	consteval uint64_t operator""_kb(unsigned long long val) noexcept
 	{
 		return val * 1024ULL;
 	}
 
-	consteval size_t operator ""_mb(unsigned long long val) noexcept
+	consteval uint64_t operator ""_mb(unsigned long long val) noexcept
 	{
 		return val * 1024ULL * 1024ULL;
 	}
 
-	consteval size_t operator ""_gb(unsigned long long val) noexcept
+	consteval uint64_t operator ""_gb(unsigned long long val) noexcept
 	{
 		return val * 1024ULL * 1024ULL * 1024ULL;
 	}
