@@ -55,7 +55,10 @@ namespace Gadget
 		GpuDevice& ownerDevice;
 		SDL_GPUCommandBuffer* commandBufferPtr = nullptr;
 		SDL_GPURenderPass* renderPassPtr = nullptr;
+		SDL_GPUGraphicsPipeline* boundPipelinePtr = nullptr;
 		bool hasDepthTargetInfo = false;
+
+		void BindPipelineInternal(SDL_GPUGraphicsPipeline* pipeline);
 
 		void BindVertexUniformInternal(uint32_t slot, std::span<const std::byte> data);
 		void BindFragmentUniformInternal(uint32_t slot, std::span<const std::byte> data);

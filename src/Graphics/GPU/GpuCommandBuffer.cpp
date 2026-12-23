@@ -87,6 +87,28 @@ GpuCommandBuffer::~GpuCommandBuffer()
 	}
 }
 
+void GpuCommandBuffer::BindPipelineInternal(SDL_GPUGraphicsPipeline* pipeline)
+{
+	if (renderPassPtr == nullptr)
+	{
+		return;
+	}
+
+	if (pipeline == nullptr)
+	{
+		GADGET_LOG_ERROR("GpuCommandBuffer::BindPipelineInternal called with a null pipeline!");
+		return;
+	}
+
+	if (boundPipelinePtr == pipeline)
+	{
+		return; // Already bound
+	}
+
+	SDL_BindGPUGraphicsPipeline(renderPassPtr, pipeline);
+	boundPipelinePtr = pipeline;
+}
+
 void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& buffer)
 {
 	if (renderPassPtr == nullptr)
@@ -120,7 +142,7 @@ void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& buffer)
 		return;
 	}
 
-	SDL_BindGPUGraphicsPipeline(renderPassPtr, pipeline.GetPipeline());
+	BindPipelineInternal(pipeline.GetPipeline());
 
 	auto bufferBindings = std::to_array<SDL_GPUBufferBinding>(
 	{{
@@ -184,7 +206,7 @@ void GpuCommandBuffer::Draw(GpuPipeline& pipeline, GpuVertexBuffer& vertexBuffer
 		return;
 	}
 
-	SDL_BindGPUGraphicsPipeline(renderPassPtr, pipeline.GetPipeline());
+	BindPipelineInternal(pipeline.GetPipeline());
 
 	const SDL_GPUBufferBinding vertexBufferBinding =
 	{
