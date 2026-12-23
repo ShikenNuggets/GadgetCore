@@ -31,10 +31,10 @@ Handling user input:
 ```cpp
 auto keyDownHandle = window.EventHandler().OnButtonDown.Add([&](Gadget::ButtonId buttonId)
 {
-	if (buttonId == Gadget::ButtonId::Keyboard_Escape)
-	{
-		GADGET_LOG_INFO("Escape pressed");
-	}
+  if (buttonId == Gadget::ButtonId::Keyboard_Escape)
+  {
+    GADGET_LOG_INFO("Escape pressed");
+  }
 });
 
 // ...
@@ -44,20 +44,17 @@ window.HandleEvents();
 
 3D Rendering:
 ```cpp
-auto* gpuDevice = window.GetGpuDevice()->GetDevice();
+auto& gpuDevice = *window.GetGpuDevice();
 auto vertexBuffer = Gadget::GpuVertexBuffer(gpuDevice, triangleVerts);
-auto indexBuffer = Gadget::GpuIndexBuffer(gpuDevice, {{ 0, 1, 2 }});
+const std::array<uint32_t, 3> indices = { 0, 1, 2 };
+auto indexBuffer = Gadget::GpuIndexBuffer(gpuDevice, indices);
 
 auto graphicsPipeline = Gadget::GpuPipeline(gpuDevice, "Vertex.spv", "Fragment.spv", 0, 0);
 
 while (true)
 {
-	{
-		auto commandBuffer = Gadget::GpuCommandBuffer(gpuDevice, window.GetGpuDepthTexture());
-		commandBuffer.Draw(graphicsPipeline, modelVertexBuffer, modelIndexBuffer);
-	}
-
-	window.UpdateWindowSurface();
+  auto commandBuffer = Gadget::GpuCommandBuffer(gpuDevice, window.GetGpuDepthTexture());
+  commandBuffer.Draw(graphicsPipeline, vertexBuffer, indexBuffer);
 }
 ```
 
