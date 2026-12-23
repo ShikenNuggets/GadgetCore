@@ -1,4 +1,4 @@
-﻿cmake_minimum_required (VERSION 3.28)
+cmake_minimum_required (VERSION 3.28)
 
 project ("GadgetCore" LANGUAGES C CXX)
 
@@ -182,6 +182,11 @@ target_link_libraries(GadgetCore
 
 # Treat discarding a [[nodiscard]] as an error
 GadgetCore_NoDiscardAsError(GadgetCore)
+
+# Enable standard-conforming preprocessor on MSVC for C++20 __VA_OPT__
+target_compile_options(GadgetCore PUBLIC
+	$<$<CXX_COMPILER_ID:MSVC>:/Zc:preprocessor>
+)
 
 # --------------------------------------- #
 # ----- Build Type Specific Config ------ #

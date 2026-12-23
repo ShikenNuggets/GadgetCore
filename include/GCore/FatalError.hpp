@@ -36,5 +36,5 @@ namespace Gadget::FatalError
 }
 
 #ifndef GADGET_FATAL_ERROR
-	#define GADGET_FATAL_ERROR(message, ...) do { Gadget::FatalError::ThrowFatalErrorFormatted(std::source_location::current(), message, ##__VA_ARGS__); } while (false)
+	#define GADGET_FATAL_ERROR(message, ...) do { Gadget::FatalError::ThrowFatalErrorFormatted(std::source_location::current(), message __VA_OPT__(,) __VA_ARGS__); } while (false)
 #endif // !GADGET_FATAL_ERROR

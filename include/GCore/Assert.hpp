@@ -57,7 +57,7 @@ namespace Gadget
 		{ \
 			if (!(cond)) [[unlikely]] \
 			{ \
-				Gadget::AssertFormatted(std::source_location::current(), message, ##__VA_ARGS__); \
+				Gadget::AssertFormatted(std::source_location::current(), message __VA_OPT__(,) __VA_ARGS__); \
 			} \
 		} while (false)
 #endif // !GADGET_ASSERT

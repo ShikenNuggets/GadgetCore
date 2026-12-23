@@ -106,21 +106,21 @@ namespace Gadget::Logger
 }
 
 #ifndef GADGET_LOG
-	#define GADGET_LOG(severity, message, ...) do { Gadget::Logger::LogFormatted<Gadget::Logger::Severity::severity>(std::source_location::current(), message, ##__VA_ARGS__); } while (false)
+	#define GADGET_LOG(severity, message, ...) do { Gadget::Logger::LogFormatted<Gadget::Logger::Severity::severity>(std::source_location::current(), message __VA_OPT__(,) __VA_ARGS__); } while (false)
 #endif // !GADGET_LOG
 
 #ifndef GADGET_LOG_INFO
-	#define GADGET_LOG_INFO(message, ...) GADGET_LOG(Info, message, ##__VA_ARGS__)
+	#define GADGET_LOG_INFO(message, ...) GADGET_LOG(Info, message __VA_OPT__(,) __VA_ARGS__)
 #endif // !GADGET_LOG_INFO
 
 #ifndef GADGET_LOG_WARNING
-	#define GADGET_LOG_WARNING(message, ...) GADGET_LOG(Warning, message, ##__VA_ARGS__)
+	#define GADGET_LOG_WARNING(message, ...) GADGET_LOG(Warning, message __VA_OPT__(,) __VA_ARGS__)
 #endif // !GADGET_LOG_WARNING
 
 #ifndef GADGET_LOG_ERROR
-	#define GADGET_LOG_ERROR(message, ...) GADGET_LOG(Error, message, ##__VA_ARGS__)
+	#define GADGET_LOG_ERROR(message, ...) GADGET_LOG(Error, message __VA_OPT__(,) __VA_ARGS__)
 #endif // !GADGET_LOG_ERROR
 
 #ifndef GADGET_LOG_FATAL_ERROR
-	#define GADGET_LOG_FATAL_ERROR(message, ...) GADGET_LOG(FatalError, message, ##__VA_ARGS__)
+	#define GADGET_LOG_FATAL_ERROR(message, ...) GADGET_LOG(FatalError, message __VA_OPT__(,) __VA_ARGS__)
 #endif // !GADGET_LOG_FATAL_ERROR
