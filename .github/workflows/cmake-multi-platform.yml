@@ -168,8 +168,11 @@ jobs:
         include:
           - name: asan-ubsan
             flags: '-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all'
+            cmake_flags: ''
           - name: tsan
             flags: '-fsanitize=thread -fno-omit-frame-pointer'
+            # Avoid upstream data race in SDL3's hidapi/libusb backend (src/hidapi/libusb/hid.c: stop_event_thread)
+            cmake_flags: '-DSDL_HIDAPI_LIBUSB=OFF'
 
     env:
       ASAN_OPTIONS: halt_on_error=1:abort_on_error=0:detect_leaks=0
@@ -187,7 +190,7 @@ jobs:
       uses: actions/cache@v6
       with:
         path: build
-        key: cmake-linux-sanitizers-${{ matrix.name }}-clang++-${{ steps.compiler.outputs.ver }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
+        key: cmake-linux-sanitizers-${{ matrix.name }}-clang++-${{ steps.compiler.outputs.ver }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}${{ matrix.name == 'tsan' && '-nolibusb' || '' }}
 
     - name: Configure CMake
       run: >
@@ -203,6 +206,7 @@ jobs:
         -DGADGETCORE_BUILD_TESTS=ON
         -DGADGETCORE_BUILD_DEMOS=OFF
         -DGADGETCORE_ENABLE_CLANG_TIDY=OFF
+        ${{ matrix.cmake_flags }}
         -S .
 
     - name: Build
