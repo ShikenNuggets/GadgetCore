@@ -23,7 +23,7 @@ int main(int argc, char* argv[])
 		std::println("[1] Basic Window");
 		std::println("[2] Breakout Game");
 		std::println("[3] 3D Graphics");
-		std::println("[4] 3D Graphics");
+		std::println("[4] GUI");
 		std::cin >> input;
 	}
 
