@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <span>
+#include <type_traits>
 
 #include "GpuBuffer.hpp"
 #include "GpuDevice.hpp"
@@ -23,25 +24,25 @@ namespace Gadget
 		GpuCommandBuffer& operator=(const GpuCommandBuffer&) = delete;
 		GpuCommandBuffer& operator=(GpuCommandBuffer&&) = delete;
 
-		template <typename T>
+		template <typename T> requires std::is_trivially_copyable_v<T>
 		void BindVertexUniform(uint32_t slot, const T& data)
 		{
 			BindVertexUniformInternal(slot, std::as_bytes(std::span<const T>{ &data, 1 }));
 		}
 
-		template <typename T>
+		template <typename T> requires std::is_trivially_copyable_v<T>
 		void BindVertexUniform(uint32_t slot, std::span<const T> data)
 		{
 			BindVertexUniformInternal(slot, std::as_bytes(data));
 		}
 
-		template <typename T>
+		template <typename T> requires std::is_trivially_copyable_v<T>
 		void BindFragmentUniform(uint32_t slot, const T& data)
 		{
 			BindFragmentUniformInternal(slot, std::as_bytes(std::span<const T>{ &data, 1 }));
 		}
 
-		template <typename T>
+		template <typename T> requires std::is_trivially_copyable_v<T>
 		void BindFragmentUniform(uint32_t slot, std::span<const T> data)
 		{
 			BindFragmentUniformInternal(slot, std::as_bytes(data));
