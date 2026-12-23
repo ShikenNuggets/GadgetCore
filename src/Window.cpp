@@ -324,10 +324,10 @@ void Window::HandleEvents()
 				eventHandler.OnAxisChange.Broadcast(SDL_Utils::GamepadToAxisId(e.gaxis.axis), Math::Dequantize<double>(e.gaxis.value));
 				break;
 			case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-				eventHandler.OnButtonDown.Broadcast(SDL_Utils::GamepadtoButtonId(e.gbutton.button));
+				eventHandler.OnButtonDown.Broadcast(SDL_Utils::GamepadToButtonId(e.gbutton.button));
 				break;
 			case SDL_EVENT_GAMEPAD_BUTTON_UP:
-				eventHandler.OnButtonUp.Broadcast(SDL_Utils::GamepadtoButtonId(e.gbutton.button));
+				eventHandler.OnButtonUp.Broadcast(SDL_Utils::GamepadToButtonId(e.gbutton.button));
 				break;
 			case SDL_EVENT_JOYSTICK_ADDED:
 				controllers.emplace(e.jdevice.which, e.jdevice.which);

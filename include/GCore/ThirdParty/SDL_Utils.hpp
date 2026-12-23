@@ -10,7 +10,7 @@ namespace Gadget::SDL_Utils
 	ButtonId MouseToButtonId(Uint8 button);
 
 	AxisId GamepadToAxisId(Uint8 axis);
-	ButtonId GamepadtoButtonId(Uint8 button);
+	ButtonId GamepadToButtonId(Uint8 button);
 	
 	AxisId JoystickToAxisId(Uint8 axis);
 	AxisId JoystickHorizontalHatToAxisId(Uint8 hat);

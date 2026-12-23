@@ -330,7 +330,7 @@ AxisId SDL_Utils::GamepadToAxisId(Uint8 axis)
 	return AxisId::None;
 }
 
-ButtonId SDL_Utils::GamepadtoButtonId(Uint8 button)
+ButtonId SDL_Utils::GamepadToButtonId(Uint8 button)
 {
 	switch (button)
 	{
