@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <concepts>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <random>
+#include <span>
 #include <type_traits>
 
 #include "Assert.hpp"
@@ -14,6 +16,8 @@ namespace Gadget::Random
 {
 	using SeedT = std::random_device::result_type;
 	using Seed64T = uint64_t;
+
+	void FillTrueRandomBytes(std::span<std::byte> out) noexcept;
 
 	// Can be very slow
 	// Intended to be used as a seed for a pseudorandom engine

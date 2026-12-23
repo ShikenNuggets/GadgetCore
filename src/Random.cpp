@@ -1,46 +1,69 @@
 #include "Random.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <exception>
+#include <span>
 
 #include "Logger.hpp"
 
 using namespace Gadget;
 
-Random::SeedT Random::TrueRandomValue() noexcept
+void Random::FillTrueRandomBytes(std::span<std::byte> out) noexcept
 {
+	if (out.empty())
+	{
+		return;
+	}
+
+	auto copyBytesToSpan = [&out](std::span<const std::byte> src) noexcept
+	{
+		const size_t bytesToCopy = std::min(src.size(), out.size());
+		std::ranges::copy(src.first(bytesToCopy), out.begin());
+		out = out.subspan(bytesToCopy);
+	};
+
 #ifdef GADGET_PLATFORM_SUPPORTS_RANDOM_DEVICE
 	try
 	{
 		std::random_device rd;
-		return rd();
+		while (!out.empty())
+		{
+			const auto randomValue = rd();
+			copyBytesToSpan(std::as_bytes(std::span(&randomValue, 1)));
+		}
+
+		return;
 	}
 	catch (const std::exception& e)
 	{
-		GADGET_LOG_ERROR("std::random_device failed to generate a true random value. Error: {}", e.what());
+		GADGET_LOG_ERROR("std::random_device failed to fill true random bytes. Error: {}", e.what());
 	}
 #endif //GADGET_PLATFORM_SUPPORTS_RANDOM_DEVICE
 
-	// Fall back to time-based seed if hardware doesn't support random_device
-	auto nanoTime = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count();
-	static_assert(sizeof(nanoTime) >= 8); // Sanity check: the following code is UB if this was ever not true
-	return static_cast<Random::SeedT>(nanoTime ^ (nanoTime >> 32)); // This ensures we use every bit from the timestamp even though the result is 32 bit
+	auto seed = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count());
+	if (out.size() < sizeof(seed))
+	{
+		seed ^= (seed >> 32); // Mix the seed to reduce correlation between bytes
+	}
+
+	while (!out.empty())
+	{
+		copyBytesToSpan(std::as_bytes(std::span(&seed, 1)));
+		seed += 0x9E3779B97F4A7C15ULL; // Golden ratio constant to change the seed for the next iteration
+	}
+}
+
+Random::SeedT Random::TrueRandomValue() noexcept
+{
+	Random::SeedT value{};
+	FillTrueRandomBytes(std::as_writable_bytes(std::span(&value, 1)));
+	return value;
 }
 
 Random::Seed64T Random::TrueRandomValue64() noexcept
 {
-#ifdef GADGET_PLATFORM_SUPPORTS_RANDOM_DEVICE
-	try
-	{
-		std::random_device rd;
-		return (static_cast<uint64_t>(rd()) << 32) | rd();
-	}
-	catch (const std::exception& e)
-	{
-		GADGET_LOG_ERROR("std::random_device failed to generate a true random value. Error: {}", e.what());
-	}
-#endif //GADGET_PLATFORM_SUPPORTS_RANDOM_DEVICE
-
-	// Fall back to time-based seed if hardware doesn't support random_device
-	return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count();
+	Random::Seed64T value{};
+	FillTrueRandomBytes(std::as_writable_bytes(std::span(&value, 1)));
+	return value;
 }
