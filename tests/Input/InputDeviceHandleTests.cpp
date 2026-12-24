@@ -122,7 +122,12 @@ TEST_CASE("InputDeviceHandle::GetTypeName", "[input_device_handle_get_type_name]
 
 	const auto expectedTypes = std::array<TypeExpectation, 10>
 	{{
+#ifdef __EMSCRIPTEN__
+		// SDL3 compiles a catch-all "default" gamepad mapping on Emscripten, so SDL_GetJoystickType promotes UNKNOWN to GAMEPAD.
+		{ .type = SDL_JOYSTICK_TYPE_UNKNOWN, .expectedName = "Gamepad" },
+#else
 		{ .type = SDL_JOYSTICK_TYPE_UNKNOWN, .expectedName = "Unknown" },
+#endif
 		{ .type = SDL_JOYSTICK_TYPE_GAMEPAD, .expectedName = "Gamepad" },
 		{ .type = SDL_JOYSTICK_TYPE_WHEEL, .expectedName = "Wheel" },
 		{ .type = SDL_JOYSTICK_TYPE_ARCADE_STICK, .expectedName = "Arcade Stick" },
