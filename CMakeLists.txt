@@ -258,6 +258,12 @@ elseif(ANDROID)
 			GADGET_PLATFORM_TYPE_MOBILE
 			GADGET_PLATFORM_ANDROID
 	)
+elseif(EMSCRIPTEN)
+	target_compile_definitions(GadgetCore
+		PUBLIC
+			GADGET_PLATFORM_TYPE_WEB
+			GADGET_PLATFORM_WEB
+	)
 endif()
 
 target_compile_definitions(GadgetCore
