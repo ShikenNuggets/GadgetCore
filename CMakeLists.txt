@@ -21,7 +21,7 @@ option(GADGETCORE_ENABLE_CLANG_TIDY "Enable clang-tidy static analysis during bu
 if (EMSCRIPTEN)
 	# Emscripten disables C++ exceptions by default
 	add_compile_options(-fwasm-exceptions)
-	add_link_options(-fwasm-exceptions)
+	add_link_options(-fwasm-exceptions -sALLOW_MEMORY_GROWTH=1)
 endif()
 
 # --------------------------------------- #
