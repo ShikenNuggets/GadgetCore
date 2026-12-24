@@ -19,9 +19,9 @@ option(GADGETCORE_ENABLE_ASSERTS "Enables internal GadgetCore asserts (this also
 option(GADGETCORE_ENABLE_CLANG_TIDY "Enable clang-tidy static analysis during build" ${PROJECT_IS_TOP_LEVEL})
 
 if (EMSCRIPTEN)
-	# Emscripten disables C++ exceptions by default
-	add_compile_options(-fwasm-exceptions)
-	add_link_options(-fwasm-exceptions -sALLOW_MEMORY_GROWTH=1)
+	# Emscripten disables C++ exceptions and pthreads by default
+	add_compile_options(-fwasm-exceptions -pthread)
+	add_link_options(-fwasm-exceptions -pthread -sALLOW_MEMORY_GROWTH=1)
 endif()
 
 # --------------------------------------- #
