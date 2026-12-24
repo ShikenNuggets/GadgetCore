@@ -222,184 +222,194 @@ void Window::CreateWindowWithProperties(std::string_view name)
 	}
 }
 
+void Window::HandleEvent(const SDL_Event &e)
+{
+	switch (e.type)
+	{
+		case SDL_EVENT_QUIT:
+			eventHandler.OnQuitRequested.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_RESIZED:
+			size = ScreenCoordinate(e.window.data1, e.window.data2);
+			if (renderAPI == RenderAPI::SDLGPU)
+			{
+				UpdateGPUDepthTexture();
+			}
+
+			eventHandler.OnWindowResized.Broadcast(e.window.data1, e.window.data2);
+			break;
+		case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+			if (renderAPI == RenderAPI::SDLGPU)
+			{
+				UpdateGPUDepthTexture();
+			}
+			break;
+		case SDL_EVENT_WINDOW_MOVED:
+			position = ScreenCoordinate(e.window.data1, e.window.data2);
+			eventHandler.OnWindowMoved.Broadcast(e.window.data1, e.window.data2);
+			break;
+
+		// ----- Keyboard ----- //
+		case SDL_EVENT_KEY_DOWN:
+			eventHandler.OnButtonDown.Broadcast(SDL_Utils::KeycodeToButtonId(e.key.key));
+			break;
+		case SDL_EVENT_KEY_UP:
+			eventHandler.OnButtonUp.Broadcast(SDL_Utils::KeycodeToButtonId(e.key.key));
+			break;
+
+		// ----- Mouse ----- //
+		case SDL_EVENT_MOUSE_MOTION:
+			if (e.motion.xrel != 0.0f)
+			{
+				eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Horizontal, e.motion.xrel);
+			}
+				
+			if (e.motion.yrel != 0.0f)
+			{
+				eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Vertical, e.motion.yrel);
+			}
+
+			eventHandler.OnPointerMoved.Broadcast(e.motion.x, e.motion.y);
+
+			break;
+
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+			eventHandler.OnButtonDown.Broadcast(SDL_Utils::MouseToButtonId(e.button.button));
+			eventHandler.OnClickDown.Broadcast(SDL_Utils::MouseToButtonId(e.button.button), e.button.x, e.button.y);
+			break;
+		case SDL_EVENT_MOUSE_BUTTON_UP:
+			eventHandler.OnButtonUp.Broadcast(SDL_Utils::MouseToButtonId(e.button.button));
+			eventHandler.OnClickUp.Broadcast(SDL_Utils::MouseToButtonId(e.button.button), e.button.x, e.button.y);
+			break;
+		case SDL_EVENT_MOUSE_WHEEL:
+			if (e.wheel.x != 0.0f)
+			{
+				eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Scroll_Horizontal, e.wheel.x);
+
+				if (e.wheel.x < 0.0f)
+				{
+					eventHandler.OnButtonDown.Broadcast(ButtonId::Mouse_Scroll_Left);
+					eventHandler.OnButtonUp.Broadcast(ButtonId::Mouse_Scroll_Left);
+				}
+				else if (e.wheel.x > 0.0f)
+				{
+					eventHandler.OnButtonDown.Broadcast(ButtonId::Mouse_Scroll_Right);
+					eventHandler.OnButtonUp.Broadcast(ButtonId::Mouse_Scroll_Right);
+				}
+			}
+
+			if (e.wheel.y != 0.0f)
+			{
+				eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Scroll_Vertical, e.wheel.y);
+
+				if (e.wheel.y > 0.0f)
+				{
+					eventHandler.OnButtonDown.Broadcast(ButtonId::Mouse_Scroll_Up);
+					eventHandler.OnButtonUp.Broadcast(ButtonId::Mouse_Scroll_Up);
+				}
+				else if (e.wheel.y < 0.0f)
+				{
+					eventHandler.OnButtonDown.Broadcast(ButtonId::Mouse_Scroll_Down);
+					eventHandler.OnButtonUp.Broadcast(ButtonId::Mouse_Scroll_Down);
+				}
+			}
+
+			break;
+		// SDL_EVENT_GAMEPAD_ADDED and SDL_EVENT_GAMEPAD_REMOVED are intentionally unhandled here
+		case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+			eventHandler.OnAxisChange.Broadcast(SDL_Utils::GamepadToAxisId(e.gaxis.axis), Math::Dequantize<double>(e.gaxis.value));
+			break;
+		case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+			eventHandler.OnButtonDown.Broadcast(SDL_Utils::GamepadToButtonId(e.gbutton.button));
+			break;
+		case SDL_EVENT_GAMEPAD_BUTTON_UP:
+			eventHandler.OnButtonUp.Broadcast(SDL_Utils::GamepadToButtonId(e.gbutton.button));
+			break;
+		case SDL_EVENT_JOYSTICK_ADDED:
+			controllers.emplace(e.jdevice.which, e.jdevice.which);
+			break;
+		case SDL_EVENT_JOYSTICK_REMOVED:
+			controllers.erase(e.jdevice.which);
+			break;
+		case SDL_EVENT_JOYSTICK_AXIS_MOTION:
+			eventHandler.OnAxisChange.Broadcast(SDL_Utils::JoystickToAxisId(e.jaxis.axis), Math::Dequantize<double>(e.jaxis.value));
+			break;
+		case SDL_EVENT_JOYSTICK_HAT_MOTION:
+		{
+			const bool isLeft = static_cast<bool>(e.jhat.value & SDL_HAT_LEFT);
+			const bool isRight = static_cast<bool>(e.jhat.value & SDL_HAT_RIGHT);
+			const bool isUp = static_cast<bool>(e.jhat.value & SDL_HAT_UP);
+			const bool isDown = static_cast<bool>(e.jhat.value & SDL_HAT_DOWN);
+
+			double hatX = 0.0;
+			if (isRight)
+			{
+				hatX += 1.0;
+			}
+				
+			if (isLeft)
+			{
+				hatX -= 1.0;
+			}
+
+			double hatY = 0.0;
+			if (isUp)
+			{
+				hatY += 1.0;
+			}
+				
+			if (isDown)
+			{
+				hatY -= 1.0;
+			}
+
+			eventHandler.OnAxisChange.Broadcast(SDL_Utils::JoystickHorizontalHatToAxisId(e.jhat.hat), hatX);
+			eventHandler.OnAxisChange.Broadcast(SDL_Utils::JoystickVerticalHatToAxisId(e.jhat.hat), hatY);
+			break;
+		}
+		case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+			eventHandler.OnButtonDown.Broadcast(SDL_Utils::JoystickToButtonId(e.jbutton.button));
+			break;
+		case SDL_EVENT_JOYSTICK_BUTTON_UP:
+			eventHandler.OnButtonUp.Broadcast(SDL_Utils::JoystickToButtonId(e.jbutton.button));
+			break;
+		case SDL_EVENT_FINGER_DOWN:
+			eventHandler.OnButtonDown.Broadcast(ButtonId::Touch_Press);
+			eventHandler.OnClickDown.Broadcast(ButtonId::Touch_Press, e.tfinger.x, e.tfinger.y);
+			break;
+		case SDL_EVENT_FINGER_UP:
+			eventHandler.OnButtonUp.Broadcast(ButtonId::Touch_Press);
+			eventHandler.OnClickUp.Broadcast(ButtonId::Touch_Press, e.tfinger.x, e.tfinger.y);
+			break;
+		case SDL_EVENT_FINGER_MOTION:
+			if (e.tfinger.dx != 0.0f)
+			{
+				eventHandler.OnAxisChange.Broadcast(AxisId::Touch_Horizontal, e.tfinger.dx);
+			}
+
+			if (e.tfinger.dy != 0.0f)
+			{
+				eventHandler.OnAxisChange.Broadcast(AxisId::Touch_Vertical, e.tfinger.dy);
+			}
+
+			eventHandler.OnPointerMoved.Broadcast(e.tfinger.x, e.tfinger.y);
+
+			break;
+		default:
+			break;
+	}
+}
+
 void Window::HandleEvents()
 {
 	SDL_Event e{};
 	while (SDL_PollEvent(&e))
 	{
-		switch (e.type)
+		HandleEvent(e);
+
+		if (e.type == SDL_EVENT_QUIT)
 		{
-			case SDL_EVENT_QUIT:
-				eventHandler.OnQuitRequested.Broadcast();
-				return; // No need to process any other events
-			case SDL_EVENT_WINDOW_RESIZED:
-				size = ScreenCoordinate(e.window.data1, e.window.data2);
-				if (renderAPI == RenderAPI::SDLGPU)
-				{
-					UpdateGPUDepthTexture();
-				}
-
-				eventHandler.OnWindowResized.Broadcast(e.window.data1, e.window.data2);
-				break;
-			case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
-				if (renderAPI == RenderAPI::SDLGPU)
-				{
-					UpdateGPUDepthTexture();
-				}
-				break;
-			case SDL_EVENT_WINDOW_MOVED:
-				position = ScreenCoordinate(e.window.data1, e.window.data2);
-				eventHandler.OnWindowMoved.Broadcast(e.window.data1, e.window.data2);
-				break;
-
-			// ----- Keyboard ----- //
-			case SDL_EVENT_KEY_DOWN:
-				eventHandler.OnButtonDown.Broadcast(SDL_Utils::KeycodeToButtonId(e.key.key));
-				break;
-			case SDL_EVENT_KEY_UP:
-				eventHandler.OnButtonUp.Broadcast(SDL_Utils::KeycodeToButtonId(e.key.key));
-				break;
-
-			// ----- Mouse ----- //
-			case SDL_EVENT_MOUSE_MOTION:
-				if (e.motion.xrel != 0.0f)
-				{
-					eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Horizontal, e.motion.xrel);
-				}
-				
-				if (e.motion.yrel != 0.0f)
-				{
-					eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Vertical, e.motion.yrel);
-				}
-
-				eventHandler.OnPointerMoved.Broadcast(e.motion.x, e.motion.y);
-
-				break;
-
-			case SDL_EVENT_MOUSE_BUTTON_DOWN:
-				eventHandler.OnButtonDown.Broadcast(SDL_Utils::MouseToButtonId(e.button.button));
-				eventHandler.OnClickDown.Broadcast(SDL_Utils::MouseToButtonId(e.button.button), e.button.x, e.button.y);
-				break;
-			case SDL_EVENT_MOUSE_BUTTON_UP:
-				eventHandler.OnButtonUp.Broadcast(SDL_Utils::MouseToButtonId(e.button.button));
-				eventHandler.OnClickUp.Broadcast(SDL_Utils::MouseToButtonId(e.button.button), e.button.x, e.button.y);
-				break;
-			case SDL_EVENT_MOUSE_WHEEL:
-				if (e.wheel.x != 0.0f)
-				{
-					eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Scroll_Horizontal, e.wheel.x);
-
-					if (e.wheel.x < 0.0f)
-					{
-						eventHandler.OnButtonDown.Broadcast(ButtonId::Mouse_Scroll_Left);
-						eventHandler.OnButtonUp.Broadcast(ButtonId::Mouse_Scroll_Left);
-					}
-					else if (e.wheel.x > 0.0f)
-					{
-						eventHandler.OnButtonDown.Broadcast(ButtonId::Mouse_Scroll_Right);
-						eventHandler.OnButtonUp.Broadcast(ButtonId::Mouse_Scroll_Right);
-					}
-				}
-
-				if (e.wheel.y != 0.0f)
-				{
-					eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Scroll_Vertical, e.wheel.y);
-
-					if (e.wheel.y > 0.0f)
-					{
-						eventHandler.OnButtonDown.Broadcast(ButtonId::Mouse_Scroll_Up);
-						eventHandler.OnButtonUp.Broadcast(ButtonId::Mouse_Scroll_Up);
-					}
-					else if (e.wheel.y < 0.0f)
-					{
-						eventHandler.OnButtonDown.Broadcast(ButtonId::Mouse_Scroll_Down);
-						eventHandler.OnButtonUp.Broadcast(ButtonId::Mouse_Scroll_Down);
-					}
-				}
-
-				break;
-			// SDL_EVENT_GAMEPAD_ADDED and SDL_EVENT_GAMEPAD_REMOVED are intentionally unhandled here
-			case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-				eventHandler.OnAxisChange.Broadcast(SDL_Utils::GamepadToAxisId(e.gaxis.axis), Math::Dequantize<double>(e.gaxis.value));
-				break;
-			case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-				eventHandler.OnButtonDown.Broadcast(SDL_Utils::GamepadToButtonId(e.gbutton.button));
-				break;
-			case SDL_EVENT_GAMEPAD_BUTTON_UP:
-				eventHandler.OnButtonUp.Broadcast(SDL_Utils::GamepadToButtonId(e.gbutton.button));
-				break;
-			case SDL_EVENT_JOYSTICK_ADDED:
-				controllers.emplace(e.jdevice.which, e.jdevice.which);
-				break;
-			case SDL_EVENT_JOYSTICK_REMOVED:
-				controllers.erase(e.jdevice.which);
-				break;
-			case SDL_EVENT_JOYSTICK_AXIS_MOTION:
-				eventHandler.OnAxisChange.Broadcast(SDL_Utils::JoystickToAxisId(e.jaxis.axis), Math::Dequantize<double>(e.jaxis.value));
-				break;
-			case SDL_EVENT_JOYSTICK_HAT_MOTION:
-			{
-				const bool isLeft = static_cast<bool>(e.jhat.value & SDL_HAT_LEFT);
-				const bool isRight = static_cast<bool>(e.jhat.value & SDL_HAT_RIGHT);
-				const bool isUp = static_cast<bool>(e.jhat.value & SDL_HAT_UP);
-				const bool isDown = static_cast<bool>(e.jhat.value & SDL_HAT_DOWN);
-
-				double hatX = 0.0;
-				if (isRight)
-				{
-					hatX += 1.0;
-				}
-				
-				if (isLeft)
-				{
-					hatX -= 1.0;
-				}
-
-				double hatY = 0.0;
-				if (isUp)
-				{
-					hatY += 1.0;
-				}
-				
-				if (isDown)
-				{
-					hatY -= 1.0;
-				}
-
-				eventHandler.OnAxisChange.Broadcast(SDL_Utils::JoystickHorizontalHatToAxisId(e.jhat.hat), hatX);
-				eventHandler.OnAxisChange.Broadcast(SDL_Utils::JoystickVerticalHatToAxisId(e.jhat.hat), hatY);
-				break;
-			}
-			case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
-				eventHandler.OnButtonDown.Broadcast(SDL_Utils::JoystickToButtonId(e.jbutton.button));
-				break;
-			case SDL_EVENT_JOYSTICK_BUTTON_UP:
-				eventHandler.OnButtonUp.Broadcast(SDL_Utils::JoystickToButtonId(e.jbutton.button));
-				break;
-			case SDL_EVENT_FINGER_DOWN:
-				eventHandler.OnButtonDown.Broadcast(ButtonId::Touch_Press);
-				eventHandler.OnClickDown.Broadcast(ButtonId::Touch_Press, e.tfinger.x, e.tfinger.y);
-				break;
-			case SDL_EVENT_FINGER_UP:
-				eventHandler.OnButtonUp.Broadcast(ButtonId::Touch_Press);
-				eventHandler.OnClickUp.Broadcast(ButtonId::Touch_Press, e.tfinger.x, e.tfinger.y);
-				break;
-			case SDL_EVENT_FINGER_MOTION:
-				if (e.tfinger.dx != 0.0f)
-				{
-					eventHandler.OnAxisChange.Broadcast(AxisId::Touch_Horizontal, e.tfinger.dx);
-				}
-
-				if (e.tfinger.dy != 0.0f)
-				{
-					eventHandler.OnAxisChange.Broadcast(AxisId::Touch_Vertical, e.tfinger.dy);
-				}
-
-				eventHandler.OnPointerMoved.Broadcast(e.tfinger.x, e.tfinger.y);
-
-				break;
-			default:
-				break;
+			break; // No need to process any other events
 		}
 	}
 }

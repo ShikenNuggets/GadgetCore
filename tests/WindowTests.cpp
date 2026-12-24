@@ -357,4 +357,120 @@ TEST_CASE("Window::HandleEvents", "[window_handle_events]")
 		window.HandleEvents();
 		REQUIRE(quitRequested);
 	}
+
+	SECTION("Stops processing remaining queued events after SDL_EVENT_QUIT")
+	{
+		SDL_Event quit{};
+		quit.type = SDL_EVENT_QUIT;
+		REQUIRE(SDL_PushEvent(&quit));
+
+		SDL_Event resizedAfterQuit{};
+		resizedAfterQuit.type = SDL_EVENT_WINDOW_RESIZED;
+		resizedAfterQuit.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
+		resizedAfterQuit.window.data1 = 1024;
+		resizedAfterQuit.window.data2 = 768;
+		REQUIRE(SDL_PushEvent(&resizedAfterQuit));
+
+		window.HandleEvents();
+		REQUIRE(quitRequested);
+		REQUIRE(resizedW == 0);
+		REQUIRE(resizedH == 0);
+		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
+
+		SDL_FlushEvent(SDL_EVENT_WINDOW_RESIZED);
+	}
+}
+
+TEST_CASE("Window::HandleEvent", "[window_handle_event]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+
+	Window window(800, 600, RenderAPI::None);
+
+	double lastTouchDx = -99.0;
+	double lastTouchDy = -99.0;
+	double lastPointerX = -99.0;
+	double lastPointerY = -99.0;
+	int32_t resizedW = 0;
+	int32_t resizedH = 0;
+	int32_t movedX = 0;
+	int32_t movedY = 0;
+	bool quitRequested = false;
+
+	const auto axisHandle = window.EventHandler().OnAxisChange.Add([&](AxisId axis, double value)
+	{
+		switch (axis)
+		{
+			case AxisId::Touch_Horizontal:
+				lastTouchDx = value;
+				break;
+			case AxisId::Touch_Vertical:
+				lastTouchDy = value;
+				break;
+			default:
+				break;
+		}
+	});
+
+	const auto pointerHandle = window.EventHandler().OnPointerMoved.Add([&](double x, double y)
+	{
+		lastPointerX = x;
+		lastPointerY = y;
+	});
+
+	const auto resizedHandle = window.EventHandler().OnWindowResized.Add([&](int32_t width, int32_t height)
+	{
+		resizedW = width;
+		resizedH = height;
+	});
+
+	const auto movedHandle = window.EventHandler().OnWindowMoved.Add([&](int32_t x, int32_t y)
+	{
+		movedX = x;
+		movedY = y;
+	});
+
+	const auto quitHandle = window.EventHandler().OnQuitRequested.Add([&]()
+	{
+		quitRequested = true;
+	});
+
+	SECTION("Dispatches a single event directly without polling the queue")
+	{
+		SDL_Event finger{};
+		finger.type = SDL_EVENT_FINGER_MOTION;
+		finger.tfinger.x = 0.25f;
+		finger.tfinger.y = 0.75f;
+		finger.tfinger.dx = 0.125f;
+		finger.tfinger.dy = -0.375f;
+		window.HandleEvent(finger);
+		REQUIRE(lastTouchDx == Approx(0.125));
+		REQUIRE(lastTouchDy == Approx(-0.375));
+		REQUIRE(lastPointerX == Approx(0.25));
+		REQUIRE(lastPointerY == Approx(0.75));
+
+		SDL_Event resized{};
+		resized.type = SDL_EVENT_WINDOW_RESIZED;
+		resized.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
+		resized.window.data1 = 960;
+		resized.window.data2 = 540;
+		window.HandleEvent(resized);
+		REQUIRE(window.GetSize() == ScreenCoordinate(960, 540));
+		REQUIRE(resizedW == 960);
+		REQUIRE(resizedH == 540);
+
+		SDL_Event moved{};
+		moved.type = SDL_EVENT_WINDOW_MOVED;
+		moved.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
+		moved.window.data1 = 150;
+		moved.window.data2 = 250;
+		window.HandleEvent(moved);
+		REQUIRE(movedX == 150);
+		REQUIRE(movedY == 250);
+
+		SDL_Event quit{};
+		quit.type = SDL_EVENT_QUIT;
+		window.HandleEvent(quit);
+		REQUIRE(quitRequested);
+	}
 }
