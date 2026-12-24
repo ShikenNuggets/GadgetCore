@@ -117,6 +117,10 @@ FetchContent_MakeAvailable(Assimp)
 if (ANDROID AND TARGET assimp)
 	target_compile_definitions(assimp PRIVATE USE_FILE32API) # Forces minizip to use standard fopen instead of missing fopen64
 endif()
+if (EMSCRIPTEN AND TARGET assimp)
+	# Work around missing <iosfwd>/<ostream> include in Assimp v6.0.6's vendored poly2tri with newer libc++
+	target_compile_options(assimp PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include iosfwd>")
+endif()
 GadgetCore_SuppressWarnings(assimp zlibstatic)
 
 FetchContent_Declare(
