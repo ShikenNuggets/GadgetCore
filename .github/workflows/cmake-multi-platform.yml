@@ -7,9 +7,7 @@ jobs:
     runs-on: ${{ matrix.config.os }}
 
     strategy:
-      # Ensure we get feedback for all matrix combinations
-      # Consider changing this to true when things are more stable
-      fail-fast: false
+      fail-fast: true
       
       matrix:
         build_type: [Release]
@@ -49,9 +47,7 @@ jobs:
       image: shikennuggets/arch-build-env:latest
       
     strategy:
-      # Ensure we get feedback for all matrix combinations
-      # Consider changing this to true when things are more stable
-      fail-fast: false
+      fail-fast: true
       matrix:
         build_type: [Release]
         compiler:
@@ -98,7 +94,7 @@ jobs:
       image: shikennuggets/arch-build-env:latest
 
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         build_type: [Debug]
         enable_logging: ['ON', 'OFF']
@@ -163,7 +159,7 @@ jobs:
       image: shikennuggets/arch-build-env:latest
 
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - name: asan-ubsan
