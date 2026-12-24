@@ -18,6 +18,12 @@ option(GADGETCORE_USE_DOUBLE_MATH "Use doubles instead of floats for internal ma
 option(GADGETCORE_ENABLE_ASSERTS "Enables internal GadgetCore asserts (this also disables the GADGET_ASSERT macros entirely)" ON)
 option(GADGETCORE_ENABLE_CLANG_TIDY "Enable clang-tidy static analysis during build" ${PROJECT_IS_TOP_LEVEL})
 
+if (EMSCRIPTEN)
+	# Emscripten disables C++ exceptions by default
+	add_compile_options(-fwasm-exceptions)
+	add_link_options(-fwasm-exceptions)
+endif()
+
 # --------------------------------------- #
 # ----- Fetch External Dependencies ----- #
 # --------------------------------------- #
