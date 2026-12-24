@@ -240,3 +240,51 @@ jobs:
       working-directory: android
       env:
         ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
+
+  build-wasm:
+    runs-on: ubuntu-latest
+
+    env:
+      EMSDK_VERSION: '7.0.5'
+      EMSDK_CACHE_FOLDER: 'emsdk-cache'
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Install Ninja
+      run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+    - name: Cache Emscripten SDK and system libraries
+      uses: actions/cache@v6
+      with:
+        path: ${{ env.EMSDK_CACHE_FOLDER }}
+        key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}
+
+    - name: Setup Emscripten
+      uses: emscripten-core/setup-emsdk@v16
+      with:
+        version: ${{ env.EMSDK_VERSION }}
+        actions-cache-folder: ${{ env.EMSDK_CACHE_FOLDER }}
+
+    - name: Cache CMake build
+      uses: actions/cache@v6
+      with:
+        path: build
+        key: cmake-wasm-${{ env.EMSDK_VERSION }}-Release-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
+
+    - name: Configure CMake
+      run: >
+        emcmake cmake -B build
+        -G Ninja
+        -DCMAKE_BUILD_TYPE=Release
+        -DGADGETCORE_ENABLE_CLANG_TIDY=OFF
+        -DGADGETCORE_BUILD_DEMOS=ON
+        -DGADGETCORE_BUILD_TESTS=ON
+        -S .
+
+    - name: Build
+      run: cmake --build build --config Release --parallel
+
+    - name: Test
+      working-directory: ./build/tests
+      run: ctest --build-config Release --output-on-failure
