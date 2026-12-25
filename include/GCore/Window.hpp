@@ -40,6 +40,7 @@ namespace Gadget
 		Window& operator=(const Window& other) = delete;
 		Window& operator=(Window&& other) = delete;
 
+		void HandleEvent(const SDL_Event& e);
 		void HandleEvents();
 		void UpdateWindowSurface();
 

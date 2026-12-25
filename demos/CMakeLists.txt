@@ -35,6 +35,8 @@ target_link_libraries(${APP_TARGET}
 if (ANDROID)
 	add_library(app-glue STATIC ${ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
 	target_link_libraries(${APP_TARGET} PRIVATE app-glue)
+elseif (EMSCRIPTEN)
+	set_target_properties(${APP_TARGET} PROPERTIES SUFFIX ".html")
 endif()
 
 # --------------------------------------- #

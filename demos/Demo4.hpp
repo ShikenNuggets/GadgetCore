@@ -1,63 +1,52 @@
+#pragma once
+
 #include <GCore/Logger.hpp>
 #include <GCore/Window.hpp>
 
 #include <GCore/Graphics/GUI/GuiElement.hpp>
 #include <GCore/Input/InputDefines.hpp>
 
+#include "DemoBase.hpp"
+
 namespace GadgetCoreDemos
 {
-	int Demo4()
+	class Demo4 final : public DemoBase
 	{
-		Gadget::Logger::SimpleInit(Gadget::Logger::Mode::StdOut, Gadget::Logger::Severity::Verbose, {});
-
-		auto window = Gadget::Window(800, 600, Gadget::RenderAPI::SDLRenderer, "Demo4 - GUI");
-
-		bool shouldContinue = true;
-		auto quitHandle = window.EventHandler().OnQuitRequested.Add([&]()
-		{
-			GADGET_LOG_INFO("Application exit requested by window");
-			shouldContinue = false;
-		});
-
-		auto keyDownHandle = window.EventHandler().OnButtonDown.Add([&](Gadget::ButtonId buttonId)
-		{
-			switch (buttonId)
+	public:
+		Demo4()
+			: DemoBase(Gadget::RenderAPI::SDLRenderer, "Demo4 - GUI")
+			, keyDownHandle(window.EventHandler().OnButtonDown.Add([this](Gadget::ButtonId buttonId)
 			{
-				case Gadget::ButtonId::Keyboard_Escape:
-					GADGET_LOG_INFO("Escape pressed, exiting");
-					shouldContinue = false;
-					break;
-				case Gadget::ButtonId::Keyboard_F10:
-					window.ToggleMaximize();
-					break;
-				case Gadget::ButtonId::Keyboard_F11:
-					window.ToggleFullscreen();
-					break;
-				default:
-					break;
-			}
-		});
+				switch (buttonId)
+				{
+					case Gadget::ButtonId::Keyboard_F10:
+						window.ToggleMaximize();
+						break;
+					case Gadget::ButtonId::Keyboard_F11:
+						window.ToggleFullscreen();
+						break;
+					default:
+						break;
+				}
+			}))
+			, canvasClickHandle(window.EventHandler().OnClickDown.Add([this](Gadget::ButtonId buttonId, double x, double y)
+			{
+				const auto guiX = x / window.GetSize().x;
+				const auto guiY = y / window.GetSize().y;
 
-		auto canvas = Gadget::GuiCanvas();
-		auto canvasClickHandle = window.EventHandler().OnClickDown.Add([&](Gadget::ButtonId button, double x, double y)
+				canvas.OnClickDown(buttonId, guiX, guiY);
+			}))
 		{
-			const auto guiX = x / window.GetSize().x;
-			const auto guiY = y / window.GetSize().y;
+			button = canvas.EmplaceSubElement(Gadget::GuiAnchor::MiddleCenter, 0.5f, 0.5f, &canvas);
+			button->SetOnClickDownCallback([](Gadget::ButtonId, double, double) -> bool
+			{
+				GADGET_LOG_INFO("Clicked the button!");
+				return true;
+			});
+		}
 
-			canvas.OnClickDown(button, guiX, guiY);
-		});
-
-		auto button = canvas.EmplaceSubElement(Gadget::GuiAnchor::MiddleCenter, 0.5f, 0.5f, &canvas);
-		button->SetOnClickDownCallback([](Gadget::ButtonId button, double x, double y) -> bool
+		SDL_AppResult Iterate() override
 		{
-			GADGET_LOG_INFO("Clicked the button!");
-			return true;
-		});
-
-		while (shouldContinue)
-		{
-			window.HandleEvents();
-
 			SDL_SetRenderDrawColor(window.GetSDLRenderer(), 25, 25, 25, 0);
 			SDL_RenderClear(window.GetSDLRenderer());
 
@@ -68,8 +57,14 @@ namespace GadgetCoreDemos
 			SDL_RenderFillRect(window.GetSDLRenderer(), &rect);
 
 			window.UpdateWindowSurface();
+			return ShouldContinue() ? SDL_APP_CONTINUE : SDL_APP_SUCCESS;
 		}
 
-		return 0;
-	}
+	private:
+		Gadget::GuiCanvas canvas;
+		Gadget::GuiElement* button = nullptr;
+
+		Gadget::DelegateHandle<void(Gadget::ButtonId)> keyDownHandle;
+		Gadget::DelegateHandle<void(Gadget::ButtonId, double, double)> canvasClickHandle;
+	};
 }

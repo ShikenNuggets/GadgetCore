@@ -18,6 +18,12 @@ option(GADGETCORE_USE_DOUBLE_MATH "Use doubles instead of floats for internal ma
 option(GADGETCORE_ENABLE_ASSERTS "Enables internal GadgetCore asserts (this also disables the GADGET_ASSERT macros entirely)" ON)
 option(GADGETCORE_ENABLE_CLANG_TIDY "Enable clang-tidy static analysis during build" ${PROJECT_IS_TOP_LEVEL})
 
+if (EMSCRIPTEN)
+	# Emscripten disables C++ exceptions and pthreads by default
+	add_compile_options(-fwasm-exceptions -pthread)
+	add_link_options(-fwasm-exceptions -pthread -sALLOW_MEMORY_GROWTH=1)
+endif()
+
 # --------------------------------------- #
 # ----- Fetch External Dependencies ----- #
 # --------------------------------------- #
@@ -109,9 +115,17 @@ set(ASSIMP_BUILD_RAW_IMPORTER ON)
 set(ASSIMP_BUILD_STL_IMPORTER ON)
 set(ASSIMP_BUILD_USD_IMPORTER OFF) # I would like to support this but build fails on Linux
 
+if (EMSCRIPTEN)
+	set(ASSIMP_BUILD_ZLIB ON)
+endif()
+
 FetchContent_MakeAvailable(Assimp)
 if (ANDROID AND TARGET assimp)
 	target_compile_definitions(assimp PRIVATE USE_FILE32API) # Forces minizip to use standard fopen instead of missing fopen64
+endif()
+if (EMSCRIPTEN AND TARGET assimp)
+	# Work around missing <iosfwd>/<ostream> include in Assimp v6.0.6's vendored poly2tri with newer libc++
+	target_compile_options(assimp PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include iosfwd>")
 endif()
 GadgetCore_SuppressWarnings(assimp zlibstatic)
 
@@ -243,6 +257,12 @@ elseif(ANDROID)
 		PUBLIC
 			GADGET_PLATFORM_TYPE_MOBILE
 			GADGET_PLATFORM_ANDROID
+	)
+elseif(EMSCRIPTEN)
+	target_compile_definitions(GadgetCore
+		PUBLIC
+			GADGET_PLATFORM_TYPE_WEB
+			GADGET_PLATFORM_WEB
 	)
 endif()
 

@@ -1,3 +1,8 @@
+#pragma once
+
+#include <array>
+#include <optional>
+
 #include <GCore/Logger.hpp>
 #include <GCore/FatalError.hpp>
 #include <GCore/Window.hpp>
@@ -8,6 +13,8 @@
 #include <GCore/Graphics/GPU/GpuDevice.hpp>
 #include <GCore/Graphics/GPU/GpuPipeline.hpp>
 #include <GCore/Math/Math.hpp>
+
+#include "DemoBase.hpp"
 
 namespace GadgetCoreDemos
 {
@@ -71,157 +78,124 @@ namespace GadgetCoreDemos
 		Gadget::Vector4F color;
 	};
 
-	int Demo3()
+	class Demo3 final : public DemoBase
 	{
-		Gadget::Logger::SimpleInit(Gadget::Logger::Mode::StdOut, Gadget::Logger::Severity::Verbose, {});
-
-		auto window = Gadget::Window(800, 600, Gadget::RenderAPI::SDLGPU, "Demo3");
-
-		bool shouldContinue = true;
-		auto quitHandle = window.EventHandler().OnQuitRequested.Add([&]()
-		{
-			GADGET_LOG_INFO("Application exit requested by window");
-			shouldContinue = false;
-		});
-
-		CameraBinding binding;
-		binding.projection = Gadget::Matrix4F::PerspectiveGPU(45.0f, static_cast<float>(window.GetWidth()) / window.GetHeight(), 0.001f, 10'000.0f);
-		binding.view = Gadget::Matrix4F::Identity();
-
-		auto resizeHandle = window.EventHandler().OnWindowResized.Add([&](int32_t width, int32_t height)
-		{
-			GADGET_LOG_INFO("Window resized to {}x{}", width, height);
-			binding.projection = Gadget::Matrix4F::PerspectiveGPU(45.0f, static_cast<float>(width) / static_cast<float>(height), 0.001f, 10'000.0f);
-		});
-
-		bool bHoldingW = false;
-		bool bHoldingS = false;
-		bool bHoldingA = false;
-		bool bHoldingD = false;
-		bool bHolding1 = false;
-		bool bHolding2 = false;
-		bool bHoldingLeft = false;
-		bool bHoldingRight = false;
-		bool bHoldingUp = false;
-		bool bHoldingDown = false;
-		auto keyDownHandle = window.EventHandler().OnButtonDown.Add([&](Gadget::ButtonId buttonId)
-		{
-			switch (buttonId)
+	public:
+		Demo3()
+			: DemoBase(Gadget::RenderAPI::SDLGPU, "Demo3")
+			, resizeHandle(window.EventHandler().OnWindowResized.Add([this](int32_t width, int32_t height)
 			{
-				case Gadget::ButtonId::Keyboard_Escape:
-					GADGET_LOG_INFO("Escape pressed, exiting");
-					shouldContinue = false;
-					break;
-				case Gadget::ButtonId::Keyboard_W:
-					bHoldingW = true;
-					break;
-				case Gadget::ButtonId::Keyboard_S:
-					bHoldingS = true;
-					break;
-				case Gadget::ButtonId::Keyboard_A:
-					bHoldingA = true;
-					break;
-				case Gadget::ButtonId::Keyboard_D:
-					bHoldingD = true;
-					break;
-				case Gadget::ButtonId::Keyboard_1:
-					bHolding1 = true;
-					break;
-				case Gadget::ButtonId::Keyboard_2:
-					bHolding2 = true;
-					break;
-				case Gadget::ButtonId::Keyboard_Left:
-					bHoldingLeft = true;
-					break;
-				case Gadget::ButtonId::Keyboard_Right:
-					bHoldingRight = true;
-					break;
-				case Gadget::ButtonId::Keyboard_Up:
-					bHoldingUp = true;
-					break;
-				case Gadget::ButtonId::Keyboard_Down:
-					bHoldingDown = true;
-					break;
-				case Gadget::ButtonId::Keyboard_F10:
-					window.ToggleMaximize();
-					break;
-				case Gadget::ButtonId::Keyboard_F11:
-					window.ToggleFullscreen();
-					break;
-				default:
-					break;
-			}
-		});
-
-		auto keyUpHandle = window.EventHandler().OnButtonUp.Add([&](Gadget::ButtonId buttonId)
-		{
-			switch (buttonId)
+				GADGET_LOG_INFO("Window resized to {}x{}", width, height);
+				binding.projection = Gadget::Matrix4F::PerspectiveGPU(45.0f, static_cast<float>(width) / static_cast<float>(height), 0.001f, 10'000.0f);
+			}))
+			, keyDownHandle(window.EventHandler().OnButtonDown.Add([this](Gadget::ButtonId buttonId)
 			{
-				case Gadget::ButtonId::Keyboard_W:
-					bHoldingW = false;
-					break;
-				case Gadget::ButtonId::Keyboard_S:
-					bHoldingS = false;
-					break;
-				case Gadget::ButtonId::Keyboard_A:
-					bHoldingA = false;
-					break;
-				case Gadget::ButtonId::Keyboard_D:
-					bHoldingD = false;
-					break;
-				case Gadget::ButtonId::Keyboard_1:
-					bHolding1 = false;
-					break;
-				case Gadget::ButtonId::Keyboard_2:
-					bHolding2 = false;
-					break;
-				case Gadget::ButtonId::Keyboard_Left:
-					bHoldingLeft = false;
-					break;
-				case Gadget::ButtonId::Keyboard_Right:
-					bHoldingRight = false;
-					break;
-				case Gadget::ButtonId::Keyboard_Up:
-					bHoldingUp = false;
-					break;
-				case Gadget::ButtonId::Keyboard_Down:
-					bHoldingDown = false;
-					break;
-				default:
-					break;
-			}
-		});
-
-		const auto pathStr = "Assets/Models/Monkey.obj";
-		const auto modelData = Gadget::MeshLoader::LoadMeshFromFile(pathStr);
-		if (modelData.meshes.empty())
+				switch (buttonId)
+				{
+					case Gadget::ButtonId::Keyboard_W:
+						bHoldingW = true;
+						break;
+					case Gadget::ButtonId::Keyboard_S:
+						bHoldingS = true;
+						break;
+					case Gadget::ButtonId::Keyboard_A:
+						bHoldingA = true;
+						break;
+					case Gadget::ButtonId::Keyboard_D:
+						bHoldingD = true;
+						break;
+					case Gadget::ButtonId::Keyboard_1:
+						bHolding1 = true;
+						break;
+					case Gadget::ButtonId::Keyboard_2:
+						bHolding2 = true;
+						break;
+					case Gadget::ButtonId::Keyboard_Left:
+						bHoldingLeft = true;
+						break;
+					case Gadget::ButtonId::Keyboard_Right:
+						bHoldingRight = true;
+						break;
+					case Gadget::ButtonId::Keyboard_Up:
+						bHoldingUp = true;
+						break;
+					case Gadget::ButtonId::Keyboard_Down:
+						bHoldingDown = true;
+						break;
+					case Gadget::ButtonId::Keyboard_F10:
+						window.ToggleMaximize();
+						break;
+					case Gadget::ButtonId::Keyboard_F11:
+						window.ToggleFullscreen();
+						break;
+					default:
+						break;
+				}
+			}))
+			, keyUpHandle(window.EventHandler().OnButtonUp.Add([this](Gadget::ButtonId buttonId)
+			{
+				switch (buttonId)
+				{
+					case Gadget::ButtonId::Keyboard_W:
+						bHoldingW = false;
+						break;
+					case Gadget::ButtonId::Keyboard_S:
+						bHoldingS = false;
+						break;
+					case Gadget::ButtonId::Keyboard_A:
+						bHoldingA = false;
+						break;
+					case Gadget::ButtonId::Keyboard_D:
+						bHoldingD = false;
+						break;
+					case Gadget::ButtonId::Keyboard_1:
+						bHolding1 = false;
+						break;
+					case Gadget::ButtonId::Keyboard_2:
+						bHolding2 = false;
+						break;
+					case Gadget::ButtonId::Keyboard_Left:
+						bHoldingLeft = false;
+						break;
+					case Gadget::ButtonId::Keyboard_Right:
+						bHoldingRight = false;
+						break;
+					case Gadget::ButtonId::Keyboard_Up:
+						bHoldingUp = false;
+						break;
+					case Gadget::ButtonId::Keyboard_Down:
+						bHoldingDown = false;
+						break;
+					default:
+						break;
+				}
+			}))
 		{
-			GADGET_FATAL_ERROR("Model data from path \"{}\" had zero valid meshes", pathStr);
+			binding.projection = Gadget::Matrix4F::PerspectiveGPU(45.0f, static_cast<float>(window.GetWidth()) / static_cast<float>(window.GetHeight()), 0.001f, 10'000.0f);
+			binding.view = Gadget::Matrix4F::Identity();
+
+			const auto pathStr = "Assets/Models/Monkey.obj";
+			const auto modelData = Gadget::MeshLoader::LoadMeshFromFile(pathStr);
+			if (modelData.meshes.empty())
+			{
+				GADGET_FATAL_ERROR("Model data from path \"{}\" had zero valid meshes", pathStr);
+			}
+
+			modelVertexBuffer.emplace(*window.GetGpuDevice(), modelData.meshes[0].vertices);
+			modelIndexBuffer.emplace(*window.GetGpuDevice(), modelData.meshes[0].indices);
+			graphicsPipeline.emplace(*window.GetGpuDevice(), "Shaders/bin/StandardVertex.spv", "Shaders/bin/StandardFragment.spv", 2, 3);
+
+			modelBinding.modelMatrix = Gadget::Matrix4F::Identity();
+			modelBinding.normalMatrix = Gadget::Matrix4F::Identity();
+
+			lightsBinding.directionalLights[0] = DirectionalLightBinding{ Gadget::Vector4F(-1.0f, -1.0f, -1.0f, 0.0f).Normal(), Gadget::Vector4F(1.0f, 1.0f, 1.0f, 1.0f) };
+			lightsBinding.numDirLights = 1;
+
+			materialBinding.color = Gadget::Vector4F(1.0f, 1.0f, 1.0f, 1.0f);
 		}
 
-		auto modelVertexBuffer = Gadget::GpuVertexBuffer(*window.GetGpuDevice(), modelData.meshes[0].vertices);
-		auto modelIndexBuffer = Gadget::GpuIndexBuffer(*window.GetGpuDevice(), modelData.meshes[0].indices);
-
-		auto graphicsPipeline = Gadget::GpuPipeline(*window.GetGpuDevice(), "Shaders/bin/StandardVertex.spv", "Shaders/bin/StandardFragment.spv", 2, 3);
-
-		ModelBinding modelBinding;
-		modelBinding.modelMatrix = Gadget::Matrix4F::Identity();
-		modelBinding.normalMatrix = Gadget::Matrix4F::Identity();
-
-		LightsBinding lightsBinding{};
-		lightsBinding.directionalLights[0] = DirectionalLightBinding{ Gadget::Vector4F(-1.0f, -1.0f, -1.0f, 0.0f).Normal(), Gadget::Vector4F(1.0f, 1.0f, 1.0f, 1.0f) };
-		lightsBinding.numDirLights = 1;
-
-		MaterialBinding materialBinding;
-		materialBinding.color = Gadget::Vector4F(1.0f, 1.0f, 1.0f, 1.0f);
-
-		Gadget::Vector3F cameraPosition = Gadget::Vector3F{ 0.0f, 0.5f, 5.0f };
-		Gadget::QuaternionF cameraRotation;
-
-		while (shouldContinue)
+		SDL_AppResult Iterate() override
 		{
-			window.HandleEvents();
-
 			static constexpr auto rotateSpeed = 0.25f;
 			if (bHoldingLeft)
 			{
@@ -284,15 +258,43 @@ namespace GadgetCoreDemos
 
 				commandBuffer.BindVertexUniform(0, binding);
 				commandBuffer.BindVertexUniform(1, modelBinding);
-				
+
 				commandBuffer.BindFragmentUniform(0, materialBinding);
 				commandBuffer.BindFragmentUniform(1, lightsBinding);
 				commandBuffer.BindFragmentUniform(2, CameraViewBinding{ Gadget::Vector4F(cameraPosition, 1.0f) });
 
-				commandBuffer.Draw(graphicsPipeline, modelVertexBuffer, modelIndexBuffer);
+				commandBuffer.Draw(*graphicsPipeline, *modelVertexBuffer, *modelIndexBuffer);
 			}
+
+			return ShouldContinue() ? SDL_APP_CONTINUE : SDL_APP_SUCCESS;
 		}
 
-		return 0;
-	}
+	private:
+		CameraBinding binding;
+		ModelBinding modelBinding;
+		LightsBinding lightsBinding{};
+		MaterialBinding materialBinding;
+
+		Gadget::Vector3F cameraPosition = Gadget::Vector3F{ 0.0f, 0.5f, 5.0f };
+		Gadget::QuaternionF cameraRotation;
+
+		bool bHoldingW = false;
+		bool bHoldingS = false;
+		bool bHoldingA = false;
+		bool bHoldingD = false;
+		bool bHolding1 = false;
+		bool bHolding2 = false;
+		bool bHoldingLeft = false;
+		bool bHoldingRight = false;
+		bool bHoldingUp = false;
+		bool bHoldingDown = false;
+
+		std::optional<Gadget::GpuVertexBuffer> modelVertexBuffer;
+		std::optional<Gadget::GpuIndexBuffer> modelIndexBuffer;
+		std::optional<Gadget::GpuPipeline> graphicsPipeline;
+
+		Gadget::DelegateHandle<void(int32_t, int32_t)> resizeHandle;
+		Gadget::DelegateHandle<void(Gadget::ButtonId)> keyDownHandle;
+		Gadget::DelegateHandle<void(Gadget::ButtonId)> keyUpHandle;
+	};
 }
