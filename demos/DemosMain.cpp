@@ -32,28 +32,28 @@ namespace
 			std::cin >> input;
 		}
 
-		//if (input.contains('1'))
-		//{
+		if (input.contains('1'))
+		{
 			return new GadgetCoreDemos::Demo1();
-		//}
+		}
 		
-		//if (input.contains('2'))
-		//{
-		//	return new GadgetCoreDemos::Demo2();
-		//}
+		if (input.contains('2'))
+		{
+			return new GadgetCoreDemos::Demo2();
+		}
 
-		//if (input.contains('3'))
-		//{
-		//	return new GadgetCoreDemos::Demo3();
-		//}
+		if (input.contains('3'))
+		{
+			return new GadgetCoreDemos::Demo3();
+		}
 
-		//if (input.contains('4'))
-		//{
-		//	return new GadgetCoreDemos::Demo4();
-		//}
+		if (input.contains('4'))
+		{
+			return new GadgetCoreDemos::Demo4();
+		}
 		
-		//std::println("No valid demo selected, exiting.");
-		//return nullptr;
+		std::println("No valid demo selected, exiting.");
+		return nullptr;
 	#else
 		return new GadgetCoreDemos::Demo1(); // TODO - Let the user select the demo with a GUI
 	#endif //GADGET_PLATFORM_TYPE_PC

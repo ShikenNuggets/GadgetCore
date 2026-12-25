@@ -1,125 +1,94 @@
+#pragma once
+
 #include <cinttypes>
+#include <optional>
 
 #include <GCore/Logger.hpp>
 #include <GCore/Timer.hpp>
 #include <GCore/Window.hpp>
 
+#include "DemoBase.hpp"
+
 namespace GadgetCoreDemos
 {
-	int Demo2()
+	class Demo2 final : public DemoBase
 	{
-		Gadget::Logger::SimpleInit(Gadget::Logger::Mode::StdOut, Gadget::Logger::Severity::Verbose, {});
-
-		auto window = Gadget::Window(800, 600, Gadget::RenderAPI::SDLRenderer, "GadgetCore Breakout Demo");
-		SDL_SetRenderVSync(window.GetSDLRenderer(), SDL_RENDERER_VSYNC_ADAPTIVE);
-		SDL_SetRenderLogicalPresentation(window.GetSDLRenderer(), 800, 600, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-
-		bool shouldContinue = true;
-		auto quitHandle = window.EventHandler().OnQuitRequested.Add([&]()
-		{
-			GADGET_LOG_INFO("Application exit requested by window");
-			shouldContinue = false;
-		});
-
-		bool leftInput = false;
-		bool rightInput = false;
-		float moveAxis = 0.0f;
-
-		float xPos = 325.0f;
-		static constexpr auto moveSpeed = 250.0f;
-
-		bool isClicking = false;
-		float lastClickX = xPos;
-
-		auto keyDownHandle = window.EventHandler().OnButtonDown.Add([&](Gadget::ButtonId buttonId)
-		{
-			switch (buttonId)
+	public:
+		Demo2()
+			: DemoBase(Gadget::RenderAPI::SDLRenderer, "GadgetCore Breakout Demo")
+			, keyDownHandle(window.EventHandler().OnButtonDown.Add([this](Gadget::ButtonId buttonId)
 			{
-				case Gadget::ButtonId::Keyboard_Escape: [[fallthrough]];
-				case Gadget::ButtonId::Gamepad_Start: [[fallthrough]];
-				case Gadget::ButtonId::Gamepad_Select:
-					shouldContinue = false;
-					break;
-				case Gadget::ButtonId::Keyboard_A: [[fallthrough]];
-				case Gadget::ButtonId::Keyboard_Left:
-					leftInput = true;
-					break;
-				case Gadget::ButtonId::Keyboard_D: [[fallthrough]];
-				case Gadget::ButtonId::Keyboard_Right:
-					rightInput = true;
-					break;
-				default:
-					break;
-			}
-		});
-
-		auto keyUpDelegate = window.EventHandler().OnButtonUp.Add([&](Gadget::ButtonId id)
-		{
-			switch (id)
+				switch (buttonId)
+				{
+					case Gadget::ButtonId::Keyboard_A: [[fallthrough]];
+					case Gadget::ButtonId::Keyboard_Left:
+						leftInput = true;
+						break;
+					case Gadget::ButtonId::Keyboard_D: [[fallthrough]];
+					case Gadget::ButtonId::Keyboard_Right:
+						rightInput = true;
+						break;
+					default:
+						break;
+				}
+			}))
+			, keyUpDelegate(window.EventHandler().OnButtonUp.Add([this](Gadget::ButtonId id)
 			{
-				case Gadget::ButtonId::Keyboard_A: [[fallthrough]];
-				case Gadget::ButtonId::Keyboard_Left:
-					leftInput = false;
-					break;
-				case Gadget::ButtonId::Keyboard_D: [[fallthrough]];
-				case Gadget::ButtonId::Keyboard_Right:
-					rightInput = false;
-					break;
-				default:
-					break;
-			}
-		});
-
-		auto axisDelegate = window.EventHandler().OnAxisChange.Add([&](Gadget::AxisId axis, double value)
-		{
-			if (Gadget::Math::Abs(value) < 0.1) // Deadzone
+				switch (id)
+				{
+					case Gadget::ButtonId::Keyboard_A: [[fallthrough]];
+					case Gadget::ButtonId::Keyboard_Left:
+						leftInput = false;
+						break;
+					case Gadget::ButtonId::Keyboard_D: [[fallthrough]];
+					case Gadget::ButtonId::Keyboard_Right:
+						rightInput = false;
+						break;
+					default:
+						break;
+				}
+			}))
+			, axisDelegate(window.EventHandler().OnAxisChange.Add([this](Gadget::AxisId axis, double value)
 			{
-				value = 0.0;
-			}
+				if (Gadget::Math::Abs(value) < 0.1) // Deadzone
+				{
+					value = 0.0;
+				}
 
-			switch (axis)
+				switch (axis)
+				{
+					case Gadget::AxisId::Gamepad_LeftStick_Horizontal:
+						moveAxis = static_cast<float>(value);
+						break;
+					case Gadget::AxisId::Mouse_Horizontal:
+						lastClickX = static_cast<float>(value);
+						break;
+					default:
+						break;
+				}
+			}))
+			, clickDownDelegate(window.EventHandler().OnClickDown.Add([this](Gadget::ButtonId, double x, double)
 			{
-				case Gadget::AxisId::Gamepad_LeftStick_Horizontal:
-					moveAxis = static_cast<float>(value);
-					break;
-				case Gadget::AxisId::Mouse_Horizontal:
-					lastClickX = value;
-					break;
-				default:
-					break;
-			}
-		});
-
-		auto clickDownDelegate = window.EventHandler().OnClickDown.Add([&](Gadget::ButtonId buttonId, double x, double y)
-		{
-			isClicking = true;
-			lastClickX = x;
-		});
-
-		auto clickUpDelegate = window.EventHandler().OnClickUp.Add([&](Gadget::ButtonId buttonId, double x, double y)
-		{
-			isClicking = false;
-		});
-
-		auto pointerMovedDelegate = window.EventHandler().OnPointerMoved.Add([&](double x, double y)
-		{
-			if (isClicking)
+				isClicking = true;
+				lastClickX = static_cast<float>(x);
+			}))
+			, clickUpDelegate(window.EventHandler().OnClickUp.Add([this](Gadget::ButtonId, double, double)
 			{
-				lastClickX = x;
-			}
-		});
+				isClicking = false;
+			}))
+			, pointerMovedDelegate(window.EventHandler().OnPointerMoved.Add([this](double x, double)
+			{
+				if (isClicking)
+				{
+					lastClickX = static_cast<float>(x);
+				}
+			}))
+		{
+			SDL_SetRenderVSync(window.GetSDLRenderer(), SDL_RENDERER_VSYNC_ADAPTIVE);
+			SDL_SetRenderLogicalPresentation(window.GetSDLRenderer(), 800, 600, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+		}
 
-		Gadget::Timer timer;
-
-		int64_t numFrames = 0;
-		double accumulatedTime = 0.0;
-		std::optional<int64_t> cachedFramerate;
-
-		static constexpr auto playerY = 500.0f;
-		static constexpr auto playerW = 150.0f;
-		static constexpr auto playerH = 25.0f;
-
-		while (shouldContinue)
+		SDL_AppResult Iterate() override
 		{
 			timer.Update();
 			const double deltaTime = timer.DeltaSeconds();
@@ -135,8 +104,6 @@ namespace GadgetCoreDemos
 
 			SDL_SetRenderDrawColor(window.GetSDLRenderer(), 15, 15, 15, 0);
 			SDL_RenderClear(window.GetSDLRenderer());
-
-			window.HandleEvents();
 
 			auto moveVal = moveAxis;
 			if (isClicking)
@@ -174,8 +141,33 @@ namespace GadgetCoreDemos
 			}
 
 			window.UpdateWindowSurface();
+			return ShouldContinue() ? SDL_APP_CONTINUE : SDL_APP_SUCCESS;
 		}
 
-		return 0;
-	}
+	private:
+		static constexpr auto moveSpeed = 250.0f;
+		static constexpr auto playerY = 500.0f;
+		static constexpr auto playerW = 150.0f;
+		static constexpr auto playerH = 25.0f;
+
+		bool leftInput = false;
+		bool rightInput = false;
+		float moveAxis = 0.0f;
+
+		float xPos = 325.0f;
+		bool isClicking = false;
+		float lastClickX = xPos;
+
+		Gadget::DelegateHandle<void(Gadget::ButtonId)> keyDownHandle;
+		Gadget::DelegateHandle<void(Gadget::ButtonId)> keyUpDelegate;
+		Gadget::DelegateHandle<void(Gadget::AxisId, double)> axisDelegate;
+		Gadget::DelegateHandle<void(Gadget::ButtonId, double, double)> clickDownDelegate;
+		Gadget::DelegateHandle<void(Gadget::ButtonId, double, double)> clickUpDelegate;
+		Gadget::DelegateHandle<void(double, double)> pointerMovedDelegate;
+
+		Gadget::Timer timer;
+		int64_t numFrames = 0;
+		double accumulatedTime = 0.0;
+		std::optional<int64_t> cachedFramerate;
+	};
 }
