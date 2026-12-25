@@ -1,36 +1,27 @@
+#pragma once
+
 #include <GCore/Logger.hpp>
 #include <GCore/Window.hpp>
 
+#include "DemoBase.hpp"
+
 namespace GadgetCoreDemos
 {
-	int Demo1()
+	class Demo1 : public DemoBase
 	{
-		Gadget::Logger::SimpleInit(Gadget::Logger::Mode::StdOut, Gadget::Logger::Severity::Verbose, {});
-
-		auto window = Gadget::Window(800, 600, Gadget::RenderAPI::SDLRenderer, "Demo1");
-
-		bool shouldContinue = true;
-		auto quitHandle = window.EventHandler().OnQuitRequested.Add([&]()
+	public:
+		Demo1() : DemoBase(Gadget::RenderAPI::SDLRenderer, "Demo1")
 		{
-			GADGET_LOG_INFO("Application exit requested by window");
-			shouldContinue = false;
-		});
+		}
 
-		auto keyDownHandle = window.EventHandler().OnButtonDown.Add([&](Gadget::ButtonId buttonId)
+		virtual SDL_AppResult OnEvent(const SDL_Event& event) override
 		{
-			GADGET_LOG_INFO("Button pressed - button ID: {}", static_cast<uint16_t>(buttonId));
+			window.HandleEvent(event);
+			return ShouldContinue() ? SDL_APP_CONTINUE: SDL_APP_SUCCESS;
+		}
 
-			if (buttonId == Gadget::ButtonId::Keyboard_Escape)
-			{
-				GADGET_LOG_INFO("Escape pressed, exiting");
-				shouldContinue = false;
-			}
-		});
-
-		while (shouldContinue)
+		virtual SDL_AppResult Iterate() override
 		{
-			window.HandleEvents();
-
 			SDL_SetRenderDrawColor(window.GetSDLRenderer(), 25, 25, 25, 0);
 			SDL_RenderClear(window.GetSDLRenderer());
 
@@ -39,8 +30,7 @@ namespace GadgetCoreDemos
 			SDL_RenderDebugText(window.GetSDLRenderer(), 10, 10, "Hello, World!");
 
 			window.UpdateWindowSurface();
+			return ShouldContinue() ? SDL_APP_CONTINUE: SDL_APP_SUCCESS;
 		}
-
-		return 0;
-	}
+	};
 }
