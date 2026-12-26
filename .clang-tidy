@@ -39,6 +39,8 @@ Checks:
   - '-readability-redundant-inline-specifier' # Redundancy is OK
   - '-readability-uppercase-literal-suffix' # Not sure why this check exists
 
+  - '-clang-diagnostic-missing-designated-field-initializers' # Intentional partial designated initialization of C structs (e.g. SDL)
+
 CheckOptions:
  - key: bugprone-assert-side-effect.AssertMacros
    value: "assert,_ASSERT,GADGET_ASSERT"
