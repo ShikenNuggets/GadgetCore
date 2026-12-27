@@ -52,6 +52,15 @@ TEST_CASE("Window::Window", "[window_constructor]")
 		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
 		REQUIRE(window.GetWidth() == 800);
 		REQUIRE(window.GetHeight() == 600);
+		REQUIRE(window.GetRenderAPI() == RenderAPI::None);
+
+		int32_t pixelW = 0;
+		int32_t pixelH = 0;
+		REQUIRE(SDL_GetWindowSizeInPixels(window.GetSDLWindowPtr(), &pixelW, &pixelH));
+		REQUIRE(window.GetPixelSize() == ScreenCoordinate(pixelW, pixelH));
+		REQUIRE(window.GetPixelWidth() == pixelW);
+		REQUIRE(window.GetPixelHeight() == pixelH);
+
 		REQUIRE(std::string(SDL_GetWindowTitle(window.GetSDLWindowPtr())) == "Custom Title");
 
 		int32_t posX = 0;
@@ -108,6 +117,7 @@ TEST_CASE("Window::Window", "[window_constructor]")
 		REQUIRE(window.GetSDLRenderer() != nullptr);
 		REQUIRE(window.GetGpuDevice() == nullptr);
 		REQUIRE(window.GetGpuDepthTexture() == nullptr);
+		REQUIRE(window.GetRenderAPI() == RenderAPI::SDLRenderer);
 	}
 }
 
@@ -131,19 +141,33 @@ TEST_CASE("Window::SetSize", "[window_set_size]")
 		REQUIRE(sdlW == 1024);
 		REQUIRE(sdlH == 768);
 
+		int32_t pixelW = 0;
+		int32_t pixelH = 0;
+		REQUIRE(SDL_GetWindowSizeInPixels(window.GetSDLWindowPtr(), &pixelW, &pixelH));
+		REQUIRE(window.GetPixelSize() == ScreenCoordinate(pixelW, pixelH));
+		REQUIRE(window.GetPixelWidth() == pixelW);
+		REQUIRE(window.GetPixelHeight() == pixelH);
+
 		window.SetSize(ScreenCoordinate(640, 480));
 		REQUIRE(window.GetSize() == ScreenCoordinate(640, 480));
+		REQUIRE(SDL_GetWindowSizeInPixels(window.GetSDLWindowPtr(), &pixelW, &pixelH));
+		REQUIRE(window.GetPixelSize() == ScreenCoordinate(pixelW, pixelH));
+		REQUIRE(window.GetPixelWidth() == pixelW);
+		REQUIRE(window.GetPixelHeight() == pixelH);
 	}
 
 	SECTION("Rejects non-positive dimensions without overwriting existing size")
 	{
 		const TestUtils::ScopedLogCapture capture;
+		const ScreenCoordinate initialPixelSize = window.GetPixelSize();
 
 		window.SetSize(0, 500);
 		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
+		REQUIRE(window.GetPixelSize() == initialPixelSize);
 
 		window.SetSize(ScreenCoordinate(500, -1));
 		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
+		REQUIRE(window.GetPixelSize() == initialPixelSize);
 
 	#ifndef GADGET_BUILD_NO_LOGGING
 		REQUIRE(capture.logs.size() == 2);
@@ -153,6 +177,32 @@ TEST_CASE("Window::SetSize", "[window_set_size]")
 		REQUIRE(capture.logs.empty());
 	#endif
 	}
+}
+
+TEST_CASE("Window::GetPixelDensity", "[window_get_pixel_density]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+	const Window window(800, 600, RenderAPI::None);
+
+	const float expectedDensity = SDL_GetWindowPixelDensity(window.GetSDLWindowPtr());
+	REQUIRE(expectedDensity > 0.0f);
+
+	const auto density = window.GetPixelDensity();
+	REQUIRE(density.has_value());
+	REQUIRE(*density == Approx(expectedDensity));
+}
+
+TEST_CASE("Window::GetDisplayScale", "[window_get_display_scale]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+	const Window window(800, 600, RenderAPI::None);
+
+	const float expectedScale = SDL_GetWindowDisplayScale(window.GetSDLWindowPtr());
+	REQUIRE(expectedScale > 0.0f);
+
+	const auto scale = window.GetDisplayScale();
+	REQUIRE(scale.has_value());
+	REQUIRE(*scale == Approx(expectedScale));
 }
 
 TEST_CASE("Window::SetWindowTitle", "[window_set_window_title]")

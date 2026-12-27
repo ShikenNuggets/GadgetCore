@@ -47,6 +47,12 @@ namespace Gadget
 		[[nodiscard]] ScreenCoordinate GetSize() const noexcept;
 		[[nodiscard]] int32_t GetWidth() const noexcept;
 		[[nodiscard]] int32_t GetHeight() const noexcept;
+		[[nodiscard]] ScreenCoordinate GetPixelSize() const noexcept{ return pixelSize; }
+		[[nodiscard]] int32_t GetPixelWidth() const noexcept{ return pixelSize.x; }
+		[[nodiscard]] int32_t GetPixelHeight() const noexcept{ return pixelSize.y; }
+		[[nodiscard]] std::optional<float> GetPixelDensity() const;
+		[[nodiscard]] std::optional<float> GetDisplayScale() const;
+		[[nodiscard]] RenderAPI GetRenderAPI() const noexcept{ return renderAPI; }
 		[[nodiscard]] std::optional<float> GetRefreshRate() const noexcept;
 		[[nodiscard]] WindowSurfaceView GetSurfaceView();
 		[[nodiscard]] SDL_Window* GetSDLWindowPtr() const noexcept{ return windowPtr; }
@@ -73,6 +79,7 @@ namespace Gadget
 		bool didInitSDL = false;
 		SDL_Window* windowPtr = nullptr;
 		ScreenCoordinate size;
+		ScreenCoordinate pixelSize;
 		ScreenCoordinate position;
 		RenderAPI renderAPI = RenderAPI::None;
 		std::optional<float> refreshRate;

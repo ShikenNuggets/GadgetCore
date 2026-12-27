@@ -4,6 +4,7 @@
 #include "Logger.hpp"
 #include "Math/CoreMath.hpp"
 #include "ThirdParty/SDL_Utils.hpp"
+#include <optional>
 
 using namespace Gadget;
 
@@ -13,6 +14,7 @@ static constexpr SDL_InitFlags gInitFlags = SDL_INIT_VIDEO | SDL_INIT_EVENTS | S
 Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::string_view name, std::optional<int32_t> x, std::optional<int32_t> y)
 	: didInitSDL(SDL_Init(gInitFlags))
 	, size(width_, height_)
+	, pixelSize(width_, height_)
 	, position(x.value_or(SDL_WINDOWPOS_CENTERED), y.value_or(SDL_WINDOWPOS_CENTERED))
 	, renderAPI(renderAPI_)
 {
@@ -219,6 +221,12 @@ void Window::CreateWindowWithProperties(std::string_view name)
 	if (windowPtr == nullptr)
 	{
 		GADGET_FATAL_ERROR("Failed to create window! SDL Error: {}", SDL_GetError());
+	}
+
+	bool result = SDL_GetWindowSizeInPixels(windowPtr, &pixelSize.x, &pixelSize.y);
+	if (!result)
+	{
+		GADGET_LOG_ERROR("Failed to get window size in pixels! SDL Error: {}", SDL_GetError());
 	}
 }
 
@@ -504,6 +512,42 @@ int32_t Window::GetHeight() const noexcept
 	return size.y;
 }
 
+std::optional<float> Window::GetPixelDensity() const
+{
+	if (windowPtr == nullptr)
+	{
+		GADGET_LOG_WARNING("Window pointer is null, cannot get pixel density!");
+		return {};
+	}
+
+	const auto density = SDL_GetWindowPixelDensity(windowPtr);
+	if (density <= 0.0f)
+	{
+		GADGET_LOG_ERROR("Failed to get window pixel density! SDL Error: {}", SDL_GetError());
+		return {};
+	}
+
+	return density;
+}
+
+std::optional<float> Window::GetDisplayScale() const
+{
+	if (windowPtr == nullptr)
+	{
+		GADGET_LOG_WARNING("Window pointer is null, cannot get display scale!");
+		return {};
+	}
+
+	const auto scale = SDL_GetWindowDisplayScale(windowPtr);
+	if (scale <= 0.0f)
+	{
+		GADGET_LOG_ERROR("Failed to get window display scale! SDL Error: {}", SDL_GetError());
+		return {};
+	}
+
+	return scale;
+}
+
 std::optional<float> Window::GetRefreshRate() const noexcept
 {
 	return refreshRate;
@@ -533,10 +577,17 @@ void Window::SetSize(ScreenCoordinate size_)
 		return;
 	}
 
-	const bool success = SDL_SetWindowSize(windowPtr, size_.x, size_.y);
+	bool success = SDL_SetWindowSize(windowPtr, size_.x, size_.y);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to set window size! SDL Error: {}", SDL_GetError());
+		return;
+	}
+
+	success = SDL_GetWindowSizeInPixels(windowPtr, &pixelSize.x, &pixelSize.y);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Failed to get window size in pixels! SDL Error: {}", SDL_GetError());
 		return;
 	}
 
