@@ -259,6 +259,11 @@ void Window::HandleEvent(const SDL_Event &e)
 
 		// ----- Mouse ----- //
 		case SDL_EVENT_MOUSE_MOTION:
+			if (e.motion.which == SDL_TOUCH_MOUSEID)
+			{
+				break;
+			}
+
 			if (e.motion.xrel != 0.0f)
 			{
 				eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Horizontal, e.motion.xrel);
@@ -274,14 +279,29 @@ void Window::HandleEvent(const SDL_Event &e)
 			break;
 
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+			if (e.button.which == SDL_TOUCH_MOUSEID)
+			{
+				break;
+			}
+
 			eventHandler.OnButtonDown.Broadcast(SDL_Utils::MouseToButtonId(e.button.button));
 			eventHandler.OnClickDown.Broadcast(SDL_Utils::MouseToButtonId(e.button.button), e.button.x, e.button.y);
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_UP:
+			if (e.button.which == SDL_TOUCH_MOUSEID)
+			{
+				break;
+			}
+
 			eventHandler.OnButtonUp.Broadcast(SDL_Utils::MouseToButtonId(e.button.button));
 			eventHandler.OnClickUp.Broadcast(SDL_Utils::MouseToButtonId(e.button.button), e.button.x, e.button.y);
 			break;
 		case SDL_EVENT_MOUSE_WHEEL:
+			if (e.wheel.which == SDL_TOUCH_MOUSEID)
+			{
+				break;
+			}
+
 			if (e.wheel.x != 0.0f)
 			{
 				eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Scroll_Horizontal, e.wheel.x);

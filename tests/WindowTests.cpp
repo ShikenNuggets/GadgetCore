@@ -554,4 +554,80 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(lastPointerX == Approx(-99.0));
 		REQUIRE(lastPointerY == Approx(-99.0));
 	}
+
+	SECTION("Ignores synthetic touch-mouse events while forwarding real mouse events")
+	{
+		int buttonDownCount = 0;
+		int buttonUpCount = 0;
+		int mouseAxisCount = 0;
+		const auto buttonDownHandle = window.EventHandler().OnButtonDown.Add([&](ButtonId)
+		{
+			++buttonDownCount;
+		});
+		const auto buttonUpHandle = window.EventHandler().OnButtonUp.Add([&](ButtonId)
+		{
+			++buttonUpCount;
+		});
+		const auto mouseAxisHandle = window.EventHandler().OnAxisChange.Add([&](AxisId axis, double)
+		{
+			if (axis == AxisId::Mouse_Horizontal || axis == AxisId::Mouse_Vertical || axis == AxisId::Mouse_Scroll_Horizontal || axis == AxisId::Mouse_Scroll_Vertical)
+			{
+				++mouseAxisCount;
+			}
+		});
+
+		SDL_Event touchMotion{};
+		touchMotion.type = SDL_EVENT_MOUSE_MOTION;
+		touchMotion.motion.which = SDL_TOUCH_MOUSEID;
+		touchMotion.motion.x = 123.0f;
+		touchMotion.motion.y = 456.0f;
+		touchMotion.motion.xrel = 5.0f;
+		touchMotion.motion.yrel = -3.0f;
+		window.HandleEvent(touchMotion);
+
+		SDL_Event touchDown{};
+		touchDown.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+		touchDown.button.which = SDL_TOUCH_MOUSEID;
+		touchDown.button.button = SDL_BUTTON_LEFT;
+		touchDown.button.x = 123.0f;
+		touchDown.button.y = 456.0f;
+		window.HandleEvent(touchDown);
+
+		SDL_Event touchUp{};
+		touchUp.type = SDL_EVENT_MOUSE_BUTTON_UP;
+		touchUp.button.which = SDL_TOUCH_MOUSEID;
+		touchUp.button.button = SDL_BUTTON_LEFT;
+		touchUp.button.x = 123.0f;
+		touchUp.button.y = 456.0f;
+		window.HandleEvent(touchUp);
+
+		SDL_Event touchWheel{};
+		touchWheel.type = SDL_EVENT_MOUSE_WHEEL;
+		touchWheel.wheel.which = SDL_TOUCH_MOUSEID;
+		touchWheel.wheel.x = 1.0f;
+		touchWheel.wheel.y = 1.0f;
+		window.HandleEvent(touchWheel);
+
+		REQUIRE(lastPointerX == Approx(-99.0));
+		REQUIRE(lastPointerY == Approx(-99.0));
+		REQUIRE(clickDownCount == 0);
+		REQUIRE(clickUpCount == 0);
+		REQUIRE(buttonDownCount == 0);
+		REQUIRE(buttonUpCount == 0);
+		REQUIRE(mouseAxisCount == 0);
+
+		SDL_Event realDown{};
+		realDown.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+		realDown.button.which = 1;
+		realDown.button.button = SDL_BUTTON_LEFT;
+		realDown.button.x = 100.0f;
+		realDown.button.y = 200.0f;
+		window.HandleEvent(realDown);
+
+		REQUIRE(clickDownCount == 1);
+		REQUIRE(lastClickDownButton == ButtonId::Mouse_Left);
+		REQUIRE(lastClickDownX == Approx(100.0));
+		REQUIRE(lastClickDownY == Approx(200.0));
+		REQUIRE(buttonDownCount == 1);
+	}
 }
