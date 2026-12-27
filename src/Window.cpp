@@ -247,9 +247,18 @@ void Window::HandleEvent(const SDL_Event &e)
 			eventHandler.OnWindowResized.Broadcast(e.window.data1, e.window.data2);
 			break;
 		case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+			pixelSize = ScreenCoordinate(e.window.data1, e.window.data2);
 			if (renderAPI == RenderAPI::SDLGPU)
 			{
 				UpdateGPUDepthTexture();
+			}
+
+			eventHandler.OnWindowPixelSizeChanged.Broadcast(e.window.data1, e.window.data2);
+			break;
+		case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+			if (const auto scale = GetDisplayScale())
+			{
+				eventHandler.OnWindowDisplayScaleChanged.Broadcast(*scale);
 			}
 			break;
 		case SDL_EVENT_WINDOW_MOVED:

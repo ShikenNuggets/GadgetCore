@@ -730,4 +730,50 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(lastClickDownY == Approx(200.0));
 		REQUIRE(buttonDownCount == 1);
 	}
+
+	SECTION("Dispatches pixel size and display scale change events")
+	{
+		int pixelSizeChangedCount = 0;
+		int32_t newPixelW = 0;
+		int32_t newPixelH = 0;
+		const auto pixelSizeHandle = window.EventHandler().OnWindowPixelSizeChanged.Add([&](int32_t width, int32_t height)
+		{
+			++pixelSizeChangedCount;
+			newPixelW = width;
+			newPixelH = height;
+		});
+
+		int displayScaleChangedCount = 0;
+		float newDisplayScale = 0.0f;
+		const auto displayScaleHandle = window.EventHandler().OnWindowDisplayScaleChanged.Add([&](float scale)
+		{
+			++displayScaleChangedCount;
+			newDisplayScale = scale;
+		});
+
+		SDL_Event pixelSizeChanged{};
+		pixelSizeChanged.type = SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED;
+		pixelSizeChanged.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
+		pixelSizeChanged.window.data1 = 1920;
+		pixelSizeChanged.window.data2 = 1080;
+		window.HandleEvent(pixelSizeChanged);
+
+		REQUIRE(pixelSizeChangedCount == 1);
+		REQUIRE(newPixelW == 1920);
+		REQUIRE(newPixelH == 1080);
+		REQUIRE(window.GetPixelSize() == ScreenCoordinate(1920, 1080));
+		REQUIRE(window.GetPixelWidth() == 1920);
+		REQUIRE(window.GetPixelHeight() == 1080);
+
+		const float expectedScale = SDL_GetWindowDisplayScale(window.GetSDLWindowPtr());
+		REQUIRE(expectedScale > 0.0f);
+
+		SDL_Event displayScaleChanged{};
+		displayScaleChanged.type = SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED;
+		displayScaleChanged.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
+		window.HandleEvent(displayScaleChanged);
+
+		REQUIRE(displayScaleChangedCount == 1);
+		REQUIRE(newDisplayScale == Approx(expectedScale));
+	}
 }

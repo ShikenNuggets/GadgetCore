@@ -10,6 +10,7 @@ namespace Gadget
 	using QuitDelegateT = Delegate<void(void)>;
 
 	using WindowSizeDelegateT = Delegate<void(int32_t, int32_t)>; // Parameters: New window size (w, h)
+	using DisplayScaleDelegateT = Delegate<void(float)>; // Parameter: New display scale factor
 	using WindowPosDelegateT = Delegate<void(int32_t, int32_t)>; // Parameters: New window position (x, y)
 
 	using ButtonDelegateT = Delegate<void(ButtonId)>;
@@ -24,6 +25,8 @@ namespace Gadget
 
 		// Window Events
 		WindowSizeDelegateT OnWindowResized;
+		WindowSizeDelegateT OnWindowPixelSizeChanged;
+		DisplayScaleDelegateT OnWindowDisplayScaleChanged;
 		WindowPosDelegateT OnWindowMoved;
 
 		// Input Events
