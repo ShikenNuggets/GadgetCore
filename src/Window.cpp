@@ -375,11 +375,17 @@ void Window::HandleEvent(const SDL_Event &e)
 			break;
 		case SDL_EVENT_FINGER_DOWN:
 			eventHandler.OnButtonDown.Broadcast(ButtonId::Touch_Press);
-			eventHandler.OnClickDown.Broadcast(ButtonId::Touch_Press, e.tfinger.x, e.tfinger.y);
+			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
+			{
+				eventHandler.OnClickDown.Broadcast(ButtonId::Touch_Press, pointerPos->x, pointerPos->y);
+			}
 			break;
 		case SDL_EVENT_FINGER_UP:
 			eventHandler.OnButtonUp.Broadcast(ButtonId::Touch_Press);
-			eventHandler.OnClickUp.Broadcast(ButtonId::Touch_Press, e.tfinger.x, e.tfinger.y);
+			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
+			{
+				eventHandler.OnClickUp.Broadcast(ButtonId::Touch_Press, pointerPos->x, pointerPos->y);
+			}
 			break;
 		case SDL_EVENT_FINGER_MOTION:
 			if (e.tfinger.dx != 0.0f)
@@ -392,7 +398,10 @@ void Window::HandleEvent(const SDL_Event &e)
 				eventHandler.OnAxisChange.Broadcast(AxisId::Touch_Vertical, e.tfinger.dy);
 			}
 
-			eventHandler.OnPointerMoved.Broadcast(e.tfinger.x, e.tfinger.y);
+			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
+			{
+				eventHandler.OnPointerMoved.Broadcast(pointerPos->x, pointerPos->y);
+			}
 
 			break;
 		default:

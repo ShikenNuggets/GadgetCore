@@ -1,8 +1,12 @@
 #pragma once
 
+#include <optional>
+
 #include <SDL3/SDL.h>
 
+#include "GCore/ScreenCoordinate.hpp"
 #include "GCore/Input/InputDefines.hpp"
+#include "GCore/Math/Vector.hpp"
 
 namespace Gadget::SDL_Utils
 {
@@ -16,4 +20,6 @@ namespace Gadget::SDL_Utils
 	AxisId JoystickHorizontalHatToAxisId(Uint8 hat);
 	AxisId JoystickVerticalHatToAxisId(Uint8 hat);
 	ButtonId JoystickToButtonId(Uint8 button);
+
+	[[nodiscard]] std::optional<Vector2D> TouchToWindowCoordinates(const SDL_TouchFingerEvent& finger, const ScreenCoordinate& windowSize, SDL_TouchDeviceType deviceType) noexcept;
 }

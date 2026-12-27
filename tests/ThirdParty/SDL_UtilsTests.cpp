@@ -167,3 +167,55 @@ TEST_CASE("SDL_Utils::JoystickToButtonId", "[sdl_utils_joystick_to_button_id]")
 		REQUIRE(SDL_Utils::JoystickToButtonId(255) == ButtonId::None);
 	}
 }
+
+TEST_CASE("SDL_Utils::TouchToWindowCoordinates", "[sdl_utils_touch_to_window_coordinates]")
+{
+	using Catch::Approx;
+
+	SDL_TouchFingerEvent finger{};
+	finger.x = 0.25f;
+	finger.y = 0.75f;
+
+	SECTION("Scales normalized coordinates for direct and invalid/synthetic touch devices")
+	{
+		const auto directPos = SDL_Utils::TouchToWindowCoordinates(finger, ScreenCoordinate(800, 600), SDL_TOUCH_DEVICE_DIRECT);
+		REQUIRE(directPos.has_value());
+		if (directPos.has_value())
+		{
+			REQUIRE(directPos->x == Approx(200.0));
+			REQUIRE(directPos->y == Approx(450.0));
+		}
+
+		const auto invalidPos = SDL_Utils::TouchToWindowCoordinates(finger, ScreenCoordinate(800, 600), SDL_TOUCH_DEVICE_INVALID);
+		REQUIRE(invalidPos.has_value());
+		if (invalidPos.has_value())
+		{
+			REQUIRE(invalidPos->x == Approx(200.0));
+			REQUIRE(invalidPos->y == Approx(450.0));
+		}
+
+		finger.x = 0.0f;
+		finger.y = 1.0f;
+		const auto cornerPos = SDL_Utils::TouchToWindowCoordinates(finger, ScreenCoordinate(1280, 720), SDL_TOUCH_DEVICE_DIRECT);
+		REQUIRE(cornerPos.has_value());
+		if (cornerPos.has_value())
+		{
+			REQUIRE(cornerPos->x == Approx(0.0));
+			REQUIRE(cornerPos->y == Approx(720.0));
+		}
+	}
+
+	SECTION("Returns nullopt for indirect touch devices")
+	{
+		REQUIRE_FALSE(SDL_Utils::TouchToWindowCoordinates(finger, ScreenCoordinate(800, 600), SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE).has_value());
+		REQUIRE_FALSE(SDL_Utils::TouchToWindowCoordinates(finger, ScreenCoordinate(800, 600), SDL_TOUCH_DEVICE_INDIRECT_RELATIVE).has_value());
+	}
+
+	SECTION("Returns nullopt for non-positive window dimensions")
+	{
+		REQUIRE_FALSE(SDL_Utils::TouchToWindowCoordinates(finger, ScreenCoordinate(0, 600), SDL_TOUCH_DEVICE_DIRECT).has_value());
+		REQUIRE_FALSE(SDL_Utils::TouchToWindowCoordinates(finger, ScreenCoordinate(800, 0), SDL_TOUCH_DEVICE_DIRECT).has_value());
+		REQUIRE_FALSE(SDL_Utils::TouchToWindowCoordinates(finger, ScreenCoordinate(-800, 600), SDL_TOUCH_DEVICE_DIRECT).has_value());
+		REQUIRE_FALSE(SDL_Utils::TouchToWindowCoordinates(finger, ScreenCoordinate(800, -600), SDL_TOUCH_DEVICE_DIRECT).has_value());
+	}
+}

@@ -14,8 +14,8 @@ namespace Gadget
 
 	using ButtonDelegateT = Delegate<void(ButtonId)>;
 	using AxisChangeDelegateT = Delegate<void(AxisId, double)>;
-	using ButtonClickDelegateT = Delegate<void(ButtonId, double, double)>; // Button, location X, location Y
-	using PointerDelegateT = Delegate<void(double, double)>; // Pointer X, Y
+	using ButtonClickDelegateT = Delegate<void(ButtonId, double, double)>; // Button, logical window X, Y
+	using PointerDelegateT = Delegate<void(double, double)>; // Logical window pointer X, Y
 
 	struct WindowEventHandler
 	{

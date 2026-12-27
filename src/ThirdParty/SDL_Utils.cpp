@@ -456,3 +456,21 @@ ButtonId SDL_Utils::JoystickToButtonId(Uint8 button)
 	const auto buttonInt = static_cast<uint16_t>(ButtonId::Joystick_Raw_Button00) + button;
 	return static_cast<ButtonId>(buttonInt);
 }
+
+std::optional<Vector2D> SDL_Utils::TouchToWindowCoordinates(const SDL_TouchFingerEvent& finger, const ScreenCoordinate& windowSize, SDL_TouchDeviceType deviceType) noexcept
+{
+	if (windowSize.x <= 0 || windowSize.y <= 0)
+	{
+		return std::nullopt;
+	}
+
+	if (deviceType == SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE || deviceType == SDL_TOUCH_DEVICE_INDIRECT_RELATIVE)
+	{
+		return std::nullopt;
+	}
+
+	return Vector2D(
+		static_cast<double>(finger.x) * static_cast<double>(windowSize.x),
+		static_cast<double>(finger.y) * static_cast<double>(windowSize.y)
+	);
+}

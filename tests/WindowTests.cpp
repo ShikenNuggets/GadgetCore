@@ -327,8 +327,8 @@ TEST_CASE("Window::HandleEvents", "[window_handle_events]")
 		window.HandleEvents();
 		REQUIRE(lastTouchDx == Approx(0.125));
 		REQUIRE(lastTouchDy == Approx(-0.375));
-		REQUIRE(lastPointerX == Approx(0.25));
-		REQUIRE(lastPointerY == Approx(0.75));
+		REQUIRE(lastPointerX == Approx(200.0));
+		REQUIRE(lastPointerY == Approx(450.0));
 
 		SDL_Event resized{};
 		resized.type = SDL_EVENT_WINDOW_RESIZED;
@@ -391,6 +391,14 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 	double lastTouchDy = -99.0;
 	double lastPointerX = -99.0;
 	double lastPointerY = -99.0;
+	int clickDownCount = 0;
+	ButtonId lastClickDownButton = ButtonId::None;
+	double lastClickDownX = -99.0;
+	double lastClickDownY = -99.0;
+	int clickUpCount = 0;
+	ButtonId lastClickUpButton = ButtonId::None;
+	double lastClickUpX = -99.0;
+	double lastClickUpY = -99.0;
 	int32_t resizedW = 0;
 	int32_t resizedH = 0;
 	int32_t movedX = 0;
@@ -416,6 +424,22 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 	{
 		lastPointerX = x;
 		lastPointerY = y;
+	});
+
+	const auto clickDownHandle = window.EventHandler().OnClickDown.Add([&](ButtonId button, double x, double y)
+	{
+		++clickDownCount;
+		lastClickDownButton = button;
+		lastClickDownX = x;
+		lastClickDownY = y;
+	});
+
+	const auto clickUpHandle = window.EventHandler().OnClickUp.Add([&](ButtonId button, double x, double y)
+	{
+		++clickUpCount;
+		lastClickUpButton = button;
+		lastClickUpX = x;
+		lastClickUpY = y;
 	});
 
 	const auto resizedHandle = window.EventHandler().OnWindowResized.Add([&](int32_t width, int32_t height)
@@ -446,8 +470,28 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		window.HandleEvent(finger);
 		REQUIRE(lastTouchDx == Approx(0.125));
 		REQUIRE(lastTouchDy == Approx(-0.375));
-		REQUIRE(lastPointerX == Approx(0.25));
-		REQUIRE(lastPointerY == Approx(0.75));
+		REQUIRE(lastPointerX == Approx(200.0));
+		REQUIRE(lastPointerY == Approx(450.0));
+
+		SDL_Event fingerDown{};
+		fingerDown.type = SDL_EVENT_FINGER_DOWN;
+		fingerDown.tfinger.x = 0.5f;
+		fingerDown.tfinger.y = 0.25f;
+		window.HandleEvent(fingerDown);
+		REQUIRE(clickDownCount == 1);
+		REQUIRE(lastClickDownButton == ButtonId::Touch_Press);
+		REQUIRE(lastClickDownX == Approx(400.0));
+		REQUIRE(lastClickDownY == Approx(150.0));
+
+		SDL_Event fingerUp{};
+		fingerUp.type = SDL_EVENT_FINGER_UP;
+		fingerUp.tfinger.x = 0.75f;
+		fingerUp.tfinger.y = 0.5f;
+		window.HandleEvent(fingerUp);
+		REQUIRE(clickUpCount == 1);
+		REQUIRE(lastClickUpButton == ButtonId::Touch_Press);
+		REQUIRE(lastClickUpX == Approx(600.0));
+		REQUIRE(lastClickUpY == Approx(300.0));
 
 		SDL_Event resized{};
 		resized.type = SDL_EVENT_WINDOW_RESIZED;
@@ -458,6 +502,11 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(window.GetSize() == ScreenCoordinate(960, 540));
 		REQUIRE(resizedW == 960);
 		REQUIRE(resizedH == 540);
+
+		window.HandleEvent(fingerDown);
+		REQUIRE(clickDownCount == 2);
+		REQUIRE(lastClickDownX == Approx(480.0));
+		REQUIRE(lastClickDownY == Approx(135.0));
 
 		SDL_Event moved{};
 		moved.type = SDL_EVENT_WINDOW_MOVED;
@@ -472,5 +521,37 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		quit.type = SDL_EVENT_QUIT;
 		window.HandleEvent(quit);
 		REQUIRE(quitRequested);
+	}
+
+	SECTION("Skips touch pointer and click dispatch when window size is non-positive")
+	{
+		SDL_Event minimized{};
+		minimized.type = SDL_EVENT_WINDOW_RESIZED;
+		minimized.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
+		minimized.window.data1 = 0;
+		minimized.window.data2 = 0;
+		window.HandleEvent(minimized);
+
+		SDL_Event fingerDown{};
+		fingerDown.type = SDL_EVENT_FINGER_DOWN;
+		fingerDown.tfinger.x = 0.5f;
+		fingerDown.tfinger.y = 0.5f;
+		window.HandleEvent(fingerDown);
+		REQUIRE(clickDownCount == 0);
+
+		SDL_Event fingerUp{};
+		fingerUp.type = SDL_EVENT_FINGER_UP;
+		fingerUp.tfinger.x = 0.5f;
+		fingerUp.tfinger.y = 0.5f;
+		window.HandleEvent(fingerUp);
+		REQUIRE(clickUpCount == 0);
+
+		SDL_Event fingerMotion{};
+		fingerMotion.type = SDL_EVENT_FINGER_MOTION;
+		fingerMotion.tfinger.x = 0.5f;
+		fingerMotion.tfinger.y = 0.5f;
+		window.HandleEvent(fingerMotion);
+		REQUIRE(lastPointerX == Approx(-99.0));
+		REQUIRE(lastPointerY == Approx(-99.0));
 	}
 }
