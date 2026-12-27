@@ -1,7 +1,7 @@
 # GadgetCore - Reusable components for your next game engine
 ![C++23](https://img.shields.io/badge/C++-23-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
-![Platform](https://img.shields.io/badge/platform-Win%20%7C%20Mac%20%7C%20Linux%20%7C%20Android-lightgrey.svg)
+![Platform](https://img.shields.io/badge/platform-Win%20%7C%20Mac%20%7C%20Linux%20%7C%20Android%20%7C%20Web-lightgrey.svg)
 
 [![Build Status](https://github.com/ShikenNuggets/GadgetCore/actions/workflows/cmake-multi-platform.yml/badge.svg)](https://github.com/ShikenNuggets/GadgetCore/actions)
 
