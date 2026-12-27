@@ -32,6 +32,7 @@ namespace Gadget
 		AxisChangeDelegateT OnAxisChange;
 		ButtonClickDelegateT OnClickDown;
 		ButtonClickDelegateT OnClickUp;
+		ButtonClickDelegateT OnClickCancel;
 		PointerDelegateT OnPointerMoved;
 	};
 }

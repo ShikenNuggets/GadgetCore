@@ -399,6 +399,10 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 	ButtonId lastClickUpButton = ButtonId::None;
 	double lastClickUpX = -99.0;
 	double lastClickUpY = -99.0;
+	int clickCancelCount = 0;
+	ButtonId lastClickCancelButton = ButtonId::None;
+	double lastClickCancelX = -99.0;
+	double lastClickCancelY = -99.0;
 	int32_t resizedW = 0;
 	int32_t resizedH = 0;
 	int32_t movedX = 0;
@@ -440,6 +444,14 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		lastClickUpButton = button;
 		lastClickUpX = x;
 		lastClickUpY = y;
+	});
+
+	const auto clickCancelHandle = window.EventHandler().OnClickCancel.Add([&](ButtonId button, double x, double y)
+	{
+		++clickCancelCount;
+		lastClickCancelButton = button;
+		lastClickCancelX = x;
+		lastClickCancelY = y;
 	});
 
 	const auto resizedHandle = window.EventHandler().OnWindowResized.Add([&](int32_t width, int32_t height)
@@ -493,6 +505,27 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(lastClickUpX == Approx(600.0));
 		REQUIRE(lastClickUpY == Approx(300.0));
 
+		int buttonUpCount = 0;
+		ButtonId lastButtonUp = ButtonId::None;
+		const auto buttonUpHandle = window.EventHandler().OnButtonUp.Add([&](ButtonId button)
+		{
+			++buttonUpCount;
+			lastButtonUp = button;
+		});
+
+		SDL_Event fingerCanceled{};
+		fingerCanceled.type = SDL_EVENT_FINGER_CANCELED;
+		fingerCanceled.tfinger.x = 0.25f;
+		fingerCanceled.tfinger.y = 0.75f;
+		window.HandleEvent(fingerCanceled);
+		REQUIRE(buttonUpCount == 1);
+		REQUIRE(lastButtonUp == ButtonId::Touch_Press);
+		REQUIRE(clickCancelCount == 1);
+		REQUIRE(lastClickCancelButton == ButtonId::Touch_Press);
+		REQUIRE(lastClickCancelX == Approx(200.0));
+		REQUIRE(lastClickCancelY == Approx(450.0));
+		REQUIRE(clickUpCount == 1);
+
 		SDL_Event resized{};
 		resized.type = SDL_EVENT_WINDOW_RESIZED;
 		resized.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
@@ -545,6 +578,23 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		fingerUp.tfinger.y = 0.5f;
 		window.HandleEvent(fingerUp);
 		REQUIRE(clickUpCount == 0);
+
+		int buttonUpCount = 0;
+		ButtonId lastButtonUp = ButtonId::None;
+		const auto buttonUpHandle = window.EventHandler().OnButtonUp.Add([&](ButtonId button)
+		{
+			++buttonUpCount;
+			lastButtonUp = button;
+		});
+
+		SDL_Event fingerCanceled{};
+		fingerCanceled.type = SDL_EVENT_FINGER_CANCELED;
+		fingerCanceled.tfinger.x = 0.5f;
+		fingerCanceled.tfinger.y = 0.5f;
+		window.HandleEvent(fingerCanceled);
+		REQUIRE(buttonUpCount == 1);
+		REQUIRE(lastButtonUp == ButtonId::Touch_Press);
+		REQUIRE(clickCancelCount == 0);
 
 		SDL_Event fingerMotion{};
 		fingerMotion.type = SDL_EVENT_FINGER_MOTION;

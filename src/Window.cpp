@@ -407,6 +407,13 @@ void Window::HandleEvent(const SDL_Event &e)
 				eventHandler.OnClickUp.Broadcast(ButtonId::Touch_Press, pointerPos->x, pointerPos->y);
 			}
 			break;
+		case SDL_EVENT_FINGER_CANCELED:
+			eventHandler.OnButtonUp.Broadcast(ButtonId::Touch_Press);
+			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
+			{
+				eventHandler.OnClickCancel.Broadcast(ButtonId::Touch_Press, pointerPos->x, pointerPos->y);
+			}
+			break;
 		case SDL_EVENT_FINGER_MOTION:
 			if (e.tfinger.dx != 0.0f)
 			{
