@@ -1,5 +1,7 @@
 #include "Window.hpp"
 
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_keyboard.h>
 #include <optional>
 
 #include <SDL3/SDL_events.h>
@@ -838,6 +840,37 @@ ErrorCode Window::ClearTextComposition() const
 	if (!bSuccess)
 	{
 		GADGET_LOG_ERROR("Failed to clear text composition! SDL Error: {}", SDL_GetError());
+		return ErrorCode::SDL_Error;
+	}
+
+	return ErrorCode::OK;
+}
+
+ErrorCode Window::SetTextInputArea(const Rect& area, int32_t cursorOffset)
+{
+	const auto sdlRect = SDL_Utils::RectToSDLRect(area);
+	if (!sdlRect.has_value())
+	{
+		GADGET_LOG_ERROR("Rect passed to SetTextInputArea couldn't be converted to an SDL_Rect");
+		return ErrorCode::InvalidArgs;
+	}
+
+	const bool success = SDL_SetTextInputArea(windowPtr, &sdlRect.value(), cursorOffset);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Could not set text input area. SDL Error: {}", SDL_GetError());
+		return ErrorCode::SDL_Error;
+	}
+
+	return ErrorCode::OK;
+}
+
+ErrorCode Window::ClearTextInputArea()
+{
+	const bool success = SDL_SetTextInputArea(windowPtr, nullptr, 0);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Could not clear text input area. SDL Error: {}", SDL_GetError());
 		return ErrorCode::SDL_Error;
 	}
 

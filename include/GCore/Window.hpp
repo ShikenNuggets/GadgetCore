@@ -12,6 +12,7 @@
 #include "Graphics/WindowSurfaceView.hpp"
 #include "Graphics/GPU/GpuDevice.hpp"
 #include "Input/InputDeviceHandle.hpp"
+#include "Math/Rect.hpp"
 
 namespace Gadget
 {
@@ -77,6 +78,8 @@ namespace Gadget
 		ErrorCode StopTextInput();
 		[[nodiscard]] bool IsTextInputActive() const;
 		ErrorCode ClearTextComposition() const;
+		ErrorCode SetTextInputArea(const Rect& area, int32_t cursorOffset = 0);
+		ErrorCode ClearTextInputArea();
 
 		WindowEventHandler& EventHandler(){ return eventHandler; }
 

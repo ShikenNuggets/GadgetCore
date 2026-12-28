@@ -1038,4 +1038,58 @@ TEST_CASE("Window::TextInput", "[window_text_input]")
 		REQUIRE(window.StopTextInput() == ErrorCode::OK);
 		REQUIRE(capture.logs.empty());
 	}
+
+	SECTION("SetTextInputArea and ClearTextInputArea update SDL text input area")
+	{
+		const Rect area(Math::GFloat{ 100 }, Math::GFloat{ 200 }, Math::GFloat{ 400 }, Math::GFloat{ 230 });
+		REQUIRE(window.SetTextInputArea(area, 42) == ErrorCode::OK);
+
+		SDL_Rect actualRect{};
+		int actualCursor = -1;
+		REQUIRE(SDL_GetTextInputArea(window.GetSDLWindowPtr(), &actualRect, &actualCursor));
+		REQUIRE(actualRect.x == 100);
+		REQUIRE(actualRect.y == 200);
+		REQUIRE(actualRect.w == 300);
+		REQUIRE(actualRect.h == 30);
+		REQUIRE(actualCursor == 42);
+		REQUIRE(capture.logs.empty());
+
+		REQUIRE(window.ClearTextInputArea() == ErrorCode::OK);
+		REQUIRE(SDL_GetTextInputArea(window.GetSDLWindowPtr(), &actualRect, &actualCursor));
+		REQUIRE(actualRect.x == 0);
+		REQUIRE(actualRect.y == 0);
+		REQUIRE(actualRect.w == 0);
+		REQUIRE(actualRect.h == 0);
+		REQUIRE(actualCursor == 0);
+		REQUIRE(capture.logs.empty());
+	}
+
+	SECTION("SetTextInputArea rejects invalid rects without overwriting existing area")
+	{
+		const Rect validArea(Math::GFloat{ 50 }, Math::GFloat{ 60 }, Math::GFloat{ 250 }, Math::GFloat{ 90 });
+		REQUIRE(window.SetTextInputArea(validArea, 15) == ErrorCode::OK);
+
+		const Rect invertedArea(Math::GFloat{ 200 }, Math::GFloat{ 60 }, Math::GFloat{ 100 }, Math::GFloat{ 90 });
+		REQUIRE(window.SetTextInputArea(invertedArea, 5) == ErrorCode::InvalidArgs);
+
+		const Rect defaultArea;
+		REQUIRE(window.SetTextInputArea(defaultArea, 0) == ErrorCode::InvalidArgs);
+
+		SDL_Rect actualRect{};
+		int actualCursor = -1;
+		REQUIRE(SDL_GetTextInputArea(window.GetSDLWindowPtr(), &actualRect, &actualCursor));
+		REQUIRE(actualRect.x == 50);
+		REQUIRE(actualRect.y == 60);
+		REQUIRE(actualRect.w == 200);
+		REQUIRE(actualRect.h == 30);
+		REQUIRE(actualCursor == 15);
+
+	#ifndef GADGET_BUILD_NO_LOGGING
+		REQUIRE(capture.logs.size() == 2);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::Error);
+		REQUIRE(capture.logs.at(1).severity == Logger::Severity::Error);
+	#else
+		REQUIRE(capture.logs.empty());
+	#endif
+	}
 }
