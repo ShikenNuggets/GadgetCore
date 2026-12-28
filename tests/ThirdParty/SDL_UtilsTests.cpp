@@ -1,3 +1,5 @@
+#include <limits>
+
 #include <catch2/catch_all.hpp>
 
 #include <GCore/ThirdParty/SDL_Utils.hpp>
@@ -283,4 +285,97 @@ TEST_CASE("SDL_Utils::NormalizeScrollDelta", "[sdl_utils_normalize_scroll_delta]
 	REQUIRE(SDL_Utils::NormalizeScrollDelta(-2.0, SDL_MOUSEWHEEL_NORMAL) == Approx(-2.0));
 	REQUIRE(SDL_Utils::NormalizeScrollDelta(1.5, SDL_MOUSEWHEEL_FLIPPED) == Approx(-1.5));
 	REQUIRE(SDL_Utils::NormalizeScrollDelta(-2.0, SDL_MOUSEWHEEL_FLIPPED) == Approx(2.0));
+}
+
+TEST_CASE("SDL_Utils::RectToSDLRect", "[sdl_utils_rect_to_sdl_rect]")
+{
+	SECTION("Converts valid float and double rects")
+	{
+		const RectF floatRect(10.0f, 20.0f, 110.0f, 70.0f);
+		const auto floatResult = SDL_Utils::RectToSDLRect(floatRect);
+		REQUIRE(floatResult.has_value());
+		if (floatResult.has_value())
+		{
+			REQUIRE(floatResult->x == 10);
+			REQUIRE(floatResult->y == 20);
+			REQUIRE(floatResult->w == 100);
+			REQUIRE(floatResult->h == 50);
+		}
+
+		const RectD doubleRect(-15.0, -5.0, 25.0, 15.0);
+		const auto doubleResult = SDL_Utils::RectToSDLRect(doubleRect);
+		REQUIRE(doubleResult.has_value());
+		if (doubleResult.has_value())
+		{
+			REQUIRE(doubleResult->x == -15);
+			REQUIRE(doubleResult->y == -5);
+			REQUIRE(doubleResult->w == 40);
+			REQUIRE(doubleResult->h == 20);
+		}
+	}
+
+	SECTION("Rounds edges without drifting width or height")
+	{
+		const RectD fractional(0.6, 1.4, 10.4, 11.6);
+		const auto result = SDL_Utils::RectToSDLRect(fractional);
+		REQUIRE(result.has_value());
+		if (result.has_value())
+		{
+			REQUIRE(result->x == 1);
+			REQUIRE(result->y == 1);
+			REQUIRE(result->w == 9);
+			REQUIRE(result->h == 11);
+		}
+	}
+
+	SECTION("Allows zero-width and zero-height rects")
+	{
+		const RectF caretRect(50.0f, 25.0f, 50.0f, 45.0f);
+		const auto result = SDL_Utils::RectToSDLRect(caretRect);
+		REQUIRE(result.has_value());
+		if (result.has_value())
+		{
+			REQUIRE(result->x == 50);
+			REQUIRE(result->y == 25);
+			REQUIRE(result->w == 0);
+			REQUIRE(result->h == 20);
+		}
+
+		const RectF pointRect(12.0f, 34.0f, 12.0f, 34.0f);
+		const auto pointResult = SDL_Utils::RectToSDLRect(pointRect);
+		REQUIRE(pointResult.has_value());
+		if (pointResult.has_value())
+		{
+			REQUIRE(pointResult->x == 12);
+			REQUIRE(pointResult->y == 34);
+			REQUIRE(pointResult->w == 0);
+			REQUIRE(pointResult->h == 0);
+		}
+	}
+
+	SECTION("Returns nullopt for default-constructed, NaN, infinite, inverted, or out-of-range rects")
+	{
+		const RectF defaultRect;
+		REQUIRE_FALSE(SDL_Utils::RectToSDLRect(defaultRect).has_value());
+
+		const float nan = std::numeric_limits<float>::quiet_NaN();
+		const RectF nanRect(nan, 0.0f, 10.0f, 10.0f);
+		REQUIRE_FALSE(SDL_Utils::RectToSDLRect(nanRect).has_value());
+
+		const double inf = std::numeric_limits<double>::infinity();
+		const RectD infRect(0.0, 0.0, inf, 10.0);
+		REQUIRE_FALSE(SDL_Utils::RectToSDLRect(infRect).has_value());
+
+		const RectF invertedX(20.0f, 0.0f, 10.0f, 10.0f);
+		REQUIRE_FALSE(SDL_Utils::RectToSDLRect(invertedX).has_value());
+
+		const RectF invertedY(0.0f, 20.0f, 10.0f, 10.0f);
+		REQUIRE_FALSE(SDL_Utils::RectToSDLRect(invertedY).has_value());
+
+		const RectD spanOverflow(-2'000'000'000.0, 0.0, 2'000'000'000.0, 10.0);
+		REQUIRE_FALSE(SDL_Utils::RectToSDLRect(spanOverflow).has_value());
+
+		const RectD coordOverflow(0.0, 0.0, 3'000'000'000.0, 10.0);
+		REQUIRE_FALSE(SDL_Utils::RectToSDLRect(coordOverflow).has_value());
+	}
 }
