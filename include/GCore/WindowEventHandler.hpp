@@ -8,7 +8,7 @@
 
 namespace Gadget
 {
-	using QuitDelegateT = Delegate<void(void)>;
+	using SimpleDelegateT = Delegate<void(void)>;
 
 	using WindowSizeDelegateT = Delegate<void(int32_t, int32_t)>; // Parameters: New window size (w, h)
 	using DisplayScaleDelegateT = Delegate<void(float)>; // Parameter: New display scale factor
@@ -26,13 +26,21 @@ namespace Gadget
 	struct WindowEventHandler
 	{
 		// App Events
-		QuitDelegateT OnQuitRequested;
+		SimpleDelegateT OnQuitRequested;
 
 		// Window Events
 		WindowSizeDelegateT OnWindowResized;
 		WindowSizeDelegateT OnWindowPixelSizeChanged;
 		DisplayScaleDelegateT OnWindowDisplayScaleChanged;
 		WindowPosDelegateT OnWindowMoved;
+		SimpleDelegateT OnFocusGained;
+		SimpleDelegateT OnFocusLost;
+		SimpleDelegateT OnMouseEnter;
+		SimpleDelegateT OnMouseLeave;
+		SimpleDelegateT OnMinimized;
+		SimpleDelegateT OnMaximized;
+		SimpleDelegateT OnRestored;
+		SimpleDelegateT OnCloseRequested;
 
 		// Input Events
 		ButtonDelegateT OnButtonDown;

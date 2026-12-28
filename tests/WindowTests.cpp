@@ -1114,6 +1114,54 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(completes[0].x == Approx(400.0));
 		REQUIRE(completes[0].y == Approx(200.0));
 	}
+
+	SECTION("Dispatches window lifecycle and focus events")
+	{
+		int focusGainedCount = 0;
+		int focusLostCount = 0;
+		int mouseEnterCount = 0;
+		int mouseLeaveCount = 0;
+		int minimizedCount = 0;
+		int maximizedCount = 0;
+		int restoredCount = 0;
+		int closeRequestedCount = 0;
+
+		const auto focusGainedHandle = window.EventHandler().OnFocusGained.Add([&](){ ++focusGainedCount; });
+		const auto focusLostHandle = window.EventHandler().OnFocusLost.Add([&](){ ++focusLostCount; });
+		const auto mouseEnterHandle = window.EventHandler().OnMouseEnter.Add([&](){ ++mouseEnterCount; });
+		const auto mouseLeaveHandle = window.EventHandler().OnMouseLeave.Add([&](){ ++mouseLeaveCount; });
+		const auto minimizedHandle = window.EventHandler().OnMinimized.Add([&](){ ++minimizedCount; });
+		const auto maximizedHandle = window.EventHandler().OnMaximized.Add([&](){ ++maximizedCount; });
+		const auto restoredHandle = window.EventHandler().OnRestored.Add([&](){ ++restoredCount; });
+		const auto closeRequestedHandle = window.EventHandler().OnCloseRequested.Add([&](){ ++closeRequestedCount; });
+
+		const auto pushWindowEvent = [&](SDL_EventType type)
+		{
+			SDL_Event event{};
+			event.type = type;
+			event.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
+			window.HandleEvent(event);
+		};
+
+		pushWindowEvent(SDL_EVENT_WINDOW_FOCUS_GAINED);
+		pushWindowEvent(SDL_EVENT_WINDOW_FOCUS_LOST);
+		pushWindowEvent(SDL_EVENT_WINDOW_MOUSE_ENTER);
+		pushWindowEvent(SDL_EVENT_WINDOW_MOUSE_LEAVE);
+		pushWindowEvent(SDL_EVENT_WINDOW_MINIMIZED);
+		pushWindowEvent(SDL_EVENT_WINDOW_MAXIMIZED);
+		pushWindowEvent(SDL_EVENT_WINDOW_RESTORED);
+		pushWindowEvent(SDL_EVENT_WINDOW_CLOSE_REQUESTED);
+
+		REQUIRE(focusGainedCount == 1);
+		REQUIRE(focusLostCount == 1);
+		REQUIRE(mouseEnterCount == 1);
+		REQUIRE(mouseLeaveCount == 1);
+		REQUIRE(minimizedCount == 1);
+		REQUIRE(maximizedCount == 1);
+		REQUIRE(restoredCount == 1);
+		REQUIRE(closeRequestedCount == 1);
+		REQUIRE_FALSE(quitRequested);
+	}
 }
 
 TEST_CASE("Window::TextInput", "[window_text_input]")

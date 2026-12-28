@@ -275,6 +275,30 @@ void Window::HandleEvent(const SDL_Event &e)
 			position = ScreenCoordinate(e.window.data1, e.window.data2);
 			eventHandler.OnWindowMoved.Broadcast(e.window.data1, e.window.data2);
 			break;
+		case SDL_EVENT_WINDOW_FOCUS_GAINED:
+			eventHandler.OnFocusGained.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_FOCUS_LOST:
+			eventHandler.OnFocusLost.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_MOUSE_ENTER:
+			eventHandler.OnMouseEnter.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+			eventHandler.OnMouseLeave.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_MINIMIZED:
+			eventHandler.OnMinimized.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_MAXIMIZED:
+			eventHandler.OnMaximized.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_RESTORED:
+			eventHandler.OnRestored.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+			eventHandler.OnCloseRequested.Broadcast();
+			break;
 
 		// ----- Keyboard ----- //
 		case SDL_EVENT_KEY_DOWN:
