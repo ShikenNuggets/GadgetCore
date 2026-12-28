@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 namespace Gadget
 {
@@ -489,5 +490,12 @@ namespace Gadget
 		KeyModifiers mods = KeyModifiers::None;
 		PointerSource source = PointerSource::Mouse;
 		uint8_t clicks = 0;
+	};
+
+	struct TextEditingEvent
+	{
+		std::string_view text;
+		int32_t start = -1;
+		int32_t length = -1;
 	};
 }

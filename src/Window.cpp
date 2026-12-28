@@ -1,12 +1,15 @@
 #include "Window.hpp"
 
+#include <optional>
+
+#include <SDL3/SDL_events.h>
+
 #include "CoreDefines.hpp"
 #include "FatalError.hpp"
+#include "Input/InputDefines.hpp"
 #include "Logger.hpp"
 #include "Math/CoreMath.hpp"
 #include "ThirdParty/SDL_Utils.hpp"
-#include <SDL3/SDL_events.h>
-#include <optional>
 
 using namespace Gadget;
 
@@ -550,6 +553,16 @@ void Window::HandleEvent(const SDL_Event &e)
 			if (e.text.text != nullptr && e.text.text[0] != '\0')
 			{
 				eventHandler.OnTextInput.Broadcast(std::string_view(e.text.text));
+			}
+			break;
+		case SDL_EVENT_TEXT_EDITING:
+			if (e.edit.text != nullptr)
+			{
+				eventHandler.OnTextEditing.Broadcast(TextEditingEvent{
+					.text = e.edit.text,
+					.start = e.edit.start,
+					.length = e.edit.length
+				});
 			}
 			break;
 		default:

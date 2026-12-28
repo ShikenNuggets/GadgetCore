@@ -934,6 +934,69 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(receivedText[0] == "hello");
 		REQUIRE(receivedText[1] == "caf\xC3\xA9 \xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E");
 	}
+
+	SECTION("Dispatches UTF-8 text editing events including empty strings and ignores null")
+	{
+		struct CapturedEdit
+		{
+			std::string text;
+			int32_t start = 0;
+			int32_t length = 0;
+		};
+
+		std::vector<CapturedEdit> receivedEdits;
+		const auto textEditingHandle = window.EventHandler().OnTextEditing.Add([&](const TextEditingEvent& event)
+		{
+			receivedEdits.push_back(CapturedEdit{
+				.text = std::string(event.text),
+				.start = event.start,
+				.length = event.length
+			});
+		});
+
+		SDL_Event nullEdit{};
+		nullEdit.type = SDL_EVENT_TEXT_EDITING;
+		nullEdit.edit.text = nullptr;
+		nullEdit.edit.start = 0;
+		nullEdit.edit.length = 0;
+		window.HandleEvent(nullEdit);
+
+		REQUIRE(receivedEdits.empty());
+
+		SDL_Event utf8Edit{};
+		utf8Edit.type = SDL_EVENT_TEXT_EDITING;
+		utf8Edit.edit.text = "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E";
+		utf8Edit.edit.start = 1;
+		utf8Edit.edit.length = 2;
+		window.HandleEvent(utf8Edit);
+
+		SDL_Event sentinelEdit{};
+		sentinelEdit.type = SDL_EVENT_TEXT_EDITING;
+		sentinelEdit.edit.text = "abc";
+		sentinelEdit.edit.start = -1;
+		sentinelEdit.edit.length = -1;
+		window.HandleEvent(sentinelEdit);
+
+		SDL_Event emptyEdit{};
+		emptyEdit.type = SDL_EVENT_TEXT_EDITING;
+		emptyEdit.edit.text = "";
+		emptyEdit.edit.start = 0;
+		emptyEdit.edit.length = 0;
+		window.HandleEvent(emptyEdit);
+
+		REQUIRE(receivedEdits.size() == 3);
+		REQUIRE(receivedEdits[0].text == "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E");
+		REQUIRE(receivedEdits[0].start == 1);
+		REQUIRE(receivedEdits[0].length == 2);
+
+		REQUIRE(receivedEdits[1].text == "abc");
+		REQUIRE(receivedEdits[1].start == -1);
+		REQUIRE(receivedEdits[1].length == -1);
+
+		REQUIRE(receivedEdits[2].text.empty());
+		REQUIRE(receivedEdits[2].start == 0);
+		REQUIRE(receivedEdits[2].length == 0);
+	}
 }
 
 TEST_CASE("Window::TextInput", "[window_text_input]")

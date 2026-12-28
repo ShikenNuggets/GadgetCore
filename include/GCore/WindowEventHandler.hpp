@@ -20,6 +20,7 @@ namespace Gadget
 	using ScrollEventDelegateT = Delegate<void(const ScrollEvent&)>;
 	using PointerEventDelegateT = Delegate<void(const PointerEvent&)>; // Logical window pointer coordinates
 	using TextInputDelegateT = Delegate<void(std::string_view)>; // Parameter: UTF-8 text input
+	using TextEditingDelegateT = Delegate<void(const TextEditingEvent&)>;
 
 	struct WindowEventHandler
 	{
@@ -44,5 +45,6 @@ namespace Gadget
 		PointerEventDelegateT OnClickCancel;
 		PointerEventDelegateT OnPointerMoved;
 		TextInputDelegateT OnTextInput;
+		TextEditingDelegateT OnTextEditing;
 	};
 }
