@@ -899,6 +899,41 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(lastPointerEvent.deltaY == Approx(-0.2));
 		REQUIRE(lastPointerEvent.pressure == Approx(0.75f));
 	}
+
+	SECTION("Dispatches UTF-8 text input and ignores null or empty strings")
+	{
+		std::vector<std::string> receivedText;
+		const auto textInputHandle = window.EventHandler().OnTextInput.Add([&](std::string_view text)
+		{
+			receivedText.emplace_back(text);
+		});
+
+		SDL_Event nullText{};
+		nullText.type = SDL_EVENT_TEXT_INPUT;
+		nullText.text.text = nullptr;
+		window.HandleEvent(nullText);
+
+		SDL_Event emptyText{};
+		emptyText.type = SDL_EVENT_TEXT_INPUT;
+		emptyText.text.text = "";
+		window.HandleEvent(emptyText);
+
+		REQUIRE(receivedText.empty());
+
+		SDL_Event asciiText{};
+		asciiText.type = SDL_EVENT_TEXT_INPUT;
+		asciiText.text.text = "hello";
+		window.HandleEvent(asciiText);
+
+		SDL_Event utf8Text{};
+		utf8Text.type = SDL_EVENT_TEXT_INPUT;
+		utf8Text.text.text = "caf\xC3\xA9 \xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E";
+		window.HandleEvent(utf8Text);
+
+		REQUIRE(receivedText.size() == 2);
+		REQUIRE(receivedText[0] == "hello");
+		REQUIRE(receivedText[1] == "caf\xC3\xA9 \xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E");
+	}
 }
 
 TEST_CASE("Window::TextInput", "[window_text_input]")

@@ -5,6 +5,7 @@
 #include "Logger.hpp"
 #include "Math/CoreMath.hpp"
 #include "ThirdParty/SDL_Utils.hpp"
+#include <SDL3/SDL_events.h>
 #include <optional>
 
 using namespace Gadget;
@@ -544,6 +545,12 @@ void Window::HandleEvent(const SDL_Event &e)
 				});
 			}
 
+			break;
+		case SDL_EVENT_TEXT_INPUT:
+			if (e.text.text != nullptr && e.text.text[0] != '\0')
+			{
+				eventHandler.OnTextInput.Broadcast(std::string_view(e.text.text));
+			}
 			break;
 		default:
 			break;

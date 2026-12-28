@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 #include "Delegate.hpp"
 #include "Input/InputDefines.hpp"
@@ -18,6 +19,7 @@ namespace Gadget
 	using KeyEventDelegateT = Delegate<void(const KeyEvent&)>;
 	using ScrollEventDelegateT = Delegate<void(const ScrollEvent&)>;
 	using PointerEventDelegateT = Delegate<void(const PointerEvent&)>; // Logical window pointer coordinates
+	using TextInputDelegateT = Delegate<void(std::string_view)>; // Parameter: UTF-8 text input
 
 	struct WindowEventHandler
 	{
@@ -41,5 +43,6 @@ namespace Gadget
 		PointerEventDelegateT OnClickUp;
 		PointerEventDelegateT OnClickCancel;
 		PointerEventDelegateT OnPointerMoved;
+		TextInputDelegateT OnTextInput;
 	};
 }
