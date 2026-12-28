@@ -284,6 +284,309 @@ ButtonId SDL_Utils::KeycodeToButtonId(SDL_Keycode key)
 	return ButtonId::None;
 }
 
+ButtonId SDL_Utils::ScancodeToButtonId(SDL_Scancode scancode)
+{
+	switch (scancode)
+	{
+		case SDL_SCANCODE_UNKNOWN: return ButtonId::Keyboard_Unknown;
+		case SDL_SCANCODE_A: return ButtonId::Keyboard_A;
+		case SDL_SCANCODE_B: return ButtonId::Keyboard_B;
+		case SDL_SCANCODE_C: return ButtonId::Keyboard_C;
+		case SDL_SCANCODE_D: return ButtonId::Keyboard_D;
+		case SDL_SCANCODE_E: return ButtonId::Keyboard_E;
+		case SDL_SCANCODE_F: return ButtonId::Keyboard_F;
+		case SDL_SCANCODE_G: return ButtonId::Keyboard_G;
+		case SDL_SCANCODE_H: return ButtonId::Keyboard_H;
+		case SDL_SCANCODE_I: return ButtonId::Keyboard_I;
+		case SDL_SCANCODE_J: return ButtonId::Keyboard_J;
+		case SDL_SCANCODE_K: return ButtonId::Keyboard_K;
+		case SDL_SCANCODE_L: return ButtonId::Keyboard_L;
+		case SDL_SCANCODE_M: return ButtonId::Keyboard_M;
+		case SDL_SCANCODE_N: return ButtonId::Keyboard_N;
+		case SDL_SCANCODE_O: return ButtonId::Keyboard_O;
+		case SDL_SCANCODE_P: return ButtonId::Keyboard_P;
+		case SDL_SCANCODE_Q: return ButtonId::Keyboard_Q;
+		case SDL_SCANCODE_R: return ButtonId::Keyboard_R;
+		case SDL_SCANCODE_S: return ButtonId::Keyboard_S;
+		case SDL_SCANCODE_T: return ButtonId::Keyboard_T;
+		case SDL_SCANCODE_U: return ButtonId::Keyboard_U;
+		case SDL_SCANCODE_V: return ButtonId::Keyboard_V;
+		case SDL_SCANCODE_W: return ButtonId::Keyboard_W;
+		case SDL_SCANCODE_X: return ButtonId::Keyboard_X;
+		case SDL_SCANCODE_Y: return ButtonId::Keyboard_Y;
+		case SDL_SCANCODE_Z: return ButtonId::Keyboard_Z;
+
+		case SDL_SCANCODE_1: return ButtonId::Keyboard_1;
+		case SDL_SCANCODE_2: return ButtonId::Keyboard_2;
+		case SDL_SCANCODE_3: return ButtonId::Keyboard_3;
+		case SDL_SCANCODE_4: return ButtonId::Keyboard_4;
+		case SDL_SCANCODE_5: return ButtonId::Keyboard_5;
+		case SDL_SCANCODE_6: return ButtonId::Keyboard_6;
+		case SDL_SCANCODE_7: return ButtonId::Keyboard_7;
+		case SDL_SCANCODE_8: return ButtonId::Keyboard_8;
+		case SDL_SCANCODE_9: return ButtonId::Keyboard_9;
+		case SDL_SCANCODE_0: return ButtonId::Keyboard_0;
+
+		case SDL_SCANCODE_RETURN: return ButtonId::Keyboard_Return;
+		case SDL_SCANCODE_ESCAPE: return ButtonId::Keyboard_Escape;
+		case SDL_SCANCODE_BACKSPACE: return ButtonId::Keyboard_Backspace;
+		case SDL_SCANCODE_TAB: return ButtonId::Keyboard_Tab;
+		case SDL_SCANCODE_SPACE: return ButtonId::Keyboard_Space;
+		case SDL_SCANCODE_MINUS: return ButtonId::Keyboard_Minus;
+		case SDL_SCANCODE_EQUALS: return ButtonId::Keyboard_Equals;
+		case SDL_SCANCODE_LEFTBRACKET: return ButtonId::Keyboard_LeftBracket;
+		case SDL_SCANCODE_RIGHTBRACKET: return ButtonId::Keyboard_RightBracket;
+		case SDL_SCANCODE_BACKSLASH: return ButtonId::Keyboard_Backslash;
+		case SDL_SCANCODE_SEMICOLON: return ButtonId::Keyboard_Semicolon;
+		case SDL_SCANCODE_APOSTROPHE: return ButtonId::Keyboard_Apostrophe;
+		case SDL_SCANCODE_GRAVE: return ButtonId::Keyboard_Grave;
+		case SDL_SCANCODE_COMMA: return ButtonId::Keyboard_Comma;
+		case SDL_SCANCODE_PERIOD: return ButtonId::Keyboard_Period;
+		case SDL_SCANCODE_SLASH: return ButtonId::Keyboard_Slash;
+		case SDL_SCANCODE_CAPSLOCK: return ButtonId::Keyboard_CapsLock;
+
+		case SDL_SCANCODE_F1: return ButtonId::Keyboard_F1;
+		case SDL_SCANCODE_F2: return ButtonId::Keyboard_F2;
+		case SDL_SCANCODE_F3: return ButtonId::Keyboard_F3;
+		case SDL_SCANCODE_F4: return ButtonId::Keyboard_F4;
+		case SDL_SCANCODE_F5: return ButtonId::Keyboard_F5;
+		case SDL_SCANCODE_F6: return ButtonId::Keyboard_F6;
+		case SDL_SCANCODE_F7: return ButtonId::Keyboard_F7;
+		case SDL_SCANCODE_F8: return ButtonId::Keyboard_F8;
+		case SDL_SCANCODE_F9: return ButtonId::Keyboard_F9;
+		case SDL_SCANCODE_F10: return ButtonId::Keyboard_F10;
+		case SDL_SCANCODE_F11: return ButtonId::Keyboard_F11;
+		case SDL_SCANCODE_F12: return ButtonId::Keyboard_F12;
+		case SDL_SCANCODE_PRINTSCREEN: return ButtonId::Keyboard_PrintScreen;
+		case SDL_SCANCODE_SCROLLLOCK: return ButtonId::Keyboard_ScrollLock;
+		case SDL_SCANCODE_PAUSE: return ButtonId::Keyboard_Pause;
+		case SDL_SCANCODE_INSERT: return ButtonId::Keyboard_Insert;
+		case SDL_SCANCODE_HOME: return ButtonId::Keyboard_Home;
+		case SDL_SCANCODE_PAGEUP: return ButtonId::Keyboard_PageUp;
+		case SDL_SCANCODE_DELETE: return ButtonId::Keyboard_Delete;
+		case SDL_SCANCODE_END: return ButtonId::Keyboard_End;
+		case SDL_SCANCODE_PAGEDOWN: return ButtonId::Keyboard_PageDown;
+		case SDL_SCANCODE_RIGHT: return ButtonId::Keyboard_Right;
+		case SDL_SCANCODE_LEFT: return ButtonId::Keyboard_Left;
+		case SDL_SCANCODE_DOWN: return ButtonId::Keyboard_Down;
+		case SDL_SCANCODE_UP: return ButtonId::Keyboard_Up;
+		case SDL_SCANCODE_NUMLOCKCLEAR: return ButtonId::Keyboard_NumLockClear;
+
+		case SDL_SCANCODE_KP_DIVIDE: return ButtonId::Keyboard_KP_Divide;
+		case SDL_SCANCODE_KP_MULTIPLY: return ButtonId::Keyboard_KP_Multiply;
+		case SDL_SCANCODE_KP_MINUS: return ButtonId::Keyboard_KP_Minus;
+		case SDL_SCANCODE_KP_PLUS: return ButtonId::Keyboard_KP_Plus;
+		case SDL_SCANCODE_KP_ENTER: return ButtonId::Keyboard_KP_Enter;
+		case SDL_SCANCODE_KP_1: return ButtonId::Keyboard_KP_1;
+		case SDL_SCANCODE_KP_2: return ButtonId::Keyboard_KP_2;
+		case SDL_SCANCODE_KP_3: return ButtonId::Keyboard_KP_3;
+		case SDL_SCANCODE_KP_4: return ButtonId::Keyboard_KP_4;
+		case SDL_SCANCODE_KP_5: return ButtonId::Keyboard_KP_5;
+		case SDL_SCANCODE_KP_6: return ButtonId::Keyboard_KP_6;
+		case SDL_SCANCODE_KP_7: return ButtonId::Keyboard_KP_7;
+		case SDL_SCANCODE_KP_8: return ButtonId::Keyboard_KP_8;
+		case SDL_SCANCODE_KP_9: return ButtonId::Keyboard_KP_9;
+		case SDL_SCANCODE_KP_0: return ButtonId::Keyboard_KP_0;
+		case SDL_SCANCODE_KP_PERIOD: return ButtonId::Keyboard_KP_Period;
+		case SDL_SCANCODE_APPLICATION: return ButtonId::Keyboard_Application;
+		case SDL_SCANCODE_POWER: return ButtonId::Keyboard_Power;
+		case SDL_SCANCODE_KP_EQUALS: return ButtonId::Keyboard_KP_Equals;
+		case SDL_SCANCODE_F13: return ButtonId::Keyboard_F13;
+		case SDL_SCANCODE_F14: return ButtonId::Keyboard_F14;
+		case SDL_SCANCODE_F15: return ButtonId::Keyboard_F15;
+		case SDL_SCANCODE_F16: return ButtonId::Keyboard_F16;
+		case SDL_SCANCODE_F17: return ButtonId::Keyboard_F17;
+		case SDL_SCANCODE_F18: return ButtonId::Keyboard_F18;
+		case SDL_SCANCODE_F19: return ButtonId::Keyboard_F19;
+		case SDL_SCANCODE_F20: return ButtonId::Keyboard_F20;
+		case SDL_SCANCODE_F21: return ButtonId::Keyboard_F21;
+		case SDL_SCANCODE_F22: return ButtonId::Keyboard_F22;
+		case SDL_SCANCODE_F23: return ButtonId::Keyboard_F23;
+		case SDL_SCANCODE_F24: return ButtonId::Keyboard_F24;
+		case SDL_SCANCODE_EXECUTE: return ButtonId::Keyboard_Execute;
+		case SDL_SCANCODE_HELP: return ButtonId::Keyboard_Help;
+		case SDL_SCANCODE_MENU: return ButtonId::Keyboard_Menu;
+		case SDL_SCANCODE_SELECT: return ButtonId::Keyboard_Select;
+		case SDL_SCANCODE_STOP: return ButtonId::Keyboard_Stop;
+		case SDL_SCANCODE_AGAIN: return ButtonId::Keyboard_Again;
+		case SDL_SCANCODE_UNDO: return ButtonId::Keyboard_Undo;
+		case SDL_SCANCODE_CUT: return ButtonId::Keyboard_Cut;
+		case SDL_SCANCODE_COPY: return ButtonId::Keyboard_Copy;
+		case SDL_SCANCODE_PASTE: return ButtonId::Keyboard_Paste;
+		case SDL_SCANCODE_FIND: return ButtonId::Keyboard_Find;
+		case SDL_SCANCODE_MUTE: return ButtonId::Keyboard_Mute;
+		case SDL_SCANCODE_VOLUMEUP: return ButtonId::Keyboard_VolumeUp;
+		case SDL_SCANCODE_VOLUMEDOWN: return ButtonId::Keyboard_VolumeDown;
+		case SDL_SCANCODE_KP_COMMA: return ButtonId::Keyboard_KP_Comma;
+		case SDL_SCANCODE_KP_EQUALSAS400: return ButtonId::Keyboard_KP_EqualsAS400;
+		case SDL_SCANCODE_ALTERASE: return ButtonId::Keyboard_AltErase;
+		case SDL_SCANCODE_SYSREQ: return ButtonId::Keyboard_SysReq;
+		case SDL_SCANCODE_CANCEL: return ButtonId::Keyboard_Cancel;
+		case SDL_SCANCODE_CLEAR: return ButtonId::Keyboard_Clear;
+		case SDL_SCANCODE_PRIOR: return ButtonId::Keyboard_Prior;
+		case SDL_SCANCODE_RETURN2: return ButtonId::Keyboard_Return2;
+		case SDL_SCANCODE_SEPARATOR: return ButtonId::Keyboard_Separator;
+		case SDL_SCANCODE_OUT: return ButtonId::Keyboard_Out;
+		case SDL_SCANCODE_OPER: return ButtonId::Keyboard_Oper;
+		case SDL_SCANCODE_CLEARAGAIN: return ButtonId::Keyboard_ClearAgain;
+		case SDL_SCANCODE_CRSEL: return ButtonId::Keyboard_CrSel;
+		case SDL_SCANCODE_EXSEL: return ButtonId::Keyboard_ExSel;
+		case SDL_SCANCODE_KP_00: return ButtonId::Keyboard_KP_00;
+		case SDL_SCANCODE_KP_000: return ButtonId::Keyboard_KP_000;
+		case SDL_SCANCODE_THOUSANDSSEPARATOR: return ButtonId::Keyboard_ThousandsSeparator;
+		case SDL_SCANCODE_DECIMALSEPARATOR: return ButtonId::Keyboard_DecimalSeparator;
+		case SDL_SCANCODE_CURRENCYUNIT: return ButtonId::Keyboard_CurrencyUnit;
+		case SDL_SCANCODE_CURRENCYSUBUNIT: return ButtonId::Keyboard_CurrencySubunit;
+		case SDL_SCANCODE_KP_LEFTPAREN: return ButtonId::Keyboard_KP_LeftParen;
+		case SDL_SCANCODE_KP_RIGHTPAREN: return ButtonId::Keyboard_KP_RightParen;
+		case SDL_SCANCODE_KP_LEFTBRACE: return ButtonId::Keyboard_KP_LeftBrace;
+		case SDL_SCANCODE_KP_RIGHTBRACE: return ButtonId::Keyboard_KP_RightBrace;
+		case SDL_SCANCODE_KP_TAB: return ButtonId::Keyboard_KP_Tab;
+		case SDL_SCANCODE_KP_BACKSPACE: return ButtonId::Keyboard_KP_Backspace;
+		case SDL_SCANCODE_KP_A: return ButtonId::Keyboard_KP_A;
+		case SDL_SCANCODE_KP_B: return ButtonId::Keyboard_KP_B;
+		case SDL_SCANCODE_KP_C: return ButtonId::Keyboard_KP_C;
+		case SDL_SCANCODE_KP_D: return ButtonId::Keyboard_KP_D;
+		case SDL_SCANCODE_KP_E: return ButtonId::Keyboard_KP_E;
+		case SDL_SCANCODE_KP_F: return ButtonId::Keyboard_KP_F;
+		case SDL_SCANCODE_KP_XOR: return ButtonId::Keyboard_KP_XOR;
+		case SDL_SCANCODE_KP_POWER: return ButtonId::Keyboard_KP_Power;
+		case SDL_SCANCODE_KP_PERCENT: return ButtonId::Keyboard_KP_Percent;
+		case SDL_SCANCODE_KP_LESS: return ButtonId::Keyboard_KP_Less;
+		case SDL_SCANCODE_KP_GREATER: return ButtonId::Keyboard_KP_Greater;
+		case SDL_SCANCODE_KP_AMPERSAND: return ButtonId::Keyboard_KP_Ampersand;
+		case SDL_SCANCODE_KP_DBLAMPERSAND: return ButtonId::Keyboard_KP_DoubleAmpersand;
+		case SDL_SCANCODE_KP_VERTICALBAR: return ButtonId::Keyboard_KP_VerticalBar;
+		case SDL_SCANCODE_KP_DBLVERTICALBAR: return ButtonId::Keyboard_KP_DoubleVerticalBar;
+		case SDL_SCANCODE_KP_COLON: return ButtonId::Keyboard_KP_Colon;
+		case SDL_SCANCODE_KP_HASH: return ButtonId::Keyboard_KP_Hash;
+		case SDL_SCANCODE_KP_SPACE: return ButtonId::Keyboard_KP_Space;
+		case SDL_SCANCODE_KP_AT: return ButtonId::Keyboard_KP_At;
+		case SDL_SCANCODE_KP_EXCLAM: return ButtonId::Keyboard_KP_Exclam;
+		case SDL_SCANCODE_KP_MEMSTORE: return ButtonId::Keyboard_KP_MemStore;
+		case SDL_SCANCODE_KP_MEMRECALL: return ButtonId::Keyboard_KP_MemRecall;
+		case SDL_SCANCODE_KP_MEMCLEAR: return ButtonId::Keyboard_KP_MemClear;
+		case SDL_SCANCODE_KP_MEMADD: return ButtonId::Keyboard_KP_MemAdd;
+		case SDL_SCANCODE_KP_MEMSUBTRACT: return ButtonId::Keyboard_KP_MemSubtract;
+		case SDL_SCANCODE_KP_MEMMULTIPLY: return ButtonId::Keyboard_KP_MemMultiply;
+		case SDL_SCANCODE_KP_MEMDIVIDE: return ButtonId::Keyboard_KP_MemDivide;
+		case SDL_SCANCODE_KP_PLUSMINUS: return ButtonId::Keyboard_KP_PlusMinus;
+		case SDL_SCANCODE_KP_CLEAR: return ButtonId::Keyboard_KP_Clear;
+		case SDL_SCANCODE_KP_CLEARENTRY: return ButtonId::Keyboard_KP_ClearEntry;
+		case SDL_SCANCODE_KP_BINARY: return ButtonId::Keyboard_KP_Binary;
+		case SDL_SCANCODE_KP_OCTAL: return ButtonId::Keyboard_KP_Octal;
+		case SDL_SCANCODE_KP_DECIMAL: return ButtonId::Keyboard_KP_Decimal;
+		case SDL_SCANCODE_KP_HEXADECIMAL: return ButtonId::Keyboard_KP_Hexadecimal;
+
+		case SDL_SCANCODE_LCTRL: return ButtonId::Keyboard_LeftCtrl;
+		case SDL_SCANCODE_LSHIFT: return ButtonId::Keyboard_LeftShift;
+		case SDL_SCANCODE_LALT: return ButtonId::Keyboard_LeftAlt;
+		case SDL_SCANCODE_LGUI: return ButtonId::Keyboard_LeftGUI;
+		case SDL_SCANCODE_RCTRL: return ButtonId::Keyboard_RightCtrl;
+		case SDL_SCANCODE_RSHIFT: return ButtonId::Keyboard_RightShift;
+		case SDL_SCANCODE_RALT: return ButtonId::Keyboard_RightAlt;
+		case SDL_SCANCODE_RGUI: return ButtonId::Keyboard_RightGUI;
+		case SDL_SCANCODE_MODE: return ButtonId::Keyboard_Mode;
+
+		case SDL_SCANCODE_SLEEP: return ButtonId::Keyboard_Sleep;
+		case SDL_SCANCODE_WAKE: return ButtonId::Keyboard_Wake;
+		case SDL_SCANCODE_CHANNEL_INCREMENT: return ButtonId::Keyboard_Channel_Increment;
+		case SDL_SCANCODE_CHANNEL_DECREMENT: return ButtonId::Keyboard_Channel_Decrement;
+		case SDL_SCANCODE_MEDIA_PLAY: return ButtonId::Keyboard_Media_Play;
+		case SDL_SCANCODE_MEDIA_PAUSE: return ButtonId::Keyboard_Media_Pause;
+		case SDL_SCANCODE_MEDIA_RECORD: return ButtonId::Keyboard_Media_Record;
+		case SDL_SCANCODE_MEDIA_FAST_FORWARD: return ButtonId::Keyboard_Media_FastForward;
+		case SDL_SCANCODE_MEDIA_REWIND: return ButtonId::Keyboard_Media_Rewind;
+		case SDL_SCANCODE_MEDIA_NEXT_TRACK: return ButtonId::Keyboard_Media_NextTrack;
+		case SDL_SCANCODE_MEDIA_PREVIOUS_TRACK: return ButtonId::Keyboard_Media_PreviousTrack;
+		case SDL_SCANCODE_MEDIA_STOP: return ButtonId::Keyboard_Media_Stop;
+		case SDL_SCANCODE_MEDIA_EJECT: return ButtonId::Keyboard_Media_Eject;
+		case SDL_SCANCODE_MEDIA_PLAY_PAUSE: return ButtonId::Keyboard_Media_Play_Pause;
+		case SDL_SCANCODE_MEDIA_SELECT: return ButtonId::Keyboard_Media_Select;
+
+		case SDL_SCANCODE_AC_NEW: return ButtonId::Keyboard_AC_New;
+		case SDL_SCANCODE_AC_OPEN: return ButtonId::Keyboard_AC_Open;
+		case SDL_SCANCODE_AC_CLOSE: return ButtonId::Keyboard_AC_Close;
+		case SDL_SCANCODE_AC_EXIT: return ButtonId::Keyboard_AC_Exit;
+		case SDL_SCANCODE_AC_SAVE: return ButtonId::Keyboard_AC_Save;
+		case SDL_SCANCODE_AC_PRINT: return ButtonId::Keyboard_AC_Print;
+		case SDL_SCANCODE_AC_PROPERTIES: return ButtonId::Keyboard_AC_Properties;
+		case SDL_SCANCODE_AC_SEARCH: return ButtonId::Keyboard_AC_Search;
+		case SDL_SCANCODE_AC_HOME: return ButtonId::Keyboard_AC_Home;
+		case SDL_SCANCODE_AC_BACK: return ButtonId::Keyboard_AC_Back;
+		case SDL_SCANCODE_AC_FORWARD: return ButtonId::Keyboard_AC_Forward;
+		case SDL_SCANCODE_AC_STOP: return ButtonId::Keyboard_AC_Stop;
+		case SDL_SCANCODE_AC_REFRESH: return ButtonId::Keyboard_AC_Refresh;
+		case SDL_SCANCODE_AC_BOOKMARKS: return ButtonId::Keyboard_AC_Bookmarks;
+
+		case SDL_SCANCODE_SOFTLEFT: return ButtonId::Keyboard_SoftLeft;
+		case SDL_SCANCODE_SOFTRIGHT: return ButtonId::Keyboard_SoftRight;
+		case SDL_SCANCODE_CALL: return ButtonId::Keyboard_Call;
+		case SDL_SCANCODE_ENDCALL: return ButtonId::Keyboard_Endcall;
+
+		default: break;
+	}
+
+	GADGET_LOG_WARNING("Cannot process unrecognized SDL scancode: {}", static_cast<int32_t>(scancode));
+	return ButtonId::None;
+}
+
+KeyModifiers SDL_Utils::KeymodToKeyModifiers(SDL_Keymod mod) noexcept
+{
+	auto result = KeyModifiers::None;
+	if ((mod & SDL_KMOD_LSHIFT) != 0)
+	{
+		result |= KeyModifiers::LeftShift;
+	}
+	if ((mod & SDL_KMOD_RSHIFT) != 0)
+	{
+		result |= KeyModifiers::RightShift;
+	}
+	if ((mod & SDL_KMOD_LCTRL) != 0)
+	{
+		result |= KeyModifiers::LeftCtrl;
+	}
+	if ((mod & SDL_KMOD_RCTRL) != 0)
+	{
+		result |= KeyModifiers::RightCtrl;
+	}
+	if ((mod & SDL_KMOD_LALT) != 0)
+	{
+		result |= KeyModifiers::LeftAlt;
+	}
+	if ((mod & SDL_KMOD_RALT) != 0)
+	{
+		result |= KeyModifiers::RightAlt;
+	}
+	if ((mod & SDL_KMOD_LGUI) != 0)
+	{
+		result |= KeyModifiers::LeftSuper;
+	}
+	if ((mod & SDL_KMOD_RGUI) != 0)
+	{
+		result |= KeyModifiers::RightSuper;
+	}
+	if ((mod & SDL_KMOD_NUM) != 0)
+	{
+		result |= KeyModifiers::NumLock;
+	}
+	if ((mod & SDL_KMOD_CAPS) != 0)
+	{
+		result |= KeyModifiers::CapsLock;
+	}
+	if ((mod & SDL_KMOD_SCROLL) != 0)
+	{
+		result |= KeyModifiers::ScrollLock;
+	}
+
+	return result;
+}
+
+double SDL_Utils::NormalizeScrollDelta(double delta, SDL_MouseWheelDirection direction) noexcept
+{
+	return (direction == SDL_MOUSEWHEEL_FLIPPED) ? -delta : delta;
+}
+
 ButtonId SDL_Utils::MouseToButtonId(Uint8 button)
 {
 	switch (button)

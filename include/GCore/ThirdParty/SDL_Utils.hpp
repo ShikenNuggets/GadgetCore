@@ -11,6 +11,9 @@
 namespace Gadget::SDL_Utils
 {
 	ButtonId KeycodeToButtonId(SDL_Keycode key);
+	ButtonId ScancodeToButtonId(SDL_Scancode scancode);
+	[[nodiscard]] KeyModifiers KeymodToKeyModifiers(SDL_Keymod mod) noexcept;
+	[[nodiscard]] double NormalizeScrollDelta(double delta, SDL_MouseWheelDirection direction) noexcept;
 	ButtonId MouseToButtonId(Uint8 button);
 
 	AxisId GamepadToAxisId(Uint8 axis);

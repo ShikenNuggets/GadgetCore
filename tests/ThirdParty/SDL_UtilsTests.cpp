@@ -219,3 +219,68 @@ TEST_CASE("SDL_Utils::TouchToWindowCoordinates", "[sdl_utils_touch_to_window_coo
 		REQUIRE_FALSE(SDL_Utils::TouchToWindowCoordinates(finger, ScreenCoordinate(800, -600), SDL_TOUCH_DEVICE_DIRECT).has_value());
 	}
 }
+
+TEST_CASE("SDL_Utils::ScancodeToButtonId", "[sdl_utils_scancode_to_button_id]")
+{
+	SECTION("Maps known scancodes")
+	{
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_UNKNOWN) == ButtonId::Keyboard_Unknown);
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_A) == ButtonId::Keyboard_A);
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_W) == ButtonId::Keyboard_W);
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_Z) == ButtonId::Keyboard_Z);
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_1) == ButtonId::Keyboard_1);
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_0) == ButtonId::Keyboard_0);
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_LCTRL) == ButtonId::Keyboard_LeftCtrl);
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_RSHIFT) == ButtonId::Keyboard_RightShift);
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_F1) == ButtonId::Keyboard_F1);
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_F12) == ButtonId::Keyboard_F12);
+	}
+
+	SECTION("Returns ButtonId::None for unrecognized scancodes")
+	{
+		const TestUtils::ScopedLogSilencer silenceLogs;
+		REQUIRE(SDL_Utils::ScancodeToButtonId(SDL_SCANCODE_COUNT) == ButtonId::None);
+	}
+}
+
+TEST_CASE("SDL_Utils::KeymodToKeyModifiers", "[sdl_utils_keymod_to_key_modifiers]")
+{
+	SECTION("Maps none and individual modifier flags")
+	{
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_NONE) == KeyModifiers::None);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_LSHIFT) == KeyModifiers::LeftShift);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_RSHIFT) == KeyModifiers::RightShift);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_LCTRL) == KeyModifiers::LeftCtrl);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_RCTRL) == KeyModifiers::RightCtrl);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_LALT) == KeyModifiers::LeftAlt);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_RALT) == KeyModifiers::RightAlt);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_LGUI) == KeyModifiers::LeftSuper);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_RGUI) == KeyModifiers::RightSuper);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_NUM) == KeyModifiers::NumLock);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_CAPS) == KeyModifiers::CapsLock);
+		REQUIRE(SDL_Utils::KeymodToKeyModifiers(SDL_KMOD_SCROLL) == KeyModifiers::ScrollLock);
+	}
+
+	SECTION("Combines multiple modifier flags and matches composite masks")
+	{
+		const auto mods = SDL_Utils::KeymodToKeyModifiers(static_cast<SDL_Keymod>(SDL_KMOD_LCTRL | SDL_KMOD_RSHIFT | SDL_KMOD_CAPS));
+		REQUIRE(HasModifier(mods, KeyModifiers::LeftCtrl));
+		REQUIRE(HasModifier(mods, KeyModifiers::Ctrl));
+		REQUIRE(HasModifier(mods, KeyModifiers::RightShift));
+		REQUIRE(HasModifier(mods, KeyModifiers::Shift));
+		REQUIRE(HasModifier(mods, KeyModifiers::CapsLock));
+		REQUIRE_FALSE(HasModifier(mods, KeyModifiers::RightCtrl));
+		REQUIRE_FALSE(HasModifier(mods, KeyModifiers::Alt));
+		REQUIRE_FALSE(HasModifier(mods, KeyModifiers::Super));
+	}
+}
+
+TEST_CASE("SDL_Utils::NormalizeScrollDelta", "[sdl_utils_normalize_scroll_delta]")
+{
+	using Catch::Approx;
+
+	REQUIRE(SDL_Utils::NormalizeScrollDelta(1.5, SDL_MOUSEWHEEL_NORMAL) == Approx(1.5));
+	REQUIRE(SDL_Utils::NormalizeScrollDelta(-2.0, SDL_MOUSEWHEEL_NORMAL) == Approx(-2.0));
+	REQUIRE(SDL_Utils::NormalizeScrollDelta(1.5, SDL_MOUSEWHEEL_FLIPPED) == Approx(-1.5));
+	REQUIRE(SDL_Utils::NormalizeScrollDelta(-2.0, SDL_MOUSEWHEEL_FLIPPED) == Approx(2.0));
+}

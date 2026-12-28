@@ -301,10 +301,10 @@ TEST_CASE("Window::HandleEvents", "[window_handle_events]")
 		}
 	});
 
-	const auto pointerHandle = window.EventHandler().OnPointerMoved.Add([&](double x, double y)
+	const auto pointerHandle = window.EventHandler().OnPointerMoved.Add([&](const PointerEvent& event)
 	{
-		lastPointerX = x;
-		lastPointerY = y;
+		lastPointerX = event.x;
+		lastPointerY = event.y;
 	});
 
 	const auto resizedHandle = window.EventHandler().OnWindowResized.Add([&](int32_t width, int32_t height)
@@ -474,34 +474,34 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		}
 	});
 
-	const auto pointerHandle = window.EventHandler().OnPointerMoved.Add([&](double x, double y)
+	const auto pointerHandle = window.EventHandler().OnPointerMoved.Add([&](const PointerEvent& event)
 	{
-		lastPointerX = x;
-		lastPointerY = y;
+		lastPointerX = event.x;
+		lastPointerY = event.y;
 	});
 
-	const auto clickDownHandle = window.EventHandler().OnClickDown.Add([&](ButtonId button, double x, double y)
+	const auto clickDownHandle = window.EventHandler().OnClickDown.Add([&](const PointerEvent& event)
 	{
 		++clickDownCount;
-		lastClickDownButton = button;
-		lastClickDownX = x;
-		lastClickDownY = y;
+		lastClickDownButton = event.button;
+		lastClickDownX = event.x;
+		lastClickDownY = event.y;
 	});
 
-	const auto clickUpHandle = window.EventHandler().OnClickUp.Add([&](ButtonId button, double x, double y)
+	const auto clickUpHandle = window.EventHandler().OnClickUp.Add([&](const PointerEvent& event)
 	{
 		++clickUpCount;
-		lastClickUpButton = button;
-		lastClickUpX = x;
-		lastClickUpY = y;
+		lastClickUpButton = event.button;
+		lastClickUpX = event.x;
+		lastClickUpY = event.y;
 	});
 
-	const auto clickCancelHandle = window.EventHandler().OnClickCancel.Add([&](ButtonId button, double x, double y)
+	const auto clickCancelHandle = window.EventHandler().OnClickCancel.Add([&](const PointerEvent& event)
 	{
 		++clickCancelCount;
-		lastClickCancelButton = button;
-		lastClickCancelX = x;
-		lastClickCancelY = y;
+		lastClickCancelButton = event.button;
+		lastClickCancelX = event.x;
+		lastClickCancelY = event.y;
 	});
 
 	const auto resizedHandle = window.EventHandler().OnWindowResized.Add([&](int32_t width, int32_t height)
@@ -775,5 +775,128 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 
 		REQUIRE(displayScaleChangedCount == 1);
 		REQUIRE(newDisplayScale == Approx(expectedScale));
+	}
+
+	SECTION("Dispatches key, scroll, and pointer event metadata")
+	{
+		int keyDownCount = 0;
+		KeyEvent lastKeyDown{};
+		const auto keyDownHandle = window.EventHandler().OnKeyDown.Add([&](const KeyEvent& event)
+		{
+			++keyDownCount;
+			lastKeyDown = event;
+		});
+
+		int keyUpCount = 0;
+		KeyEvent lastKeyUp{};
+		const auto keyUpHandle = window.EventHandler().OnKeyUp.Add([&](const KeyEvent& event)
+		{
+			++keyUpCount;
+			lastKeyUp = event;
+		});
+
+		int scrollCount = 0;
+		ScrollEvent lastScroll{};
+		const auto scrollHandle = window.EventHandler().OnScroll.Add([&](const ScrollEvent& event)
+		{
+			++scrollCount;
+			lastScroll = event;
+		});
+
+		PointerEvent lastClickDownEvent{};
+		const auto detailClickDownHandle = window.EventHandler().OnClickDown.Add([&](const PointerEvent& event)
+		{
+			lastClickDownEvent = event;
+		});
+
+		PointerEvent lastPointerEvent{};
+		const auto detailPointerHandle = window.EventHandler().OnPointerMoved.Add([&](const PointerEvent& event)
+		{
+			lastPointerEvent = event;
+		});
+
+		SDL_Event keyDown{};
+		keyDown.type = SDL_EVENT_KEY_DOWN;
+		keyDown.key.key = SDLK_Z;
+		keyDown.key.scancode = SDL_SCANCODE_Y;
+		keyDown.key.mod = static_cast<SDL_Keymod>(SDL_KMOD_LCTRL | SDL_KMOD_LSHIFT);
+		keyDown.key.repeat = true;
+		window.HandleEvent(keyDown);
+
+		REQUIRE(keyDownCount == 1);
+		REQUIRE(lastKeyDown.key == ButtonId::Keyboard_Z);
+		REQUIRE(lastKeyDown.scancode == ButtonId::Keyboard_Y);
+		REQUIRE(HasModifier(lastKeyDown.mods, KeyModifiers::Ctrl));
+		REQUIRE(HasModifier(lastKeyDown.mods, KeyModifiers::Shift));
+		REQUIRE(lastKeyDown.repeat);
+
+		SDL_Event keyUp{};
+		keyUp.type = SDL_EVENT_KEY_UP;
+		keyUp.key.key = SDLK_Z;
+		keyUp.key.scancode = SDL_SCANCODE_Y;
+		keyUp.key.mod = SDL_KMOD_NONE;
+		keyUp.key.repeat = false;
+		window.HandleEvent(keyUp);
+
+		REQUIRE(keyUpCount == 1);
+		REQUIRE(lastKeyUp.key == ButtonId::Keyboard_Z);
+		REQUIRE(lastKeyUp.scancode == ButtonId::Keyboard_Y);
+		REQUIRE(lastKeyUp.mods == KeyModifiers::None);
+		REQUIRE_FALSE(lastKeyUp.repeat);
+
+		SDL_Event wheel{};
+		wheel.type = SDL_EVENT_MOUSE_WHEEL;
+		wheel.wheel.which = 1;
+		wheel.wheel.mouse_x = 320.0f;
+		wheel.wheel.mouse_y = 240.0f;
+		wheel.wheel.x = 1.5f;
+		wheel.wheel.y = -2.0f;
+		wheel.wheel.integer_x = 2;
+		wheel.wheel.integer_y = -2;
+		wheel.wheel.direction = SDL_MOUSEWHEEL_FLIPPED;
+		window.HandleEvent(wheel);
+
+		REQUIRE(scrollCount == 1);
+		REQUIRE(lastScroll.x == Approx(320.0));
+		REQUIRE(lastScroll.y == Approx(240.0));
+		REQUIRE(lastScroll.deltaX == Approx(-1.5));
+		REQUIRE(lastScroll.deltaY == Approx(2.0));
+		REQUIRE(lastScroll.ticksX == -2);
+		REQUIRE(lastScroll.ticksY == 2);
+
+		SDL_Event doubleClick{};
+		doubleClick.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+		doubleClick.button.which = 7;
+		doubleClick.button.button = SDL_BUTTON_LEFT;
+		doubleClick.button.x = 150.0f;
+		doubleClick.button.y = 250.0f;
+		doubleClick.button.clicks = 2;
+		window.HandleEvent(doubleClick);
+
+		REQUIRE(lastClickDownEvent.source == PointerSource::Mouse);
+		REQUIRE(lastClickDownEvent.pointerId == 7);
+		REQUIRE(lastClickDownEvent.button == ButtonId::Mouse_Left);
+		REQUIRE(lastClickDownEvent.x == Approx(150.0));
+		REQUIRE(lastClickDownEvent.y == Approx(250.0));
+		REQUIRE(lastClickDownEvent.clicks == 2);
+
+		SDL_Event touchMove{};
+		touchMove.type = SDL_EVENT_FINGER_MOTION;
+		touchMove.tfinger.fingerID = 42;
+		touchMove.tfinger.x = 0.5f;
+		touchMove.tfinger.y = 0.5f;
+		touchMove.tfinger.dx = 0.1f;
+		touchMove.tfinger.dy = -0.2f;
+		touchMove.tfinger.pressure = 0.75f;
+		window.HandleEvent(touchMove);
+
+		REQUIRE(lastPointerEvent.source == PointerSource::Touch);
+		REQUIRE(lastPointerEvent.pointerId == 42);
+		REQUIRE(lastPointerEvent.button == ButtonId::None);
+		REQUIRE(lastPointerEvent.x == Approx(400.0));
+		REQUIRE(lastPointerEvent.y == Approx(300.0));
+		REQUIRE(lastPointerEvent.deltaX == Approx(0.1));
+		REQUIRE(lastPointerEvent.deltaY == Approx(-0.2));
+		REQUIRE(lastPointerEvent.pressure == Approx(0.75f));
 	}
 }

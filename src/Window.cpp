@@ -268,11 +268,29 @@ void Window::HandleEvent(const SDL_Event &e)
 
 		// ----- Keyboard ----- //
 		case SDL_EVENT_KEY_DOWN:
-			eventHandler.OnButtonDown.Broadcast(SDL_Utils::KeycodeToButtonId(e.key.key));
+		{
+			const ButtonId key = SDL_Utils::KeycodeToButtonId(e.key.key);
+			eventHandler.OnButtonDown.Broadcast(key);
+			eventHandler.OnKeyDown.Broadcast(KeyEvent{
+				.key = key,
+				.scancode = SDL_Utils::ScancodeToButtonId(e.key.scancode),
+				.mods = SDL_Utils::KeymodToKeyModifiers(e.key.mod),
+				.repeat = e.key.repeat
+			});
 			break;
+		}
 		case SDL_EVENT_KEY_UP:
-			eventHandler.OnButtonUp.Broadcast(SDL_Utils::KeycodeToButtonId(e.key.key));
+		{
+			const ButtonId key = SDL_Utils::KeycodeToButtonId(e.key.key);
+			eventHandler.OnButtonUp.Broadcast(key);
+			eventHandler.OnKeyUp.Broadcast(KeyEvent{
+				.key = key,
+				.scancode = SDL_Utils::ScancodeToButtonId(e.key.scancode),
+				.mods = SDL_Utils::KeymodToKeyModifiers(e.key.mod),
+				.repeat = e.key.repeat
+			});
 			break;
+		}
 
 		// ----- Mouse ----- //
 		case SDL_EVENT_MOUSE_MOTION:
@@ -291,29 +309,60 @@ void Window::HandleEvent(const SDL_Event &e)
 				eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Vertical, e.motion.yrel);
 			}
 
-			eventHandler.OnPointerMoved.Broadcast(e.motion.x, e.motion.y);
+			eventHandler.OnPointerMoved.Broadcast(PointerEvent{
+				.pointerId = static_cast<uint64_t>(e.motion.which),
+				.x = static_cast<double>(e.motion.x),
+				.y = static_cast<double>(e.motion.y),
+				.deltaX = static_cast<double>(e.motion.xrel),
+				.deltaY = static_cast<double>(e.motion.yrel),
+				.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+				.source = PointerSource::Mouse
+			});
 
 			break;
 
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+		{
 			if (e.button.which == SDL_TOUCH_MOUSEID)
 			{
 				break;
 			}
 
-			eventHandler.OnButtonDown.Broadcast(SDL_Utils::MouseToButtonId(e.button.button));
-			eventHandler.OnClickDown.Broadcast(SDL_Utils::MouseToButtonId(e.button.button), e.button.x, e.button.y);
+			const ButtonId button = SDL_Utils::MouseToButtonId(e.button.button);
+			eventHandler.OnButtonDown.Broadcast(button);
+			eventHandler.OnClickDown.Broadcast(PointerEvent{
+				.pointerId = static_cast<uint64_t>(e.button.which),
+				.x = static_cast<double>(e.button.x),
+				.y = static_cast<double>(e.button.y),
+				.button = button,
+				.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+				.source = PointerSource::Mouse,
+				.clicks = e.button.clicks
+			});
 			break;
+		}
 		case SDL_EVENT_MOUSE_BUTTON_UP:
+		{
 			if (e.button.which == SDL_TOUCH_MOUSEID)
 			{
 				break;
 			}
 
-			eventHandler.OnButtonUp.Broadcast(SDL_Utils::MouseToButtonId(e.button.button));
-			eventHandler.OnClickUp.Broadcast(SDL_Utils::MouseToButtonId(e.button.button), e.button.x, e.button.y);
+			const ButtonId button = SDL_Utils::MouseToButtonId(e.button.button);
+			eventHandler.OnButtonUp.Broadcast(button);
+			eventHandler.OnClickUp.Broadcast(PointerEvent{
+				.pointerId = static_cast<uint64_t>(e.button.which),
+				.x = static_cast<double>(e.button.x),
+				.y = static_cast<double>(e.button.y),
+				.button = button,
+				.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+				.source = PointerSource::Mouse,
+				.clicks = e.button.clicks
+			});
 			break;
+		}
 		case SDL_EVENT_MOUSE_WHEEL:
+		{
 			if (e.wheel.which == SDL_TOUCH_MOUSEID)
 			{
 				break;
@@ -351,7 +400,19 @@ void Window::HandleEvent(const SDL_Event &e)
 				}
 			}
 
+			const int32_t flipSign = (e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) ? -1 : 1;
+			eventHandler.OnScroll.Broadcast(ScrollEvent{
+				.x = static_cast<double>(e.wheel.mouse_x),
+				.y = static_cast<double>(e.wheel.mouse_y),
+				.deltaX = SDL_Utils::NormalizeScrollDelta(static_cast<double>(e.wheel.x), e.wheel.direction),
+				.deltaY = SDL_Utils::NormalizeScrollDelta(static_cast<double>(e.wheel.y), e.wheel.direction),
+				.ticksX = static_cast<int32_t>(e.wheel.integer_x) * flipSign,
+				.ticksY = static_cast<int32_t>(e.wheel.integer_y) * flipSign,
+				.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState())
+			});
+
 			break;
+		}
 		// SDL_EVENT_GAMEPAD_ADDED and SDL_EVENT_GAMEPAD_REMOVED are intentionally unhandled here
 		case SDL_EVENT_GAMEPAD_AXIS_MOTION:
 			eventHandler.OnAxisChange.Broadcast(SDL_Utils::GamepadToAxisId(e.gaxis.axis), Math::Dequantize<double>(e.gaxis.value));
@@ -414,21 +475,47 @@ void Window::HandleEvent(const SDL_Event &e)
 			eventHandler.OnButtonDown.Broadcast(ButtonId::Touch_Press);
 			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
 			{
-				eventHandler.OnClickDown.Broadcast(ButtonId::Touch_Press, pointerPos->x, pointerPos->y);
+				eventHandler.OnClickDown.Broadcast(PointerEvent{
+					.pointerId = static_cast<uint64_t>(e.tfinger.fingerID),
+					.x = pointerPos->x,
+					.y = pointerPos->y,
+					.pressure = e.tfinger.pressure,
+					.button = ButtonId::Touch_Press,
+					.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+					.source = PointerSource::Touch,
+					.clicks = 1
+				});
 			}
 			break;
 		case SDL_EVENT_FINGER_UP:
 			eventHandler.OnButtonUp.Broadcast(ButtonId::Touch_Press);
 			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
 			{
-				eventHandler.OnClickUp.Broadcast(ButtonId::Touch_Press, pointerPos->x, pointerPos->y);
+				eventHandler.OnClickUp.Broadcast(PointerEvent{
+					.pointerId = static_cast<uint64_t>(e.tfinger.fingerID),
+					.x = pointerPos->x,
+					.y = pointerPos->y,
+					.pressure = e.tfinger.pressure,
+					.button = ButtonId::Touch_Press,
+					.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+					.source = PointerSource::Touch,
+					.clicks = 1
+				});
 			}
 			break;
 		case SDL_EVENT_FINGER_CANCELED:
 			eventHandler.OnButtonUp.Broadcast(ButtonId::Touch_Press);
 			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
 			{
-				eventHandler.OnClickCancel.Broadcast(ButtonId::Touch_Press, pointerPos->x, pointerPos->y);
+				eventHandler.OnClickCancel.Broadcast(PointerEvent{
+					.pointerId = static_cast<uint64_t>(e.tfinger.fingerID),
+					.x = pointerPos->x,
+					.y = pointerPos->y,
+					.pressure = e.tfinger.pressure,
+					.button = ButtonId::Touch_Press,
+					.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+					.source = PointerSource::Touch
+				});
 			}
 			break;
 		case SDL_EVENT_FINGER_MOTION:
@@ -444,7 +531,16 @@ void Window::HandleEvent(const SDL_Event &e)
 
 			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
 			{
-				eventHandler.OnPointerMoved.Broadcast(pointerPos->x, pointerPos->y);
+				eventHandler.OnPointerMoved.Broadcast(PointerEvent{
+					.pointerId = static_cast<uint64_t>(e.tfinger.fingerID),
+					.x = pointerPos->x,
+					.y = pointerPos->y,
+					.deltaX = static_cast<double>(e.tfinger.dx),
+					.deltaY = static_cast<double>(e.tfinger.dy),
+					.pressure = e.tfinger.pressure,
+					.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+					.source = PointerSource::Touch
+				});
 			}
 
 			break;

@@ -15,8 +15,9 @@ namespace Gadget
 
 	using ButtonDelegateT = Delegate<void(ButtonId)>;
 	using AxisChangeDelegateT = Delegate<void(AxisId, double)>;
-	using ButtonClickDelegateT = Delegate<void(ButtonId, double, double)>; // Button, logical window X, Y
-	using PointerDelegateT = Delegate<void(double, double)>; // Logical window pointer X, Y
+	using KeyEventDelegateT = Delegate<void(const KeyEvent&)>;
+	using ScrollEventDelegateT = Delegate<void(const ScrollEvent&)>;
+	using PointerEventDelegateT = Delegate<void(const PointerEvent&)>; // Logical window pointer coordinates
 
 	struct WindowEventHandler
 	{
@@ -33,9 +34,12 @@ namespace Gadget
 		ButtonDelegateT OnButtonDown;
 		ButtonDelegateT OnButtonUp;
 		AxisChangeDelegateT OnAxisChange;
-		ButtonClickDelegateT OnClickDown;
-		ButtonClickDelegateT OnClickUp;
-		ButtonClickDelegateT OnClickCancel;
-		PointerDelegateT OnPointerMoved;
+		KeyEventDelegateT OnKeyDown;
+		KeyEventDelegateT OnKeyUp;
+		ScrollEventDelegateT OnScroll;
+		PointerEventDelegateT OnClickDown;
+		PointerEventDelegateT OnClickUp;
+		PointerEventDelegateT OnClickCancel;
+		PointerEventDelegateT OnPointerMoved;
 	};
 }

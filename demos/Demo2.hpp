@@ -67,20 +67,20 @@ namespace GadgetCoreDemos
 						break;
 				}
 			}))
-			, clickDownDelegate(window.EventHandler().OnClickDown.Add([this](Gadget::ButtonId, double x, double)
+			, clickDownDelegate(window.EventHandler().OnClickDown.Add([this](const Gadget::PointerEvent& event)
 			{
 				isClicking = true;
-				lastClickX = static_cast<float>(x);
+				lastClickX = static_cast<float>(event.x);
 			}))
-			, clickUpDelegate(window.EventHandler().OnClickUp.Add([this](Gadget::ButtonId, double, double)
+			, clickUpDelegate(window.EventHandler().OnClickUp.Add([this](const Gadget::PointerEvent&)
 			{
 				isClicking = false;
 			}))
-			, pointerMovedDelegate(window.EventHandler().OnPointerMoved.Add([this](double x, double)
+			, pointerMovedDelegate(window.EventHandler().OnPointerMoved.Add([this](const Gadget::PointerEvent& event)
 			{
 				if (isClicking)
 				{
-					lastClickX = static_cast<float>(x);
+					lastClickX = static_cast<float>(event.x);
 				}
 			}))
 		{
@@ -161,9 +161,9 @@ namespace GadgetCoreDemos
 		Gadget::DelegateHandle<void(Gadget::ButtonId)> keyDownHandle;
 		Gadget::DelegateHandle<void(Gadget::ButtonId)> keyUpDelegate;
 		Gadget::DelegateHandle<void(Gadget::AxisId, double)> axisDelegate;
-		Gadget::DelegateHandle<void(Gadget::ButtonId, double, double)> clickDownDelegate;
-		Gadget::DelegateHandle<void(Gadget::ButtonId, double, double)> clickUpDelegate;
-		Gadget::DelegateHandle<void(double, double)> pointerMovedDelegate;
+		Gadget::DelegateHandle<void(const Gadget::PointerEvent&)> clickDownDelegate;
+		Gadget::DelegateHandle<void(const Gadget::PointerEvent&)> clickUpDelegate;
+		Gadget::DelegateHandle<void(const Gadget::PointerEvent&)> pointerMovedDelegate;
 
 		Gadget::Timer timer;
 		int64_t numFrames = 0;
