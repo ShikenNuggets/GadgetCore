@@ -60,6 +60,7 @@
 #include "Parsers/JsonParser.hpp"
 
 // Platform
+#include "Platform/Clipboard.hpp"
 #ifdef GADGET_PLATFORM_WINDOWS
 	#include "Platform/Windows/Windows_Utils.hpp"
 #endif // GADGET_PLATFORM_WINDOWS
