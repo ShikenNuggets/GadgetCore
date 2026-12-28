@@ -1,5 +1,6 @@
 #include "Window.hpp"
 
+#include "CoreDefines.hpp"
 #include "FatalError.hpp"
 #include "Logger.hpp"
 #include "Math/CoreMath.hpp"
@@ -223,7 +224,7 @@ void Window::CreateWindowWithProperties(std::string_view name)
 		GADGET_FATAL_ERROR("Failed to create window! SDL Error: {}", SDL_GetError());
 	}
 
-	bool result = SDL_GetWindowSizeInPixels(windowPtr, &pixelSize.x, &pixelSize.y);
+	const bool result = SDL_GetWindowSizeInPixels(windowPtr, &pixelSize.x, &pixelSize.y);
 	if (!result)
 	{
 		GADGET_LOG_ERROR("Failed to get window size in pixels! SDL Error: {}", SDL_GetError());
@@ -780,6 +781,47 @@ void Window::ToggleFullscreen()
 	{
 		SetFullscreen();
 	}
+}
+
+ErrorCode Window::StartTextInput()
+{
+	const bool bSuccess = SDL_StartTextInput(windowPtr);
+	if (!bSuccess)
+	{
+		GADGET_LOG_ERROR("Failed to start text input! SDL Error: {}", SDL_GetError());
+		return ErrorCode::SDL_Error;
+	}
+
+	return ErrorCode::OK;
+}
+
+ErrorCode Window::StopTextInput()
+{
+	const bool bSuccess = SDL_StopTextInput(windowPtr);
+	if (!bSuccess)
+	{
+		GADGET_LOG_ERROR("Failed to stop text input! SDL Error: {}", SDL_GetError());
+		return ErrorCode::SDL_Error;
+	}
+
+	return ErrorCode::OK;
+}
+
+bool Window::IsTextInputActive() const
+{
+	return SDL_TextInputActive(windowPtr);
+}
+
+ErrorCode Window::ClearTextComposition() const
+{
+	const bool bSuccess = SDL_ClearComposition(windowPtr);
+	if (!bSuccess)
+	{
+		GADGET_LOG_ERROR("Failed to clear text composition! SDL Error: {}", SDL_GetError());
+		return ErrorCode::SDL_Error;
+	}
+
+	return ErrorCode::OK;
 }
 
 void Window::UpdateGPUDepthTexture()

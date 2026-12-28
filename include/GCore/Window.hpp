@@ -6,9 +6,9 @@
 
 #include <SDL3/SDL.h>
 
+#include "CoreDefines.hpp"
 #include "ScreenCoordinate.hpp"
 #include "WindowEventHandler.hpp"
-#include "Graphics/Color.hpp"
 #include "Graphics/WindowSurfaceView.hpp"
 #include "Graphics/GPU/GpuDevice.hpp"
 #include "Input/InputDeviceHandle.hpp"
@@ -72,6 +72,11 @@ namespace Gadget
 		void SetFullscreen();
 		void SetWindowed();
 		void ToggleFullscreen();
+
+		ErrorCode StartTextInput();
+		ErrorCode StopTextInput();
+		[[nodiscard]] bool IsTextInputActive() const;
+		ErrorCode ClearTextComposition() const;
 
 		WindowEventHandler& EventHandler(){ return eventHandler; }
 

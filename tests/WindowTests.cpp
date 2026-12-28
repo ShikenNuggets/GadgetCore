@@ -900,3 +900,44 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(lastPointerEvent.pressure == Approx(0.75f));
 	}
 }
+
+TEST_CASE("Window::TextInput", "[window_text_input]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+	const TestUtils::ScopedLoggerReset loggerReset;
+
+	Window window(800, 600, RenderAPI::None);
+	const TestUtils::ScopedLogCapture capture;
+
+	SECTION("Starts inactive and toggles active state idempotently")
+	{
+		REQUIRE_FALSE(window.IsTextInputActive());
+
+		REQUIRE(window.StartTextInput() == ErrorCode::OK);
+		REQUIRE(window.IsTextInputActive());
+
+		REQUIRE(window.StartTextInput() == ErrorCode::OK);
+		REQUIRE(window.IsTextInputActive());
+
+		REQUIRE(window.StopTextInput() == ErrorCode::OK);
+		REQUIRE_FALSE(window.IsTextInputActive());
+
+		REQUIRE(window.StopTextInput() == ErrorCode::OK);
+		REQUIRE_FALSE(window.IsTextInputActive());
+
+		REQUIRE(capture.logs.empty());
+	}
+
+	SECTION("ClearTextComposition succeeds without changing active state")
+	{
+		REQUIRE(window.ClearTextComposition() == ErrorCode::OK);
+		REQUIRE_FALSE(window.IsTextInputActive());
+
+		REQUIRE(window.StartTextInput() == ErrorCode::OK);
+		REQUIRE(window.ClearTextComposition() == ErrorCode::OK);
+		REQUIRE(window.IsTextInputActive());
+
+		REQUIRE(window.StopTextInput() == ErrorCode::OK);
+		REQUIRE(capture.logs.empty());
+	}
+}
