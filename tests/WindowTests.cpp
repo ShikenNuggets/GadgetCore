@@ -997,6 +997,123 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(receivedEdits[2].start == 0);
 		REQUIRE(receivedEdits[2].length == 0);
 	}
+
+	SECTION("Dispatches drag-and-drop events safely with nullable strings")
+	{
+		struct CapturedDrop
+		{
+			std::string data;
+			std::string source;
+			double x = 0.0;
+			double y = 0.0;
+		};
+
+		auto capture = [](const DropEvent& event)
+		{
+			return CapturedDrop{
+				.data = std::string(event.data),
+				.source = std::string(event.source),
+				.x = event.x,
+				.y = event.y
+			};
+		};
+
+		std::vector<CapturedDrop> begins;
+		std::vector<CapturedDrop> positions;
+		std::vector<CapturedDrop> files;
+		std::vector<CapturedDrop> texts;
+		std::vector<CapturedDrop> completes;
+
+		const auto beginHandle = window.EventHandler().OnDropBegin.Add([&](const DropEvent& event){ begins.push_back(capture(event)); });
+		const auto posHandle = window.EventHandler().OnDropPosition.Add([&](const DropEvent& event){ positions.push_back(capture(event)); });
+		const auto fileHandle = window.EventHandler().OnDropFile.Add([&](const DropEvent& event){ files.push_back(capture(event)); });
+		const auto textHandle = window.EventHandler().OnDropText.Add([&](const DropEvent& event){ texts.push_back(capture(event)); });
+		const auto completeHandle = window.EventHandler().OnDropComplete.Add([&](const DropEvent& event){ completes.push_back(capture(event)); });
+
+		SDL_Event beginEvent{};
+		beginEvent.type = SDL_EVENT_DROP_BEGIN;
+		beginEvent.drop.source = "Finder";
+		beginEvent.drop.x = 999.0f; // Not valid on DROP_BEGIN per SDL3
+		beginEvent.drop.y = 888.0f;
+		window.HandleEvent(beginEvent);
+
+		SDL_Event posEvent{};
+		posEvent.type = SDL_EVENT_DROP_POSITION;
+		posEvent.drop.source = nullptr;
+		posEvent.drop.x = 120.5f;
+		posEvent.drop.y = 240.25f;
+		window.HandleEvent(posEvent);
+
+		SDL_Event nullFile{};
+		nullFile.type = SDL_EVENT_DROP_FILE;
+		nullFile.drop.data = nullptr;
+		nullFile.drop.source = nullptr;
+		window.HandleEvent(nullFile);
+
+		SDL_Event emptyFile{};
+		emptyFile.type = SDL_EVENT_DROP_FILE;
+		emptyFile.drop.data = "";
+		emptyFile.drop.source = "Explorer";
+		window.HandleEvent(emptyFile);
+
+		SDL_Event fileEvent{};
+		fileEvent.type = SDL_EVENT_DROP_FILE;
+		fileEvent.drop.data = "/tmp/caf\xC3\xA9.png";
+		fileEvent.drop.source = nullptr;
+		fileEvent.drop.x = 300.0f;
+		fileEvent.drop.y = 150.0f;
+		window.HandleEvent(fileEvent);
+
+		SDL_Event nullText{};
+		nullText.type = SDL_EVENT_DROP_TEXT;
+		nullText.drop.data = nullptr;
+		window.HandleEvent(nullText);
+
+		SDL_Event textEvent{};
+		textEvent.type = SDL_EVENT_DROP_TEXT;
+		textEvent.drop.data = "dropped \xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E";
+		textEvent.drop.source = "Browser";
+		textEvent.drop.x = 400.0f;
+		textEvent.drop.y = 200.0f;
+		window.HandleEvent(textEvent);
+
+		SDL_Event completeEvent{};
+		completeEvent.type = SDL_EVENT_DROP_COMPLETE;
+		completeEvent.drop.source = "Browser";
+		completeEvent.drop.x = 400.0f;
+		completeEvent.drop.y = 200.0f;
+		window.HandleEvent(completeEvent);
+
+		REQUIRE(begins.size() == 1);
+		REQUIRE(begins[0].data.empty());
+		REQUIRE(begins[0].source == "Finder");
+		REQUIRE(begins[0].x == Approx(0.0));
+		REQUIRE(begins[0].y == Approx(0.0));
+
+		REQUIRE(positions.size() == 1);
+		REQUIRE(positions[0].data.empty());
+		REQUIRE(positions[0].source.empty());
+		REQUIRE(positions[0].x == Approx(120.5));
+		REQUIRE(positions[0].y == Approx(240.25));
+
+		REQUIRE(files.size() == 1);
+		REQUIRE(files[0].data == "/tmp/caf\xC3\xA9.png");
+		REQUIRE(files[0].source.empty());
+		REQUIRE(files[0].x == Approx(300.0));
+		REQUIRE(files[0].y == Approx(150.0));
+
+		REQUIRE(texts.size() == 1);
+		REQUIRE(texts[0].data == "dropped \xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E");
+		REQUIRE(texts[0].source == "Browser");
+		REQUIRE(texts[0].x == Approx(400.0));
+		REQUIRE(texts[0].y == Approx(200.0));
+
+		REQUIRE(completes.size() == 1);
+		REQUIRE(completes[0].data.empty());
+		REQUIRE(completes[0].source == "Browser");
+		REQUIRE(completes[0].x == Approx(400.0));
+		REQUIRE(completes[0].y == Approx(200.0));
+	}
 }
 
 TEST_CASE("Window::TextInput", "[window_text_input]")

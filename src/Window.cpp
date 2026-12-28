@@ -554,6 +554,8 @@ void Window::HandleEvent(const SDL_Event &e)
 			}
 
 			break;
+
+		// ----- Text ----- //
 		case SDL_EVENT_TEXT_INPUT:
 			if (e.text.text != nullptr && e.text.text[0] != '\0')
 			{
@@ -569,6 +571,49 @@ void Window::HandleEvent(const SDL_Event &e)
 					.length = e.edit.length
 				});
 			}
+			break;
+
+		// ----- Drop ----- //
+		case SDL_EVENT_DROP_FILE:
+			if (e.drop.data != nullptr && e.drop.data[0] != '\0')
+			{
+				eventHandler.OnDropFile.Broadcast(DropEvent{
+					.data = std::string_view(e.drop.data),
+					.source = e.drop.source != nullptr ? std::string_view(e.drop.source) : std::string_view{},
+					.x = static_cast<double>(e.drop.x),
+					.y = static_cast<double>(e.drop.y)
+				});
+			}
+			break;
+		case SDL_EVENT_DROP_TEXT:
+			if (e.drop.data != nullptr && e.drop.data[0] != '\0')
+			{
+				eventHandler.OnDropText.Broadcast(DropEvent{
+					.data = std::string_view(e.drop.data),
+					.source = e.drop.source != nullptr ? std::string_view(e.drop.source) : std::string_view{},
+					.x = static_cast<double>(e.drop.x),
+					.y = static_cast<double>(e.drop.y)
+				});
+			}
+			break;
+		case SDL_EVENT_DROP_BEGIN:
+			eventHandler.OnDropBegin.Broadcast(DropEvent{
+				.source = e.drop.source != nullptr ? std::string_view(e.drop.source) : std::string_view{}
+			});
+			break;
+		case SDL_EVENT_DROP_COMPLETE:
+			eventHandler.OnDropComplete.Broadcast(DropEvent{
+				.source = e.drop.source != nullptr ? std::string_view(e.drop.source) : std::string_view{},
+				.x = static_cast<double>(e.drop.x),
+				.y = static_cast<double>(e.drop.y)
+			});
+			break;
+		case SDL_EVENT_DROP_POSITION:
+			eventHandler.OnDropPosition.Broadcast(DropEvent{
+				.source = e.drop.source != nullptr ? std::string_view(e.drop.source) : std::string_view{},
+				.x = static_cast<double>(e.drop.x),
+				.y = static_cast<double>(e.drop.y)
+			});
 			break;
 		default:
 			break;
