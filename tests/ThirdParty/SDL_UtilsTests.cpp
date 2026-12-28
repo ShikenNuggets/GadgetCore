@@ -1,3 +1,5 @@
+#include <SDL3/SDL_mouse.h>
+#include <catch2/catch_test_macros.hpp>
 #include <limits>
 
 #include <catch2/catch_all.hpp>
@@ -377,5 +379,38 @@ TEST_CASE("SDL_Utils::RectToSDLRect", "[sdl_utils_rect_to_sdl_rect]")
 
 		const RectD coordOverflow(0.0, 0.0, 3'000'000'000.0, 10.0);
 		REQUIRE_FALSE(SDL_Utils::RectToSDLRect(coordOverflow).has_value());
+	}
+}
+
+TEST_CASE("SDL_Utils::SystemCursorToSDLCursor", "[sdl_utils_system_cursor_to_sdl_cursor]")
+{
+	SECTION("Maps all known system cursors")
+	{
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::Default) == SDL_SYSTEM_CURSOR_DEFAULT);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::Text) == SDL_SYSTEM_CURSOR_TEXT);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::Wait) == SDL_SYSTEM_CURSOR_WAIT);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::Crosshair) == SDL_SYSTEM_CURSOR_CROSSHAIR);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::Progress) == SDL_SYSTEM_CURSOR_PROGRESS);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeNWSE) == SDL_SYSTEM_CURSOR_NWSE_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeNESW) == SDL_SYSTEM_CURSOR_NESW_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeEW) == SDL_SYSTEM_CURSOR_EW_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeNS) == SDL_SYSTEM_CURSOR_NS_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::Move) == SDL_SYSTEM_CURSOR_MOVE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::NotAllowed) == SDL_SYSTEM_CURSOR_NOT_ALLOWED);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::Pointer) == SDL_SYSTEM_CURSOR_POINTER);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeNW) == SDL_SYSTEM_CURSOR_NW_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeN) == SDL_SYSTEM_CURSOR_N_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeNE) == SDL_SYSTEM_CURSOR_NE_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeE) == SDL_SYSTEM_CURSOR_E_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeSE) == SDL_SYSTEM_CURSOR_SE_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeS) == SDL_SYSTEM_CURSOR_S_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeSW) == SDL_SYSTEM_CURSOR_SW_RESIZE);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::ResizeW) == SDL_SYSTEM_CURSOR_W_RESIZE);
+	}
+
+	SECTION("Returns default for invalid cursor enum values")
+	{
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor::SystemCursor_MAX) == SDL_SYSTEM_CURSOR_DEFAULT);
+		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(static_cast<Cursor::SystemCursor>(255)) == SDL_SYSTEM_CURSOR_DEFAULT);
 	}
 }

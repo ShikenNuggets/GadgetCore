@@ -1,6 +1,7 @@
 #include "ThirdParty/SDL_Utils.hpp"
 
 #include "Logger.hpp"
+#include <SDL3/SDL_mouse.h>
 
 using namespace Gadget;
 
@@ -776,4 +777,57 @@ std::optional<Vector2D> SDL_Utils::TouchToWindowCoordinates(const SDL_TouchFinge
 		static_cast<double>(finger.x) * static_cast<double>(windowSize.x),
 		static_cast<double>(finger.y) * static_cast<double>(windowSize.y)
 	);
+}
+
+SDL_SystemCursor SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor cursor) noexcept
+{
+	switch (cursor)
+	{
+		case Cursor::SystemCursor::Default:
+			return SDL_SYSTEM_CURSOR_DEFAULT;
+		case Cursor::SystemCursor::Text:
+			return SDL_SYSTEM_CURSOR_TEXT;
+		case Cursor::SystemCursor::Wait:
+			return SDL_SYSTEM_CURSOR_WAIT;
+		case Cursor::SystemCursor::Crosshair:
+			return SDL_SYSTEM_CURSOR_CROSSHAIR;
+		case Cursor::SystemCursor::Progress:
+			return SDL_SYSTEM_CURSOR_PROGRESS;
+		case Cursor::SystemCursor::ResizeNWSE:
+			return SDL_SYSTEM_CURSOR_NWSE_RESIZE;
+		case Cursor::SystemCursor::ResizeNESW:
+			return SDL_SYSTEM_CURSOR_NESW_RESIZE;
+		case Cursor::SystemCursor::ResizeEW:
+			return SDL_SYSTEM_CURSOR_EW_RESIZE;
+		case Cursor::SystemCursor::ResizeNS:
+			return SDL_SYSTEM_CURSOR_NS_RESIZE;
+		case Cursor::SystemCursor::Move:
+			return SDL_SYSTEM_CURSOR_MOVE;
+		case Cursor::SystemCursor::NotAllowed:
+			return SDL_SYSTEM_CURSOR_NOT_ALLOWED;
+		case Cursor::SystemCursor::Pointer:
+			return SDL_SYSTEM_CURSOR_POINTER;
+		case Cursor::SystemCursor::ResizeNW:
+			return SDL_SYSTEM_CURSOR_NW_RESIZE;
+		case Cursor::SystemCursor::ResizeN:
+			return SDL_SYSTEM_CURSOR_N_RESIZE;
+		case Cursor::SystemCursor::ResizeNE:
+			return SDL_SYSTEM_CURSOR_NE_RESIZE;
+		case Cursor::SystemCursor::ResizeE:
+			return SDL_SYSTEM_CURSOR_E_RESIZE;
+		case Cursor::SystemCursor::ResizeSE:
+			return SDL_SYSTEM_CURSOR_SE_RESIZE;
+		case Cursor::SystemCursor::ResizeS:
+			return SDL_SYSTEM_CURSOR_S_RESIZE;
+		case Cursor::SystemCursor::ResizeSW:
+			return SDL_SYSTEM_CURSOR_SW_RESIZE;
+		case Cursor::SystemCursor::ResizeW:
+			return SDL_SYSTEM_CURSOR_W_RESIZE;
+		case Cursor::SystemCursor::SystemCursor_MAX: [[fallthrough]];
+		default:
+			GADGET_LOG_ERROR("Invalid argument for SystemCursorToSDLCursor ({})", static_cast<uint8_t>(cursor)); // TODO: Enum to string in C++26
+			break;
+	}
+
+	return SDL_SYSTEM_CURSOR_DEFAULT;
 }

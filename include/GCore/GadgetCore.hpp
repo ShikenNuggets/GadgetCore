@@ -61,6 +61,7 @@
 
 // Platform
 #include "Platform/Clipboard.hpp"
+#include "Platform/Cursor.hpp"
 #ifdef GADGET_PLATFORM_WINDOWS
 	#include "Platform/Windows/Windows_Utils.hpp"
 #endif // GADGET_PLATFORM_WINDOWS

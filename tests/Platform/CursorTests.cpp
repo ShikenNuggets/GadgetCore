@@ -1,0 +1,90 @@
+#include <catch2/catch_all.hpp>
+
+#include <GCore/Logger.hpp>
+#include <GCore/Platform/Cursor.hpp>
+#include <GCore/Window.hpp>
+
+#include "TestUtils.hpp"
+
+using namespace Gadget;
+
+namespace
+{
+	struct ScopedDummyVideoDriver
+	{
+		ScopedDummyVideoDriver()
+		{
+			SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+		}
+
+		~ScopedDummyVideoDriver()
+		{
+			SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+		}
+
+		ScopedDummyVideoDriver(const ScopedDummyVideoDriver&) = delete;
+		ScopedDummyVideoDriver(ScopedDummyVideoDriver&&) = delete;
+		ScopedDummyVideoDriver& operator=(const ScopedDummyVideoDriver&) = delete;
+		ScopedDummyVideoDriver& operator=(ScopedDummyVideoDriver&&) = delete;
+	};
+}
+
+TEST_CASE("Cursor", "[cursor]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+	const TestUtils::ScopedLoggerReset loggerReset;
+	const Window window(320, 240, RenderAPI::None);
+	const TestUtils::ScopedLogCapture capture;
+
+	// Ensure tests start and end with default cursor state.
+	REQUIRE(Cursor::SetVisible(true) == ErrorCode::OK);
+	REQUIRE(Cursor::Reset() == ErrorCode::OK);
+
+	SECTION("Toggles cursor visibility idempotently")
+	{
+		REQUIRE(Cursor::IsVisible());
+
+		REQUIRE(Cursor::SetVisible(false) == ErrorCode::OK);
+		REQUIRE_FALSE(Cursor::IsVisible());
+
+		REQUIRE(Cursor::SetVisible(false) == ErrorCode::OK);
+		REQUIRE_FALSE(Cursor::IsVisible());
+
+		REQUIRE(Cursor::SetVisible(true) == ErrorCode::OK);
+		REQUIRE(Cursor::IsVisible());
+
+		REQUIRE(Cursor::SetVisible(true) == ErrorCode::OK);
+		REQUIRE(Cursor::IsVisible());
+
+		REQUIRE(capture.logs.empty());
+	}
+
+	SECTION("Reset restores default cursor without error")
+	{
+		REQUIRE(Cursor::Reset() == ErrorCode::OK);
+		REQUIRE(SDL_GetCursor() == SDL_GetDefaultCursor());
+		REQUIRE(capture.logs.empty());
+	}
+
+	SECTION("SetSystemCursor returns SDL_Error on dummy video driver")
+	{
+		REQUIRE(Cursor::SetSystemCursor(Cursor::SystemCursor::Text) == ErrorCode::SDL_Error);
+
+	#ifndef GADGET_BUILD_NO_LOGGING
+		REQUIRE(capture.logs.size() == 1);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::Error);
+	#else
+		REQUIRE(capture.logs.empty());
+	#endif
+	}
+
+	SECTION("ClearCache is safe to call repeatedly")
+	{
+		Cursor::ClearCache();
+		Cursor::ClearCache();
+		REQUIRE(capture.logs.empty());
+	}
+
+	REQUIRE(Cursor::SetVisible(true) == ErrorCode::OK);
+	Cursor::ClearCache();
+}

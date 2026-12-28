@@ -11,6 +11,7 @@
 #include "Input/InputDefines.hpp"
 #include "Logger.hpp"
 #include "Math/CoreMath.hpp"
+#include "Platform/Cursor.hpp"
 #include "ThirdParty/SDL_Utils.hpp"
 
 using namespace Gadget;
@@ -139,6 +140,8 @@ Window::~Window()
 	{
 		SDL_DestroyWindow(windowPtr);
 	}
+
+	Cursor::ClearCache();
 
 	if (didInitSDL)
 	{

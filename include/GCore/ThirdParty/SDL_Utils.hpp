@@ -12,6 +12,7 @@
 #include "GCore/Math/CoreMath.hpp"
 #include "GCore/Math/Rect.hpp"
 #include "GCore/Math/Vector.hpp"
+#include "GCore/Platform/Cursor.hpp"
 
 namespace Gadget::SDL_Utils
 {
@@ -30,6 +31,7 @@ namespace Gadget::SDL_Utils
 	ButtonId JoystickToButtonId(Uint8 button);
 
 	[[nodiscard]] std::optional<Vector2D> TouchToWindowCoordinates(const SDL_TouchFingerEvent& finger, const ScreenCoordinate& windowSize, SDL_TouchDeviceType deviceType) noexcept;
+	[[nodiscard]] SDL_SystemCursor SystemCursorToSDLCursor(Cursor::SystemCursor cursor) noexcept;
 
 	template <Math::FloatLike T>
 	[[nodiscard]] std::optional<SDL_Rect> RectToSDLRect(const TRect<T>& rect) noexcept
