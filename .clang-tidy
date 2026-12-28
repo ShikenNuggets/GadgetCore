@@ -41,6 +41,9 @@ Checks:
   - '-readability-uppercase-literal-suffix' # Not sure why this check exists
 
   - '-clang-diagnostic-missing-designated-field-initializers' # Intentional partial designated initialization of C structs (e.g. SDL)
+  - '-clang-analyzer-optin.*' # Opt-in analyzer checks are noisy or platform-specific
+  - 'clang-analyzer-optin.cplusplus.UninitializedObject'
+  - 'clang-analyzer-optin.cplusplus.VirtualCall'
 
 CheckOptions:
  - key: bugprone-assert-side-effect.AssertMacros
