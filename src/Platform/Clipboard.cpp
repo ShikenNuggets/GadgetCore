@@ -20,14 +20,16 @@ std::optional<std::string> Clipboard::GetText()
 		return {};
 	}
 
-	const auto* text = SDL_GetClipboardText();
+	auto* text = SDL_GetClipboardText();
 	if (text == nullptr)
 	{
 		GADGET_LOG_ERROR("Getting clipboard text failed! SDL Error: {}", SDL_GetError());
 		return {};
 	}
 
-	return text;
+	auto result = std::string(text);
+	SDL_free(text);
+	return result;
 }
 
 ErrorCode Clipboard::SetText(const std::string& text)
