@@ -179,6 +179,25 @@ TEST_CASE("Window::SetSize", "[window_set_size]")
 		REQUIRE(capture.logs.empty());
 	#endif
 	}
+
+	SECTION("Keeps stored size in sync with SDL when requested size is clamped")
+	{
+		REQUIRE(SDL_SetWindowMaximumSize(window.GetSDLWindowPtr(), 900, 700));
+
+		window.SetSize(1200, 900);
+
+		int32_t sdlW = 0;
+		int32_t sdlH = 0;
+		REQUIRE(SDL_GetWindowSize(window.GetSDLWindowPtr(), &sdlW, &sdlH));
+		REQUIRE(sdlW == 900);
+		REQUIRE(sdlH == 700);
+
+		int32_t pixelW = 0;
+		int32_t pixelH = 0;
+		REQUIRE(SDL_GetWindowSizeInPixels(window.GetSDLWindowPtr(), &pixelW, &pixelH));
+		REQUIRE(window.GetSize() == ScreenCoordinate(sdlW, sdlH));
+		REQUIRE(window.GetPixelSize() == ScreenCoordinate(pixelW, pixelH));
+	}
 }
 
 TEST_CASE("Window::GetPixelDensity", "[window_get_pixel_density]")

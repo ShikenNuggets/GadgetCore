@@ -13,6 +13,7 @@
 #include "Logger.hpp"
 #include "Math/CoreMath.hpp"
 #include "Platform/Cursor.hpp"
+#include "ScreenCoordinate.hpp"
 #include "ThirdParty/SDL_Utils.hpp"
 
 using namespace Gadget;
@@ -804,18 +805,28 @@ void Window::SetSize(ScreenCoordinate size_)
 	bool success = SDL_SetWindowSize(windowPtr, size_.x, size_.y);
 	if (!success)
 	{
-		GADGET_LOG_ERROR("Failed to set window size! SDL Error: {}", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to set window size to {}x{}! SDL Error: {}", size_.x, size_.y, SDL_GetError());
 		return;
 	}
 
-	success = SDL_GetWindowSizeInPixels(windowPtr, &pixelSize.x, &pixelSize.y);
+	ScreenCoordinate newSize{ 0, 0 };
+	success = SDL_GetWindowSize(windowPtr, &newSize.x, &newSize.y);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Failed to get window size! SDL Error: {}", SDL_GetError());
+		return;
+	}
+
+	ScreenCoordinate newPixelSize{ 0, 0 };
+	success = SDL_GetWindowSizeInPixels(windowPtr, &newPixelSize.x, &newPixelSize.y);
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Failed to get window size in pixels! SDL Error: {}", SDL_GetError());
 		return;
 	}
 
-	size = size_;
+	size = newSize;
+	pixelSize = newPixelSize;
 	if (renderAPI == RenderAPI::SDLGPU)
 	{
 		UpdateGPUDepthTexture();
