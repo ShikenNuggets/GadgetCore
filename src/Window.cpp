@@ -658,6 +658,24 @@ void Window::HandleEvents()
 	}
 }
 
+bool Window::WaitAndHandleEvents(int32_t timeoutMs)
+{
+	SDL_Event e{};
+	if (!SDL_WaitEventTimeout(&e, timeoutMs))
+	{
+		return false;
+	}
+
+	HandleEvent(e);
+	if (e.type == SDL_EVENT_QUIT)
+	{
+		return true;
+	}
+
+	HandleEvents();
+	return true;
+}
+
 void Window::UpdateWindowSurface()
 {
 	switch (renderAPI)

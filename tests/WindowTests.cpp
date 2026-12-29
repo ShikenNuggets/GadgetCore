@@ -1,7 +1,9 @@
+#include <chrono>
 #include <cstdint>
 #include <limits>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <catch2/catch_all.hpp>
@@ -428,6 +430,113 @@ TEST_CASE("Window::HandleEvents", "[window_handle_events]")
 		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
 
 		SDL_FlushEvent(SDL_EVENT_WINDOW_RESIZED);
+	}
+}
+
+TEST_CASE("Window::WaitAndHandleEvents", "[window_wait_and_handle_events]")
+{
+	const ScopedDummyVideoDriver dummyVideo;
+
+	Window window(800, 600, RenderAPI::None);
+	window.HandleEvents();
+
+	int focusGainedCount = 0;
+	int maximizedCount = 0;
+	int32_t resizedW = 0;
+	int32_t resizedH = 0;
+	bool quitRequested = false;
+
+	const auto focusGainedHandle = window.EventHandler().OnFocusGained.Add([&](){ ++focusGainedCount; });
+	const auto maximizedHandle = window.EventHandler().OnMaximized.Add([&](){ ++maximizedCount; });
+	const auto resizedHandle = window.EventHandler().OnWindowResized.Add([&](int32_t w, int32_t h)
+	{
+		resizedW = w;
+		resizedH = h;
+	});
+	const auto quitHandle = window.EventHandler().OnQuitRequested.Add([&](){ quitRequested = true; });
+
+	const SDL_WindowID windowId = SDL_GetWindowID(window.GetSDLWindowPtr());
+
+	SECTION("Returns false when no events are queued for zero and positive timeouts")
+	{
+		REQUIRE_FALSE(window.WaitAndHandleEvents());
+		REQUIRE_FALSE(window.WaitAndHandleEvents(20));
+		REQUIRE(focusGainedCount == 0);
+		REQUIRE(maximizedCount == 0);
+		REQUIRE(resizedW == 0);
+		REQUIRE(resizedH == 0);
+		REQUIRE_FALSE(quitRequested);
+	}
+
+	SECTION("Handles the waited event and drains remaining queued events")
+	{
+		SDL_Event focus{};
+		focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+		focus.window.windowID = windowId;
+		REQUIRE(SDL_PushEvent(&focus));
+
+		SDL_Event maximized{};
+		maximized.type = SDL_EVENT_WINDOW_MAXIMIZED;
+		maximized.window.windowID = windowId;
+		REQUIRE(SDL_PushEvent(&maximized));
+
+		SDL_Event resized{};
+		resized.type = SDL_EVENT_WINDOW_RESIZED;
+		resized.window.windowID = windowId;
+		resized.window.data1 = 1024;
+		resized.window.data2 = 768;
+		REQUIRE(SDL_PushEvent(&resized));
+
+		REQUIRE(window.WaitAndHandleEvents(50));
+		REQUIRE(focusGainedCount == 1);
+		REQUIRE(maximizedCount == 1);
+		REQUIRE(resizedW == 1024);
+		REQUIRE(resizedH == 768);
+		REQUIRE(window.GetSize() == ScreenCoordinate(1024, 768));
+		REQUIRE_FALSE(quitRequested);
+	}
+
+	SECTION("Stops processing remaining queued events after SDL_EVENT_QUIT")
+	{
+		SDL_Event quit{};
+		quit.type = SDL_EVENT_QUIT;
+		REQUIRE(SDL_PushEvent(&quit));
+
+		SDL_Event resizedAfterQuit{};
+		resizedAfterQuit.type = SDL_EVENT_WINDOW_RESIZED;
+		resizedAfterQuit.window.windowID = windowId;
+		resizedAfterQuit.window.data1 = 1024;
+		resizedAfterQuit.window.data2 = 768;
+		REQUIRE(SDL_PushEvent(&resizedAfterQuit));
+
+		REQUIRE(window.WaitAndHandleEvents(50));
+		REQUIRE(quitRequested);
+		REQUIRE(resizedW == 0);
+		REQUIRE(resizedH == 0);
+		REQUIRE(window.GetSize() == ScreenCoordinate(800, 600));
+
+		SDL_FlushEvent(SDL_EVENT_WINDOW_RESIZED);
+	}
+
+	SECTION("Wakes up when an event is pushed from another thread")
+	{
+		bool pushed = false;
+		std::thread pusher([&]()
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(20));
+
+			SDL_Event focus{};
+			focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+			focus.window.windowID = windowId;
+			pushed = SDL_PushEvent(&focus);
+		});
+
+		const bool handled = window.WaitAndHandleEvents(1000);
+		pusher.join();
+
+		REQUIRE(pushed);
+		REQUIRE(handled);
+		REQUIRE(focusGainedCount == 1);
 	}
 }
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <map>
 #include <optional>
 #include <string_view>
@@ -43,6 +44,7 @@ namespace Gadget
 
 		void HandleEvent(const SDL_Event& e);
 		void HandleEvents();
+		bool WaitAndHandleEvents(int32_t timeoutMs = 0);
 		void UpdateWindowSurface();
 
 		[[nodiscard]] ScreenCoordinate GetSize() const noexcept;
