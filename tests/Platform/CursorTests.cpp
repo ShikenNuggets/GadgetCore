@@ -103,6 +103,42 @@ TEST_CASE("Cursor", "[cursor]")
 		REQUIRE(capture.logs.empty());
 	}
 
+	SECTION("Closing a second window preserves the active cursor")
+	{
+		const Uint8 data = 0;
+		const Uint8 mask = 0;
+		SDL_Cursor* customCursor = SDL_CreateCursor(&data, &mask, 8, 1, 0, 0);
+		REQUIRE(customCursor != nullptr);
+		REQUIRE(SDL_SetCursor(customCursor));
+		REQUIRE(SDL_GetCursor() == customCursor);
+
+		{
+			const Window secondWindow(320, 240, RenderAPI::None);
+		}
+
+		CHECK(SDL_GetCursor() == customCursor);
+		SDL_SetCursor(SDL_GetDefaultCursor());
+		SDL_DestroyCursor(customCursor);
+		REQUIRE(capture.logs.empty());
+	}
+
 	REQUIRE(Cursor::SetVisible(true) == ErrorCode::OK);
 	Cursor::ClearCache();
+}
+
+TEST_CASE("Cursor::Reset returns InvalidState when video is not initialized", "[cursor]")
+{
+	const TestUtils::ScopedLoggerReset loggerReset;
+	const TestUtils::ScopedLogCapture capture;
+
+	REQUIRE(SDL_WasInit(SDL_INIT_VIDEO) == 0);
+	REQUIRE(SDL_GetDefaultCursor() == nullptr);
+	REQUIRE(Cursor::Reset() == ErrorCode::InvalidState);
+
+#ifndef GADGET_BUILD_NO_LOGGING
+	REQUIRE(capture.logs.size() == 1);
+	REQUIRE(capture.logs.at(0).severity == Logger::Severity::Error);
+#else
+	REQUIRE(capture.logs.empty());
+#endif
 }

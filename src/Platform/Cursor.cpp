@@ -91,6 +91,13 @@ namespace
 
 ErrorCode Cursor::SetSystemCursor(SystemCursor cursor)
 {
+	const bool videoWasInit = SDL_WasInit(SDL_INIT_VIDEO);
+	if (!videoWasInit)
+	{
+		GADGET_LOG_ERROR("SDL video must be initialized before setting cursors");
+		return ErrorCode::InvalidState;
+	}
+
 	auto* cursorPtr = CursorCache::FindOrAddCursor(cursor);
 	if (cursorPtr == nullptr)
 	{
@@ -109,6 +116,13 @@ ErrorCode Cursor::SetSystemCursor(SystemCursor cursor)
 
 ErrorCode Cursor::Reset()
 {
+	const bool videoWasInit = SDL_WasInit(SDL_INIT_VIDEO);
+	if (!videoWasInit)
+	{
+		GADGET_LOG_ERROR("SDL video must be initialized before resetting cursor");
+		return ErrorCode::InvalidState;
+	}
+
 	const bool success = SDL_SetCursor(SDL_GetDefaultCursor());
 	if (!success)
 	{
@@ -121,6 +135,13 @@ ErrorCode Cursor::Reset()
 
 ErrorCode Cursor::SetVisible(bool visible)
 {
+	const bool videoWasInit = SDL_WasInit(SDL_INIT_VIDEO);
+	if (!videoWasInit)
+	{
+		GADGET_LOG_ERROR("SDL video must be initialized before setting cursor visibility");
+		return ErrorCode::InvalidState; // Setting cursors requires video init
+	}
+
 	const bool success = visible ? SDL_ShowCursor() : SDL_HideCursor();
 	if (!success)
 	{

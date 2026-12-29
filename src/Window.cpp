@@ -142,8 +142,6 @@ Window::~Window()
 		SDL_DestroyWindow(windowPtr);
 	}
 
-	Cursor::ClearCache();
-
 	if (didInitSDL)
 	{
 		SDL_QuitSubSystem(gInitFlags);
@@ -151,6 +149,7 @@ Window::~Window()
 		// Quit SDL entirely if no other subsystems are active (i.e., no other windows are open)
 		if (SDL_WasInit(0) == 0)
 		{
+			Cursor::ClearCache();
 			SDL_Quit();
 		}
 	}
