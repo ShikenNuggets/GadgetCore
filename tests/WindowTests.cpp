@@ -1004,9 +1004,43 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(lastPointerEvent.button == ButtonId::None);
 		REQUIRE(lastPointerEvent.x == Approx(400.0));
 		REQUIRE(lastPointerEvent.y == Approx(300.0));
-		REQUIRE(lastPointerEvent.deltaX == Approx(0.1));
-		REQUIRE(lastPointerEvent.deltaY == Approx(-0.2));
+		REQUIRE(lastPointerEvent.deltaX == Approx(80.0));
+		REQUIRE(lastPointerEvent.deltaY == Approx(-120.0));
 		REQUIRE(lastPointerEvent.pressure == Approx(0.75f));
+	}
+
+	SECTION("Scales touch pointer deltas to logical window coordinates after resize")
+	{
+		PointerEvent lastPointerEvent{};
+		const auto detailPointerHandle = window.EventHandler().OnPointerMoved.Add([&](const PointerEvent& event)
+		{
+			lastPointerEvent = event;
+		});
+
+		SDL_Event resized{};
+		resized.type = SDL_EVENT_WINDOW_RESIZED;
+		resized.window.windowID = SDL_GetWindowID(window.GetSDLWindowPtr());
+		resized.window.data1 = 960;
+		resized.window.data2 = 540;
+		window.HandleEvent(resized);
+
+		SDL_Event touchMove{};
+		touchMove.type = SDL_EVENT_FINGER_MOTION;
+		touchMove.tfinger.fingerID = 42;
+		touchMove.tfinger.x = 0.5f;
+		touchMove.tfinger.y = 0.25f;
+		touchMove.tfinger.dx = 0.1f;
+		touchMove.tfinger.dy = -0.2f;
+		touchMove.tfinger.pressure = 0.75f;
+		window.HandleEvent(touchMove);
+
+		REQUIRE(lastTouchDx == Approx(0.1));
+		REQUIRE(lastTouchDy == Approx(-0.2));
+		REQUIRE(lastPointerEvent.source == PointerSource::Touch);
+		REQUIRE(lastPointerEvent.x == Approx(480.0));
+		REQUIRE(lastPointerEvent.y == Approx(135.0));
+		REQUIRE(lastPointerEvent.deltaX == Approx(96.0));
+		REQUIRE(lastPointerEvent.deltaY == Approx(-108.0));
 	}
 
 	SECTION("Dispatches UTF-8 text input and ignores null or empty strings")

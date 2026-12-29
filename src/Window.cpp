@@ -576,8 +576,8 @@ void Window::HandleEvent(const SDL_Event &e)
 					.pointerId = static_cast<uint64_t>(e.tfinger.fingerID),
 					.x = pointerPos->x,
 					.y = pointerPos->y,
-					.deltaX = static_cast<double>(e.tfinger.dx),
-					.deltaY = static_cast<double>(e.tfinger.dy),
+					.deltaX = static_cast<double>(e.tfinger.dx) * static_cast<double>(size.x),
+					.deltaY = static_cast<double>(e.tfinger.dy) * static_cast<double>(size.y),
 					.pressure = e.tfinger.pressure,
 					.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
 					.source = PointerSource::Touch
