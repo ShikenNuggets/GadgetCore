@@ -38,7 +38,7 @@ ErrorCode Clipboard::SetText(const std::string& text)
 	if (!success)
 	{
 		GADGET_LOG_ERROR("Setting clipboard text failed! SDL Error: {}", SDL_GetError());
-		return {};
+		return ErrorCode::SDL_Error;
 	}
 
 	return ErrorCode::OK;
