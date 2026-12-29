@@ -44,7 +44,7 @@ namespace Gadget
 
 		void HandleEvent(const SDL_Event& e);
 		void HandleEvents();
-		bool WaitAndHandleEvents(int32_t timeoutMs = 0);
+		bool WaitAndHandleEvents(int32_t timeoutMs = -1); // Negative (default) blocks indefinitely, 0 doesn't block, > 0 blocks for up to N ms
 		void UpdateWindowSurface();
 
 		[[nodiscard]] ScreenCoordinate GetSize() const noexcept;

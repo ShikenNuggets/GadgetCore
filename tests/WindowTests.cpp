@@ -478,7 +478,7 @@ TEST_CASE("Window::WaitAndHandleEvents", "[window_wait_and_handle_events]")
 
 	SECTION("Returns false when no events are queued for zero and positive timeouts")
 	{
-		REQUIRE_FALSE(window.WaitAndHandleEvents());
+		REQUIRE_FALSE(window.WaitAndHandleEvents(0));
 		REQUIRE_FALSE(window.WaitAndHandleEvents(20));
 		REQUIRE(focusGainedCount == 0);
 		REQUIRE(maximizedCount == 0);
@@ -552,6 +552,28 @@ TEST_CASE("Window::WaitAndHandleEvents", "[window_wait_and_handle_events]")
 
 		const bool handled = window.WaitAndHandleEvents(1000);
 		pusher.join();
+
+		REQUIRE(pushed);
+		REQUIRE(handled);
+		REQUIRE(focusGainedCount == 1);
+	}
+
+	SECTION("Waits for an event when called with default timeout")
+	{
+		bool pushed = false;
+		std::thread pusher([&]()
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(20));
+
+			SDL_Event focus{};
+			focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+			focus.window.windowID = windowId;
+			pushed = SDL_PushEvent(&focus);
+		});
+
+		const bool handled = window.WaitAndHandleEvents();
+		pusher.join();
+		SDL_FlushEvent(SDL_EVENT_WINDOW_FOCUS_GAINED);
 
 		REQUIRE(pushed);
 		REQUIRE(handled);
