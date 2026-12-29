@@ -26,8 +26,12 @@ namespace
 
 		static SDL_Cursor* FindOrAddCursor(Cursor::SystemCursor type)
 		{
-			const auto idx = static_cast<size_t>(type);
+			auto idx = static_cast<size_t>(type);
 			GADGET_BASIC_ASSERT(idx < static_cast<size_t>(Cursor::SystemCursor::SystemCursor_MAX));
+			if (idx >= static_cast<size_t>(Cursor::SystemCursor::SystemCursor_MAX))
+			{
+				idx = static_cast<size_t>(Cursor::SystemCursor::Default); // Fallback to default cursor on invalid input
+			}
 
 			auto*& atIdx = Get().internalCache.at(idx);
 			if (atIdx == nullptr)

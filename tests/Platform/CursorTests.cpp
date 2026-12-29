@@ -1,3 +1,5 @@
+#include <stdexcept>
+
 #include <catch2/catch_all.hpp>
 
 #include <GCore/Logger.hpp>
@@ -77,6 +79,22 @@ TEST_CASE("Cursor", "[cursor]")
 		REQUIRE(capture.logs.empty());
 	#endif
 	}
+
+#ifdef GADGET_BUILD_NO_ASSERT
+	SECTION("SetSystemCursor asserts and throws for out-of-range cursor values")
+	{
+		REQUIRE_THROWS_AS(Cursor::SetSystemCursor(Cursor::SystemCursor::SystemCursor_MAX), std::runtime_error);
+		REQUIRE_THROWS_AS(Cursor::SetSystemCursor(static_cast<Cursor::SystemCursor>(255)), std::runtime_error);
+
+	#ifndef GADGET_BUILD_NO_LOGGING
+		REQUIRE(capture.logs.size() == 2);
+		REQUIRE(capture.logs.at(0).severity == Logger::Severity::FatalError);
+		REQUIRE(capture.logs.at(1).severity == Logger::Severity::FatalError);
+	#else
+		REQUIRE(capture.logs.empty());
+	#endif
+	}
+#endif
 
 	SECTION("ClearCache is safe to call repeatedly")
 	{
