@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-#include <string_view>
+#include <string>
 
 namespace Gadget
 {
@@ -494,15 +494,15 @@ namespace Gadget
 
 	struct TextEditingEvent
 	{
-		std::string_view text;
+		std::string text;
 		int32_t start = -1;
 		int32_t length = -1;
 	};
 
 	struct DropEvent
 	{
-		std::string_view data; // File path or text
-		std::string_view source; // Source app name if provided
+		std::string data; // File path or text
+		std::string source; // Source app name if provided
 		double x = 0.0; // Logical window coordinates
 		double y = 0.0;
 	};

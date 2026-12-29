@@ -609,8 +609,8 @@ void Window::HandleEvent(const SDL_Event &e)
 			if (e.drop.data != nullptr && e.drop.data[0] != '\0')
 			{
 				eventHandler.OnDropFile.Broadcast(DropEvent{
-					.data = std::string_view(e.drop.data),
-					.source = e.drop.source != nullptr ? std::string_view(e.drop.source) : std::string_view{},
+					.data = e.drop.data,
+					.source = e.drop.source != nullptr ? std::string(e.drop.source) : std::string{},
 					.x = static_cast<double>(e.drop.x),
 					.y = static_cast<double>(e.drop.y)
 				});
@@ -620,8 +620,8 @@ void Window::HandleEvent(const SDL_Event &e)
 			if (e.drop.data != nullptr && e.drop.data[0] != '\0')
 			{
 				eventHandler.OnDropText.Broadcast(DropEvent{
-					.data = std::string_view(e.drop.data),
-					.source = e.drop.source != nullptr ? std::string_view(e.drop.source) : std::string_view{},
+					.data = e.drop.data,
+					.source = e.drop.source != nullptr ? std::string(e.drop.source) : std::string{},
 					.x = static_cast<double>(e.drop.x),
 					.y = static_cast<double>(e.drop.y)
 				});
@@ -629,19 +629,19 @@ void Window::HandleEvent(const SDL_Event &e)
 			break;
 		case SDL_EVENT_DROP_BEGIN:
 			eventHandler.OnDropBegin.Broadcast(DropEvent{
-				.source = e.drop.source != nullptr ? std::string_view(e.drop.source) : std::string_view{}
+				.source = e.drop.source != nullptr ? std::string(e.drop.source) : std::string{}
 			});
 			break;
 		case SDL_EVENT_DROP_COMPLETE:
 			eventHandler.OnDropComplete.Broadcast(DropEvent{
-				.source = e.drop.source != nullptr ? std::string_view(e.drop.source) : std::string_view{},
+				.source = e.drop.source != nullptr ? std::string(e.drop.source) : std::string{},
 				.x = static_cast<double>(e.drop.x),
 				.y = static_cast<double>(e.drop.y)
 			});
 			break;
 		case SDL_EVENT_DROP_POSITION:
 			eventHandler.OnDropPosition.Broadcast(DropEvent{
-				.source = e.drop.source != nullptr ? std::string_view(e.drop.source) : std::string_view{},
+				.source = e.drop.source != nullptr ? std::string(e.drop.source) : std::string{},
 				.x = static_cast<double>(e.drop.x),
 				.y = static_cast<double>(e.drop.y)
 			});
