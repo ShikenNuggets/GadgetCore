@@ -414,3 +414,161 @@ TEST_CASE("SDL_Utils::SystemCursorToSDLCursor", "[sdl_utils_system_cursor_to_sdl
 		REQUIRE(SDL_Utils::SystemCursorToSDLCursor(static_cast<Cursor::SystemCursor>(255)) == SDL_SYSTEM_CURSOR_DEFAULT);
 	}
 }
+
+TEST_CASE("SDL_Utils::GetEventWindowID", "[sdl_utils_get_event_window_id]")
+{
+	struct ScopedDummyWindow
+	{
+		bool didInit = false;
+		SDL_Window* window = nullptr;
+		SDL_WindowID windowId = 0;
+
+		ScopedDummyWindow()
+		{
+			SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+			didInit = SDL_InitSubSystem(SDL_INIT_VIDEO);
+			if (didInit)
+			{
+				window = SDL_CreateWindow("SDL_UtilsTestWindow", 320, 240, 0);
+				if (window != nullptr)
+				{
+					windowId = SDL_GetWindowID(window);
+				}
+			}
+		}
+
+		~ScopedDummyWindow()
+		{
+			if (window != nullptr)
+			{
+				SDL_DestroyWindow(window);
+			}
+
+			if (didInit)
+			{
+				SDL_QuitSubSystem(SDL_INIT_VIDEO);
+				if (SDL_WasInit(0) == 0)
+				{
+					SDL_Quit();
+				}
+			}
+
+			SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+		}
+
+		ScopedDummyWindow(const ScopedDummyWindow&) = delete;
+		ScopedDummyWindow(ScopedDummyWindow&&) = delete;
+		ScopedDummyWindow& operator=(const ScopedDummyWindow&) = delete;
+		ScopedDummyWindow& operator=(ScopedDummyWindow&&) = delete;
+	};
+
+	const ScopedDummyWindow dummy;
+	REQUIRE(dummy.didInit);
+	REQUIRE(dummy.window != nullptr);
+	REQUIRE(dummy.windowId != 0);
+
+	SECTION("Extracts windowID for live window across windowed event types")
+	{
+		SDL_Event windowEvent{};
+		windowEvent.type = SDL_EVENT_WINDOW_RESIZED;
+		windowEvent.window.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(windowEvent) == dummy.windowId);
+
+		windowEvent.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+		windowEvent.window.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(windowEvent) == dummy.windowId);
+
+		SDL_Event keyEvent{};
+		keyEvent.type = SDL_EVENT_KEY_DOWN;
+		keyEvent.key.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(keyEvent) == dummy.windowId);
+
+		SDL_Event textInputEvent{};
+		textInputEvent.type = SDL_EVENT_TEXT_INPUT;
+		textInputEvent.text.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(textInputEvent) == dummy.windowId);
+
+		SDL_Event textEditEvent{};
+		textEditEvent.type = SDL_EVENT_TEXT_EDITING;
+		textEditEvent.edit.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(textEditEvent) == dummy.windowId);
+
+		SDL_Event motionEvent{};
+		motionEvent.type = SDL_EVENT_MOUSE_MOTION;
+		motionEvent.motion.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(motionEvent) == dummy.windowId);
+
+		SDL_Event buttonEvent{};
+		buttonEvent.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+		buttonEvent.button.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(buttonEvent) == dummy.windowId);
+
+		SDL_Event wheelEvent{};
+		wheelEvent.type = SDL_EVENT_MOUSE_WHEEL;
+		wheelEvent.wheel.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(wheelEvent) == dummy.windowId);
+
+		SDL_Event fingerEvent{};
+		fingerEvent.type = SDL_EVENT_FINGER_MOTION;
+		fingerEvent.tfinger.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(fingerEvent) == dummy.windowId);
+
+		SDL_Event dropEvent{};
+		dropEvent.type = SDL_EVENT_DROP_FILE;
+		dropEvent.drop.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(dropEvent) == dummy.windowId);
+
+		SDL_Event userEvent{};
+		userEvent.type = SDL_EVENT_USER;
+		userEvent.user.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(userEvent) == dummy.windowId);
+
+		SDL_Event pinchEvent{};
+		pinchEvent.type = SDL_EVENT_PINCH_UPDATE;
+		pinchEvent.pinch.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(pinchEvent) == dummy.windowId);
+
+		SDL_Event penEvent{};
+		penEvent.type = SDL_EVENT_PEN_MOTION;
+		penEvent.pmotion.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(penEvent) == dummy.windowId);
+
+		SDL_Event renderEvent{};
+		renderEvent.type = SDL_EVENT_RENDER_DEVICE_RESET;
+		renderEvent.render.windowID = dummy.windowId;
+		REQUIRE(SDL_Utils::GetEventWindowID(renderEvent) == dummy.windowId);
+	}
+
+	SECTION("Returns zero for global events, unset windowIDs, and unknown windowIDs")
+	{
+		SDL_Event quitEvent{};
+		quitEvent.type = SDL_EVENT_QUIT;
+		REQUIRE(SDL_Utils::GetEventWindowID(quitEvent) == 0);
+
+		SDL_Event gamepadEvent{};
+		gamepadEvent.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+		REQUIRE(SDL_Utils::GetEventWindowID(gamepadEvent) == 0);
+
+		SDL_Event joystickEvent{};
+		joystickEvent.type = SDL_EVENT_JOYSTICK_AXIS_MOTION;
+		REQUIRE(SDL_Utils::GetEventWindowID(joystickEvent) == 0);
+
+		SDL_Event displayEvent{};
+		displayEvent.type = SDL_EVENT_DISPLAY_ADDED;
+		REQUIRE(SDL_Utils::GetEventWindowID(displayEvent) == 0);
+
+		SDL_Event clipboardEvent{};
+		clipboardEvent.type = SDL_EVENT_CLIPBOARD_UPDATE;
+		REQUIRE(SDL_Utils::GetEventWindowID(clipboardEvent) == 0);
+
+		SDL_Event unsetWindowEvent{};
+		unsetWindowEvent.type = SDL_EVENT_KEY_DOWN;
+		unsetWindowEvent.key.windowID = 0;
+		REQUIRE(SDL_Utils::GetEventWindowID(unsetWindowEvent) == 0);
+
+		SDL_Event unknownWindowEvent{};
+		unknownWindowEvent.type = SDL_EVENT_WINDOW_RESIZED;
+		unknownWindowEvent.window.windowID = dummy.windowId + 999;
+		REQUIRE(SDL_Utils::GetEventWindowID(unknownWindowEvent) == 0);
+	}
+}

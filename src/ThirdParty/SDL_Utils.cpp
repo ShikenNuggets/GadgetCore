@@ -1,7 +1,9 @@
 #include "ThirdParty/SDL_Utils.hpp"
 
 #include "Logger.hpp"
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_video.h>
 
 using namespace Gadget;
 
@@ -831,3 +833,20 @@ SDL_SystemCursor SDL_Utils::SystemCursorToSDLCursor(Cursor::SystemCursor cursor)
 
 	return SDL_SYSTEM_CURSOR_DEFAULT;
 }
+
+SDL_WindowID SDL_Utils::GetEventWindowID(const SDL_Event& e) noexcept
+{
+	auto* windowPtr = SDL_GetWindowFromEvent(&e);
+	if (windowPtr == nullptr)
+	{
+		return 0;
+	}
+
+	const auto windowId = SDL_GetWindowID(windowPtr);
+	if (windowId == 0)
+	{
+		GADGET_LOG_WARNING("Failed to get ID for window, SDL Error: {}", SDL_GetError());
+	}
+
+	return windowId;
+} 

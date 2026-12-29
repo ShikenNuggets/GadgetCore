@@ -1271,6 +1271,100 @@ TEST_CASE("Window::HandleEvent", "[window_handle_event]")
 		REQUIRE(closeRequestedCount == 1);
 		REQUIRE_FALSE(quitRequested);
 	}
+
+	SECTION("Filters events for other windows while allowing matching and global events")
+	{
+		Window otherWindow(640, 480, RenderAPI::None);
+		const SDL_WindowID windowId = SDL_GetWindowID(window.GetSDLWindowPtr());
+		const SDL_WindowID otherWindowId = SDL_GetWindowID(otherWindow.GetSDLWindowPtr());
+
+		int windowFocusCount = 0;
+		int otherFocusCount = 0;
+		int windowKeyCount = 0;
+		int otherKeyCount = 0;
+		int windowTextCount = 0;
+		int otherTextCount = 0;
+		int windowDropCount = 0;
+		int otherDropCount = 0;
+		int windowGamepadCount = 0;
+
+		const auto windowFocusHandle = window.EventHandler().OnFocusGained.Add([&](){ ++windowFocusCount; });
+		const auto otherFocusHandle = otherWindow.EventHandler().OnFocusGained.Add([&](){ ++otherFocusCount; });
+		const auto windowKeyHandle = window.EventHandler().OnKeyDown.Add([&](const KeyEvent&){ ++windowKeyCount; });
+		const auto otherKeyHandle = otherWindow.EventHandler().OnKeyDown.Add([&](const KeyEvent&){ ++otherKeyCount; });
+		const auto windowTextHandle = window.EventHandler().OnTextInput.Add([&](std::string_view){ ++windowTextCount; });
+		const auto otherTextHandle = otherWindow.EventHandler().OnTextInput.Add([&](std::string_view){ ++otherTextCount; });
+		const auto windowDropHandle = window.EventHandler().OnDropFile.Add([&](const DropEvent&){ ++windowDropCount; });
+		const auto otherDropHandle = otherWindow.EventHandler().OnDropFile.Add([&](const DropEvent&){ ++otherDropCount; });
+		const auto windowGamepadHandle = window.EventHandler().OnButtonDown.Add([&](ButtonId button)
+		{
+			if (button == ButtonId::Gamepad_Face_Down)
+			{
+				++windowGamepadCount;
+			}
+		});
+
+		SDL_Event otherFocus{};
+		otherFocus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+		otherFocus.window.windowID = otherWindowId;
+		window.HandleEvent(otherFocus);
+		otherWindow.HandleEvent(otherFocus);
+		REQUIRE(windowFocusCount == 0);
+		REQUIRE(otherFocusCount == 1);
+
+		SDL_Event otherKey{};
+		otherKey.type = SDL_EVENT_KEY_DOWN;
+		otherKey.key.windowID = otherWindowId;
+		otherKey.key.key = SDLK_A;
+		otherKey.key.scancode = SDL_SCANCODE_A;
+		window.HandleEvent(otherKey);
+		otherWindow.HandleEvent(otherKey);
+		REQUIRE(windowKeyCount == 0);
+		REQUIRE(otherKeyCount == 1);
+
+		SDL_Event otherText{};
+		otherText.type = SDL_EVENT_TEXT_INPUT;
+		otherText.text.windowID = otherWindowId;
+		otherText.text.text = "ignored";
+		window.HandleEvent(otherText);
+		otherWindow.HandleEvent(otherText);
+		REQUIRE(windowTextCount == 0);
+		REQUIRE(otherTextCount == 1);
+
+		SDL_Event otherDrop{};
+		otherDrop.type = SDL_EVENT_DROP_FILE;
+		otherDrop.drop.windowID = otherWindowId;
+		otherDrop.drop.data = "/tmp/ignored.txt";
+		window.HandleEvent(otherDrop);
+		otherWindow.HandleEvent(otherDrop);
+		REQUIRE(windowDropCount == 0);
+		REQUIRE(otherDropCount == 1);
+
+		SDL_Event matchingFocus{};
+		matchingFocus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+		matchingFocus.window.windowID = windowId;
+		window.HandleEvent(matchingFocus);
+		REQUIRE(windowFocusCount == 1);
+
+		SDL_Event unsetWindowKey{};
+		unsetWindowKey.type = SDL_EVENT_KEY_DOWN;
+		unsetWindowKey.key.windowID = 0;
+		unsetWindowKey.key.key = SDLK_B;
+		unsetWindowKey.key.scancode = SDL_SCANCODE_B;
+		window.HandleEvent(unsetWindowKey);
+		REQUIRE(windowKeyCount == 1);
+
+		SDL_Event gamepadEvent{};
+		gamepadEvent.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+		gamepadEvent.gbutton.button = SDL_GAMEPAD_BUTTON_SOUTH;
+		window.HandleEvent(gamepadEvent);
+		REQUIRE(windowGamepadCount == 1);
+
+		SDL_Event quitEvent{};
+		quitEvent.type = SDL_EVENT_QUIT;
+		window.HandleEvent(quitEvent);
+		REQUIRE(quitRequested);
+	}
 }
 
 TEST_CASE("Window::TextInput", "[window_text_input]")

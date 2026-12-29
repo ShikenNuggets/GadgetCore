@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_video.h>
 #include <optional>
 
 #include <SDL3/SDL_events.h>
@@ -242,6 +243,12 @@ void Window::CreateWindowWithProperties(std::string_view name)
 
 void Window::HandleEvent(const SDL_Event &e)
 {
+	const auto eventWindowId = SDL_Utils::GetEventWindowID(e);
+	if (eventWindowId != 0 && eventWindowId != SDL_GetWindowID(windowPtr))
+	{
+		return; // Event belongs to a different window
+	}
+
 	switch (e.type)
 	{
 		case SDL_EVENT_QUIT:

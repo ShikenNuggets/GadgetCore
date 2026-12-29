@@ -1,5 +1,6 @@
 #pragma once
 
+#include <SDL3/SDL_video.h>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -82,4 +83,6 @@ namespace Gadget::SDL_Utils
 			.h = static_cast<int>(height)
 		};
 	}
+
+	[[nodiscard]] SDL_WindowID GetEventWindowID(const SDL_Event& e) noexcept;
 }
