@@ -1,8 +1,19 @@
 #include "Window.hpp"
 
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_video.h>
+#include <optional>
+
+#include <SDL3/SDL_events.h>
+
+#include "CoreDefines.hpp"
 #include "FatalError.hpp"
+#include "Input/InputDefines.hpp"
 #include "Logger.hpp"
 #include "Math/CoreMath.hpp"
+#include "Platform/Cursor.hpp"
+#include "ScreenCoordinate.hpp"
 #include "ThirdParty/SDL_Utils.hpp"
 
 using namespace Gadget;
@@ -13,6 +24,7 @@ static constexpr SDL_InitFlags gInitFlags = SDL_INIT_VIDEO | SDL_INIT_EVENTS | S
 Window::Window(int32_t width_, int32_t height_, RenderAPI renderAPI_, std::string_view name, std::optional<int32_t> x, std::optional<int32_t> y)
 	: didInitSDL(SDL_Init(gInitFlags))
 	, size(width_, height_)
+	, pixelSize(width_, height_)
 	, position(x.value_or(SDL_WINDOWPOS_CENTERED), y.value_or(SDL_WINDOWPOS_CENTERED))
 	, renderAPI(renderAPI_)
 {
@@ -138,6 +150,7 @@ Window::~Window()
 		// Quit SDL entirely if no other subsystems are active (i.e., no other windows are open)
 		if (SDL_WasInit(0) == 0)
 		{
+			Cursor::ClearCache();
 			SDL_Quit();
 		}
 	}
@@ -220,10 +233,22 @@ void Window::CreateWindowWithProperties(std::string_view name)
 	{
 		GADGET_FATAL_ERROR("Failed to create window! SDL Error: {}", SDL_GetError());
 	}
+
+	const bool result = SDL_GetWindowSizeInPixels(windowPtr, &pixelSize.x, &pixelSize.y);
+	if (!result)
+	{
+		GADGET_LOG_ERROR("Failed to get window size in pixels! SDL Error: {}", SDL_GetError());
+	}
 }
 
 void Window::HandleEvent(const SDL_Event &e)
 {
+	const auto eventWindowId = SDL_Utils::GetEventWindowID(e);
+	if (eventWindowId != 0 && eventWindowId != SDL_GetWindowID(windowPtr))
+	{
+		return; // Event belongs to a different window
+	}
+
 	switch (e.type)
 	{
 		case SDL_EVENT_QUIT:
@@ -239,26 +264,82 @@ void Window::HandleEvent(const SDL_Event &e)
 			eventHandler.OnWindowResized.Broadcast(e.window.data1, e.window.data2);
 			break;
 		case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+			pixelSize = ScreenCoordinate(e.window.data1, e.window.data2);
 			if (renderAPI == RenderAPI::SDLGPU)
 			{
 				UpdateGPUDepthTexture();
+			}
+
+			eventHandler.OnWindowPixelSizeChanged.Broadcast(e.window.data1, e.window.data2);
+			break;
+		case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+			if (const auto scale = GetDisplayScale())
+			{
+				eventHandler.OnWindowDisplayScaleChanged.Broadcast(*scale);
 			}
 			break;
 		case SDL_EVENT_WINDOW_MOVED:
 			position = ScreenCoordinate(e.window.data1, e.window.data2);
 			eventHandler.OnWindowMoved.Broadcast(e.window.data1, e.window.data2);
 			break;
+		case SDL_EVENT_WINDOW_FOCUS_GAINED:
+			eventHandler.OnFocusGained.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_FOCUS_LOST:
+			eventHandler.OnFocusLost.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_MOUSE_ENTER:
+			eventHandler.OnMouseEnter.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+			eventHandler.OnMouseLeave.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_MINIMIZED:
+			eventHandler.OnMinimized.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_MAXIMIZED:
+			eventHandler.OnMaximized.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_RESTORED:
+			eventHandler.OnRestored.Broadcast();
+			break;
+		case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+			eventHandler.OnCloseRequested.Broadcast();
+			break;
 
 		// ----- Keyboard ----- //
 		case SDL_EVENT_KEY_DOWN:
-			eventHandler.OnButtonDown.Broadcast(SDL_Utils::KeycodeToButtonId(e.key.key));
+		{
+			const ButtonId key = SDL_Utils::KeycodeToButtonId(e.key.key);
+			eventHandler.OnButtonDown.Broadcast(key);
+			eventHandler.OnKeyDown.Broadcast(KeyEvent{
+				.key = key,
+				.scancode = SDL_Utils::ScancodeToButtonId(e.key.scancode),
+				.mods = SDL_Utils::KeymodToKeyModifiers(e.key.mod),
+				.repeat = e.key.repeat
+			});
 			break;
+		}
 		case SDL_EVENT_KEY_UP:
-			eventHandler.OnButtonUp.Broadcast(SDL_Utils::KeycodeToButtonId(e.key.key));
+		{
+			const ButtonId key = SDL_Utils::KeycodeToButtonId(e.key.key);
+			eventHandler.OnButtonUp.Broadcast(key);
+			eventHandler.OnKeyUp.Broadcast(KeyEvent{
+				.key = key,
+				.scancode = SDL_Utils::ScancodeToButtonId(e.key.scancode),
+				.mods = SDL_Utils::KeymodToKeyModifiers(e.key.mod),
+				.repeat = e.key.repeat
+			});
 			break;
+		}
 
 		// ----- Mouse ----- //
 		case SDL_EVENT_MOUSE_MOTION:
+			if (e.motion.which == SDL_TOUCH_MOUSEID)
+			{
+				break;
+			}
+
 			if (e.motion.xrel != 0.0f)
 			{
 				eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Horizontal, e.motion.xrel);
@@ -269,19 +350,65 @@ void Window::HandleEvent(const SDL_Event &e)
 				eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Vertical, e.motion.yrel);
 			}
 
-			eventHandler.OnPointerMoved.Broadcast(e.motion.x, e.motion.y);
+			eventHandler.OnPointerMoved.Broadcast(PointerEvent{
+				.pointerId = static_cast<uint64_t>(e.motion.which),
+				.x = static_cast<double>(e.motion.x),
+				.y = static_cast<double>(e.motion.y),
+				.deltaX = static_cast<double>(e.motion.xrel),
+				.deltaY = static_cast<double>(e.motion.yrel),
+				.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+				.source = PointerSource::Mouse
+			});
 
 			break;
 
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
-			eventHandler.OnButtonDown.Broadcast(SDL_Utils::MouseToButtonId(e.button.button));
-			eventHandler.OnClickDown.Broadcast(SDL_Utils::MouseToButtonId(e.button.button), e.button.x, e.button.y);
+		{
+			if (e.button.which == SDL_TOUCH_MOUSEID)
+			{
+				break;
+			}
+
+			const ButtonId button = SDL_Utils::MouseToButtonId(e.button.button);
+			eventHandler.OnButtonDown.Broadcast(button);
+			eventHandler.OnClickDown.Broadcast(PointerEvent{
+				.pointerId = static_cast<uint64_t>(e.button.which),
+				.x = static_cast<double>(e.button.x),
+				.y = static_cast<double>(e.button.y),
+				.button = button,
+				.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+				.source = PointerSource::Mouse,
+				.clicks = e.button.clicks
+			});
 			break;
+		}
 		case SDL_EVENT_MOUSE_BUTTON_UP:
-			eventHandler.OnButtonUp.Broadcast(SDL_Utils::MouseToButtonId(e.button.button));
-			eventHandler.OnClickUp.Broadcast(SDL_Utils::MouseToButtonId(e.button.button), e.button.x, e.button.y);
+		{
+			if (e.button.which == SDL_TOUCH_MOUSEID)
+			{
+				break;
+			}
+
+			const ButtonId button = SDL_Utils::MouseToButtonId(e.button.button);
+			eventHandler.OnButtonUp.Broadcast(button);
+			eventHandler.OnClickUp.Broadcast(PointerEvent{
+				.pointerId = static_cast<uint64_t>(e.button.which),
+				.x = static_cast<double>(e.button.x),
+				.y = static_cast<double>(e.button.y),
+				.button = button,
+				.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+				.source = PointerSource::Mouse,
+				.clicks = e.button.clicks
+			});
 			break;
+		}
 		case SDL_EVENT_MOUSE_WHEEL:
+		{
+			if (e.wheel.which == SDL_TOUCH_MOUSEID)
+			{
+				break;
+			}
+
 			if (e.wheel.x != 0.0f)
 			{
 				eventHandler.OnAxisChange.Broadcast(AxisId::Mouse_Scroll_Horizontal, e.wheel.x);
@@ -314,7 +441,19 @@ void Window::HandleEvent(const SDL_Event &e)
 				}
 			}
 
+			const int32_t flipSign = (e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) ? -1 : 1;
+			eventHandler.OnScroll.Broadcast(ScrollEvent{
+				.x = static_cast<double>(e.wheel.mouse_x),
+				.y = static_cast<double>(e.wheel.mouse_y),
+				.deltaX = SDL_Utils::NormalizeScrollDelta(static_cast<double>(e.wheel.x), e.wheel.direction),
+				.deltaY = SDL_Utils::NormalizeScrollDelta(static_cast<double>(e.wheel.y), e.wheel.direction),
+				.ticksX = static_cast<int32_t>(e.wheel.integer_x) * flipSign,
+				.ticksY = static_cast<int32_t>(e.wheel.integer_y) * flipSign,
+				.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState())
+			});
+
 			break;
+		}
 		// SDL_EVENT_GAMEPAD_ADDED and SDL_EVENT_GAMEPAD_REMOVED are intentionally unhandled here
 		case SDL_EVENT_GAMEPAD_AXIS_MOTION:
 			eventHandler.OnAxisChange.Broadcast(SDL_Utils::GamepadToAxisId(e.gaxis.axis), Math::Dequantize<double>(e.gaxis.value));
@@ -375,11 +514,50 @@ void Window::HandleEvent(const SDL_Event &e)
 			break;
 		case SDL_EVENT_FINGER_DOWN:
 			eventHandler.OnButtonDown.Broadcast(ButtonId::Touch_Press);
-			eventHandler.OnClickDown.Broadcast(ButtonId::Touch_Press, e.tfinger.x, e.tfinger.y);
+			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
+			{
+				eventHandler.OnClickDown.Broadcast(PointerEvent{
+					.pointerId = static_cast<uint64_t>(e.tfinger.fingerID),
+					.x = pointerPos->x,
+					.y = pointerPos->y,
+					.pressure = e.tfinger.pressure,
+					.button = ButtonId::Touch_Press,
+					.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+					.source = PointerSource::Touch,
+					.clicks = 1
+				});
+			}
 			break;
 		case SDL_EVENT_FINGER_UP:
 			eventHandler.OnButtonUp.Broadcast(ButtonId::Touch_Press);
-			eventHandler.OnClickUp.Broadcast(ButtonId::Touch_Press, e.tfinger.x, e.tfinger.y);
+			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
+			{
+				eventHandler.OnClickUp.Broadcast(PointerEvent{
+					.pointerId = static_cast<uint64_t>(e.tfinger.fingerID),
+					.x = pointerPos->x,
+					.y = pointerPos->y,
+					.pressure = e.tfinger.pressure,
+					.button = ButtonId::Touch_Press,
+					.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+					.source = PointerSource::Touch,
+					.clicks = 1
+				});
+			}
+			break;
+		case SDL_EVENT_FINGER_CANCELED:
+			eventHandler.OnButtonUp.Broadcast(ButtonId::Touch_Press);
+			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
+			{
+				eventHandler.OnClickCancel.Broadcast(PointerEvent{
+					.pointerId = static_cast<uint64_t>(e.tfinger.fingerID),
+					.x = pointerPos->x,
+					.y = pointerPos->y,
+					.pressure = e.tfinger.pressure,
+					.button = ButtonId::Touch_Press,
+					.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+					.source = PointerSource::Touch
+				});
+			}
 			break;
 		case SDL_EVENT_FINGER_MOTION:
 			if (e.tfinger.dx != 0.0f)
@@ -392,8 +570,81 @@ void Window::HandleEvent(const SDL_Event &e)
 				eventHandler.OnAxisChange.Broadcast(AxisId::Touch_Vertical, e.tfinger.dy);
 			}
 
-			eventHandler.OnPointerMoved.Broadcast(e.tfinger.x, e.tfinger.y);
+			if (const auto pointerPos = SDL_Utils::TouchToWindowCoordinates(e.tfinger, size, SDL_GetTouchDeviceType(e.tfinger.touchID)))
+			{
+				eventHandler.OnPointerMoved.Broadcast(PointerEvent{
+					.pointerId = static_cast<uint64_t>(e.tfinger.fingerID),
+					.x = pointerPos->x,
+					.y = pointerPos->y,
+					.deltaX = static_cast<double>(e.tfinger.dx) * static_cast<double>(size.x),
+					.deltaY = static_cast<double>(e.tfinger.dy) * static_cast<double>(size.y),
+					.pressure = e.tfinger.pressure,
+					.mods = SDL_Utils::KeymodToKeyModifiers(SDL_GetModState()),
+					.source = PointerSource::Touch
+				});
+			}
 
+			break;
+
+		// ----- Text ----- //
+		case SDL_EVENT_TEXT_INPUT:
+			if (e.text.text != nullptr && e.text.text[0] != '\0')
+			{
+				eventHandler.OnTextInput.Broadcast(std::string_view(e.text.text));
+			}
+			break;
+		case SDL_EVENT_TEXT_EDITING:
+			if (e.edit.text != nullptr)
+			{
+				eventHandler.OnTextEditing.Broadcast(TextEditingEvent{
+					.text = e.edit.text,
+					.start = e.edit.start,
+					.length = e.edit.length
+				});
+			}
+			break;
+
+		// ----- Drop ----- //
+		case SDL_EVENT_DROP_FILE:
+			if (e.drop.data != nullptr && e.drop.data[0] != '\0')
+			{
+				eventHandler.OnDropFile.Broadcast(DropEvent{
+					.data = e.drop.data,
+					.source = e.drop.source != nullptr ? std::string(e.drop.source) : std::string{},
+					.x = static_cast<double>(e.drop.x),
+					.y = static_cast<double>(e.drop.y)
+				});
+			}
+			break;
+		case SDL_EVENT_DROP_TEXT:
+			if (e.drop.data != nullptr && e.drop.data[0] != '\0')
+			{
+				eventHandler.OnDropText.Broadcast(DropEvent{
+					.data = e.drop.data,
+					.source = e.drop.source != nullptr ? std::string(e.drop.source) : std::string{},
+					.x = static_cast<double>(e.drop.x),
+					.y = static_cast<double>(e.drop.y)
+				});
+			}
+			break;
+		case SDL_EVENT_DROP_BEGIN:
+			eventHandler.OnDropBegin.Broadcast(DropEvent{
+				.source = e.drop.source != nullptr ? std::string(e.drop.source) : std::string{}
+			});
+			break;
+		case SDL_EVENT_DROP_COMPLETE:
+			eventHandler.OnDropComplete.Broadcast(DropEvent{
+				.source = e.drop.source != nullptr ? std::string(e.drop.source) : std::string{},
+				.x = static_cast<double>(e.drop.x),
+				.y = static_cast<double>(e.drop.y)
+			});
+			break;
+		case SDL_EVENT_DROP_POSITION:
+			eventHandler.OnDropPosition.Broadcast(DropEvent{
+				.source = e.drop.source != nullptr ? std::string(e.drop.source) : std::string{},
+				.x = static_cast<double>(e.drop.x),
+				.y = static_cast<double>(e.drop.y)
+			});
 			break;
 		default:
 			break;
@@ -412,6 +663,24 @@ void Window::HandleEvents()
 			break; // No need to process any other events
 		}
 	}
+}
+
+bool Window::WaitAndHandleEvents(int32_t timeoutMs)
+{
+	SDL_Event e{};
+	if (!SDL_WaitEventTimeout(&e, timeoutMs))
+	{
+		return false;
+	}
+
+	HandleEvent(e);
+	if (e.type == SDL_EVENT_QUIT)
+	{
+		return true;
+	}
+
+	HandleEvents();
+	return true;
 }
 
 void Window::UpdateWindowSurface()
@@ -468,6 +737,42 @@ int32_t Window::GetHeight() const noexcept
 	return size.y;
 }
 
+std::optional<float> Window::GetPixelDensity() const
+{
+	if (windowPtr == nullptr)
+	{
+		GADGET_LOG_WARNING("Window pointer is null, cannot get pixel density!");
+		return {};
+	}
+
+	const auto density = SDL_GetWindowPixelDensity(windowPtr);
+	if (density <= 0.0f)
+	{
+		GADGET_LOG_ERROR("Failed to get window pixel density! SDL Error: {}", SDL_GetError());
+		return {};
+	}
+
+	return density;
+}
+
+std::optional<float> Window::GetDisplayScale() const
+{
+	if (windowPtr == nullptr)
+	{
+		GADGET_LOG_WARNING("Window pointer is null, cannot get display scale!");
+		return {};
+	}
+
+	const auto scale = SDL_GetWindowDisplayScale(windowPtr);
+	if (scale <= 0.0f)
+	{
+		GADGET_LOG_ERROR("Failed to get window display scale! SDL Error: {}", SDL_GetError());
+		return {};
+	}
+
+	return scale;
+}
+
 std::optional<float> Window::GetRefreshRate() const noexcept
 {
 	return refreshRate;
@@ -497,14 +802,31 @@ void Window::SetSize(ScreenCoordinate size_)
 		return;
 	}
 
-	const bool success = SDL_SetWindowSize(windowPtr, size_.x, size_.y);
+	bool success = SDL_SetWindowSize(windowPtr, size_.x, size_.y);
 	if (!success)
 	{
-		GADGET_LOG_ERROR("Failed to set window size! SDL Error: {}", SDL_GetError());
+		GADGET_LOG_ERROR("Failed to set window size to {}x{}! SDL Error: {}", size_.x, size_.y, SDL_GetError());
 		return;
 	}
 
-	size = size_;
+	ScreenCoordinate newSize{ 0, 0 };
+	success = SDL_GetWindowSize(windowPtr, &newSize.x, &newSize.y);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Failed to get window size! SDL Error: {}", SDL_GetError());
+		return;
+	}
+
+	ScreenCoordinate newPixelSize{ 0, 0 };
+	success = SDL_GetWindowSizeInPixels(windowPtr, &newPixelSize.x, &newPixelSize.y);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Failed to get window size in pixels! SDL Error: {}", SDL_GetError());
+		return;
+	}
+
+	size = newSize;
+	pixelSize = newPixelSize;
 	if (renderAPI == RenderAPI::SDLGPU)
 	{
 		UpdateGPUDepthTexture();
@@ -588,6 +910,78 @@ void Window::ToggleFullscreen()
 	{
 		SetFullscreen();
 	}
+}
+
+ErrorCode Window::StartTextInput()
+{
+	const bool bSuccess = SDL_StartTextInput(windowPtr);
+	if (!bSuccess)
+	{
+		GADGET_LOG_ERROR("Failed to start text input! SDL Error: {}", SDL_GetError());
+		return ErrorCode::SDL_Error;
+	}
+
+	return ErrorCode::OK;
+}
+
+ErrorCode Window::StopTextInput()
+{
+	const bool bSuccess = SDL_StopTextInput(windowPtr);
+	if (!bSuccess)
+	{
+		GADGET_LOG_ERROR("Failed to stop text input! SDL Error: {}", SDL_GetError());
+		return ErrorCode::SDL_Error;
+	}
+
+	return ErrorCode::OK;
+}
+
+bool Window::IsTextInputActive() const
+{
+	return SDL_TextInputActive(windowPtr);
+}
+
+ErrorCode Window::ClearTextComposition() const
+{
+	const bool bSuccess = SDL_ClearComposition(windowPtr);
+	if (!bSuccess)
+	{
+		GADGET_LOG_ERROR("Failed to clear text composition! SDL Error: {}", SDL_GetError());
+		return ErrorCode::SDL_Error;
+	}
+
+	return ErrorCode::OK;
+}
+
+ErrorCode Window::SetTextInputArea(const Rect& area, int32_t cursorOffset)
+{
+	const auto sdlRect = SDL_Utils::RectToSDLRect(area);
+	if (!sdlRect.has_value())
+	{
+		GADGET_LOG_ERROR("Rect passed to SetTextInputArea couldn't be converted to an SDL_Rect");
+		return ErrorCode::InvalidArgs;
+	}
+
+	const bool success = SDL_SetTextInputArea(windowPtr, &sdlRect.value(), cursorOffset);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Could not set text input area. SDL Error: {}", SDL_GetError());
+		return ErrorCode::SDL_Error;
+	}
+
+	return ErrorCode::OK;
+}
+
+ErrorCode Window::ClearTextInputArea()
+{
+	const bool success = SDL_SetTextInputArea(windowPtr, nullptr, 0);
+	if (!success)
+	{
+		GADGET_LOG_ERROR("Could not clear text input area. SDL Error: {}", SDL_GetError());
+		return ErrorCode::SDL_Error;
+	}
+
+	return ErrorCode::OK;
 }
 
 void Window::UpdateGPUDepthTexture()

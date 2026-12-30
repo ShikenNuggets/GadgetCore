@@ -1,17 +1,19 @@
 #pragma once
 
+#include <chrono>
 #include <map>
 #include <optional>
 #include <string_view>
 
 #include <SDL3/SDL.h>
 
+#include "CoreDefines.hpp"
 #include "ScreenCoordinate.hpp"
 #include "WindowEventHandler.hpp"
-#include "Graphics/Color.hpp"
 #include "Graphics/WindowSurfaceView.hpp"
 #include "Graphics/GPU/GpuDevice.hpp"
 #include "Input/InputDeviceHandle.hpp"
+#include "Math/Rect.hpp"
 
 namespace Gadget
 {
@@ -42,11 +44,18 @@ namespace Gadget
 
 		void HandleEvent(const SDL_Event& e);
 		void HandleEvents();
+		bool WaitAndHandleEvents(int32_t timeoutMs = -1); // Negative (default) blocks indefinitely, 0 doesn't block, > 0 blocks for up to N ms
 		void UpdateWindowSurface();
 
 		[[nodiscard]] ScreenCoordinate GetSize() const noexcept;
 		[[nodiscard]] int32_t GetWidth() const noexcept;
 		[[nodiscard]] int32_t GetHeight() const noexcept;
+		[[nodiscard]] ScreenCoordinate GetPixelSize() const noexcept{ return pixelSize; }
+		[[nodiscard]] int32_t GetPixelWidth() const noexcept{ return pixelSize.x; }
+		[[nodiscard]] int32_t GetPixelHeight() const noexcept{ return pixelSize.y; }
+		[[nodiscard]] std::optional<float> GetPixelDensity() const;
+		[[nodiscard]] std::optional<float> GetDisplayScale() const;
+		[[nodiscard]] RenderAPI GetRenderAPI() const noexcept{ return renderAPI; }
 		[[nodiscard]] std::optional<float> GetRefreshRate() const noexcept;
 		[[nodiscard]] WindowSurfaceView GetSurfaceView();
 		[[nodiscard]] SDL_Window* GetSDLWindowPtr() const noexcept{ return windowPtr; }
@@ -67,12 +76,20 @@ namespace Gadget
 		void SetWindowed();
 		void ToggleFullscreen();
 
+		ErrorCode StartTextInput();
+		ErrorCode StopTextInput();
+		[[nodiscard]] bool IsTextInputActive() const;
+		ErrorCode ClearTextComposition() const;
+		ErrorCode SetTextInputArea(const Rect& area, int32_t cursorOffset = 0);
+		ErrorCode ClearTextInputArea();
+
 		WindowEventHandler& EventHandler(){ return eventHandler; }
 
 	private:
 		bool didInitSDL = false;
 		SDL_Window* windowPtr = nullptr;
 		ScreenCoordinate size;
+		ScreenCoordinate pixelSize;
 		ScreenCoordinate position;
 		RenderAPI renderAPI = RenderAPI::None;
 		std::optional<float> refreshRate;

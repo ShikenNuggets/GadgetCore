@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 namespace Gadget
 {
@@ -402,5 +403,107 @@ namespace Gadget
 		Touch_Vertical,
 
 		AxisId_MAX
+	};
+
+	enum class KeyModifiers : uint16_t
+	{
+		None = 0,
+		LeftShift = 1 << 0,
+		RightShift = 1 << 1,
+		LeftCtrl = 1 << 2,
+		RightCtrl = 1 << 3,
+		LeftAlt = 1 << 4,
+		RightAlt = 1 << 5,
+		LeftSuper = 1 << 6,
+		RightSuper = 1 << 7,
+		NumLock = 1 << 8,
+		CapsLock = 1 << 9,
+		ScrollLock = 1 << 10,
+
+		Shift = LeftShift | RightShift,
+		Ctrl = LeftCtrl | RightCtrl,
+		Alt = LeftAlt | RightAlt,
+		Super = LeftSuper | RightSuper
+	};
+
+	[[nodiscard]] constexpr KeyModifiers operator|(KeyModifiers lhs, KeyModifiers rhs) noexcept
+	{
+		return static_cast<KeyModifiers>(static_cast<uint16_t>(lhs) | static_cast<uint16_t>(rhs));
+	}
+
+	[[nodiscard]] constexpr KeyModifiers operator&(KeyModifiers lhs, KeyModifiers rhs) noexcept
+	{
+		return static_cast<KeyModifiers>(static_cast<uint16_t>(lhs) & static_cast<uint16_t>(rhs));
+	}
+
+	constexpr KeyModifiers& operator|=(KeyModifiers& lhs, KeyModifiers rhs) noexcept
+	{
+		lhs = lhs | rhs;
+		return lhs;
+	}
+
+	constexpr KeyModifiers& operator&=(KeyModifiers& lhs, KeyModifiers rhs) noexcept
+	{
+		lhs = lhs & rhs;
+		return lhs;
+	}
+
+	[[nodiscard]] constexpr bool HasModifier(KeyModifiers mods, KeyModifiers flag) noexcept
+	{
+		return (mods & flag) != KeyModifiers::None;
+	}
+
+	enum class PointerSource : uint8_t
+	{
+		Mouse,
+		Touch
+	};
+
+	struct KeyEvent
+	{
+		ButtonId key = ButtonId::None;
+		ButtonId scancode = ButtonId::None;
+		KeyModifiers mods = KeyModifiers::None;
+		bool repeat = false;
+	};
+
+	struct ScrollEvent
+	{
+		double x = 0.0;
+		double y = 0.0;
+		double deltaX = 0.0;
+		double deltaY = 0.0;
+		int32_t ticksX = 0;
+		int32_t ticksY = 0;
+		KeyModifiers mods = KeyModifiers::None;
+	};
+
+	struct PointerEvent
+	{
+		uint64_t pointerId = 0;
+		double x = 0.0;
+		double y = 0.0;
+		double deltaX = 0.0;
+		double deltaY = 0.0;
+		float pressure = 1.0f;
+		ButtonId button = ButtonId::None;
+		KeyModifiers mods = KeyModifiers::None;
+		PointerSource source = PointerSource::Mouse;
+		uint8_t clicks = 0;
+	};
+
+	struct TextEditingEvent
+	{
+		std::string text;
+		int32_t start = -1;
+		int32_t length = -1;
+	};
+
+	struct DropEvent
+	{
+		std::string data; // File path or text
+		std::string source; // Source app name if provided
+		double x = 0.0; // Logical window coordinates
+		double y = 0.0;
 	};
 }

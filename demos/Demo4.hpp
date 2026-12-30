@@ -29,12 +29,12 @@ namespace GadgetCoreDemos
 						break;
 				}
 			}))
-			, canvasClickHandle(window.EventHandler().OnClickDown.Add([this](Gadget::ButtonId buttonId, double x, double y)
+			, canvasClickHandle(window.EventHandler().OnClickDown.Add([this](const Gadget::PointerEvent& event)
 			{
-				const auto guiX = x / window.GetSize().x;
-				const auto guiY = y / window.GetSize().y;
+				const auto guiX = event.x / window.GetSize().x;
+				const auto guiY = event.y / window.GetSize().y;
 
-				canvas.OnClickDown(buttonId, guiX, guiY);
+				canvas.OnClickDown(event.button, guiX, guiY);
 			}))
 		{
 			button = canvas.EmplaceSubElement(Gadget::GuiAnchor::MiddleCenter, 0.5f, 0.5f, &canvas);
@@ -65,6 +65,6 @@ namespace GadgetCoreDemos
 		Gadget::GuiElement* button = nullptr;
 
 		Gadget::DelegateHandle<void(Gadget::ButtonId)> keyDownHandle;
-		Gadget::DelegateHandle<void(Gadget::ButtonId, double, double)> canvasClickHandle;
+		Gadget::DelegateHandle<void(const Gadget::PointerEvent&)> canvasClickHandle;
 	};
 }
